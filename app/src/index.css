@@ -12360,3 +12360,65 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   border: 1px solid rgba(255, 138, 0, 0.35);
   font-size: 0.86rem;
 }
+/* Carta do momento (topo de Hoje) */
+.now-cards {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem 1rem;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 138, 0, 0.45);
+  background: linear-gradient(160deg, rgba(255, 138, 0, 0.14), rgba(255, 138, 0, 0.04));
+}
+
+.now-cards--idle {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.now-cards .eyebrow,
+.now-cards-next,
+.now-cards-more {
+  margin: 0;
+}
+
+.now-cards-list {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.now-card-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'info timer'
+    'btn btn';
+  align-items: center;
+  gap: 0.45rem 0.7rem;
+}
+
+.now-card-info {
+  grid-area: info;
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.now-card-info span {
+  font-size: 0.8rem;
+}
+
+.now-card-timer {
+  grid-area: timer;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.now-card-timer.is-urgent {
+  color: var(--danger);
+}
+
+.now-card-row .btn {
+  grid-area: btn;
+  width: 100%;
+}

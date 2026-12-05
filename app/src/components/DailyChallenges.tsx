@@ -19,6 +19,7 @@ import { StarCardsFlightField } from './StarCardsIntroOverlay'
 import { dataUrlToThumbnail } from '../utils/imageResize'
 import { resolvePhotoScene } from '../utils/photoScene'
 import { PhotoCapture } from './PhotoCapture'
+import { NowCardsBanner } from './NowCardsBanner'
 import { weekFromChallengeId, type WeekNum } from '../data/coinEconomy'
 import {
   WATER_MISSION_BONUS_COINS,
@@ -968,6 +969,13 @@ export function DailyChallenges({
           </div>
         </div>
       ) : null}
+
+      <NowCardsBanner
+        cards={routineCards}
+        nowMs={nowMs}
+        clockMinutes={clockMinutes}
+        onOpen={openCard}
+      />
 
       {finished ? (
         <div className="deck-summary">
