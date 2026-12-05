@@ -29,9 +29,11 @@ Anote a URL, ex.: `https://perfect-gemini-verify.<conta>.workers.dev`
 | Secret | Uso |
 |--------|-----|
 | `GEMINI_API_KEY` | Chave Google AI Studio |
-| `CLOUDFLARE_API_TOKEN` | Deploy automático do Worker |
-| `CLOUDFLARE_ACCOUNT_ID` | Conta Cloudflare |
+| `CLOUDFLARE_API_TOKEN` | Deploy automático do Worker ([criar token](https://dash.cloudflare.com/profile/api-tokens) → template **Edit Cloudflare Workers**) |
+| `CLOUDFLARE_ACCOUNT_ID` | Conta Cloudflare (Workers & Pages → Overview → Account ID) |
 | `VITE_GEMINI_PROXY_URL` | URL do Worker (sem `/` no final) |
+
+Sem `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`, o workflow **não falha** (só avisa e pula o redeploy). O Worker já publicado por `wrangler deploy` local continua válido.
 
 Workflows:
 - `deploy-gemini-worker.yml` — publica o Worker
