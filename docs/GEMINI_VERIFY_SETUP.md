@@ -49,6 +49,18 @@ VITE_GEMINI_PROXY_URL=https://perfect-gemini-verify.<conta>.workers.dev npm run 
 
 (ou equivalente no Capacitor / pipeline do store)
 
+## Travas do Worker
+
+Definidas em `workers/gemini-verify/wrangler.toml` e `src/index.js`:
+
+- **Origem (CORS):** só responde a navegadores vindos de `ALLOWED_ORIGINS` (Pages, Capacitor/APK, localhost de teste). Sem `Origin` ou origem desconhecida → `403`. Para publicar o app em outro domínio, adicione-o em `ALLOWED_ORIGINS` e rode `npx wrangler deploy`.
+- **Tamanho:** corpo acima de 2 MB → `413`.
+- **Frequência:** 20 verificações por minuto por IP (`RATE_LIMITER`) → `429`.
+
+Limite honesto: o CORS só impede *outros sites* de usar o Worker no navegador. Quem chamar direto (curl) pode forjar o cabeçalho `Origin`; o freio real contra abuso é o limite por IP e o tamanho máximo. Para proteção forte seria preciso login de usuário no app.
+
+Teste local das travas: `npx wrangler dev --local --port 8799` e, em outro terminal, `node verify-worker-guards.mjs`.
+
 ## Fluxo
 
 1. Carta de dieta → app monta itens do cardápio da refeição  

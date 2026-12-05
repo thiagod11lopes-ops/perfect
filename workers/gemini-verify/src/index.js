@@ -213,57 +213,112 @@ async function handleVerifyPhoto(apiKey, body) {
   }
 }
 
-function corsHeaders(req) {
-  const origin = req.headers.get('Origin') || '*'
-  return {
-    'Access-Control-Allow-Origin': origin,
+/** Tamanho máximo do corpo (a foto do app é reduzida a ~1024 px / JPEG, bem abaixo disso). */
+const MAX_BODY_BYTES = 2 * 1024 * 1024
+
+/** Fallback sem binding: limite por IP, por instância do Worker (melhor esforço). */
+const FALLBACK_LIMIT = 20
+const FALLBACK_WINDOW_MS = 60_000
+const fallbackHits = new Map()
+
+function allowedOrigins(env) {
+  return String(env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
+
+/** Retorna a origin se permitida; senão null. Requisições sem Origin (curl, scripts) são recusadas. */
+function resolveAllowedOrigin(req, env) {
+  const origin = req.headers.get('Origin')
+  if (!origin) return null
+  return allowedOrigins(env).includes(origin) ? origin : null
+}
+
+function corsHeaders(allowedOrigin) {
+  const headers = {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   }
+  if (allowedOrigin) headers['Access-Control-Allow-Origin'] = allowedOrigin
+  return headers
 }
 
-function jsonResponse(req, status, payload) {
+function jsonResponse(allowedOrigin, status, payload) {
   return new Response(JSON.stringify(payload), {
     status,
     headers: {
       'Content-Type': 'application/json',
-      ...corsHeaders(req),
+      ...corsHeaders(allowedOrigin),
     },
   })
+}
+
+function rejected(origin, status, message) {
+  return jsonResponse(origin, status, { approved: false, confidence: 0, message })
+}
+
+function clientKey(req) {
+  return req.headers.get('CF-Connecting-IP') || 'unknown'
+}
+
+async function isRateLimited(req, env) {
+  const key = clientKey(req)
+  if (env.RATE_LIMITER && typeof env.RATE_LIMITER.limit === 'function') {
+    const { success } = await env.RATE_LIMITER.limit({ key })
+    return !success
+  }
+  const now = Date.now()
+  if (fallbackHits.size > 5000) {
+    for (const [k, v] of fallbackHits) if (v.resetAt <= now) fallbackHits.delete(k)
+  }
+  const hit = fallbackHits.get(key)
+  if (!hit || hit.resetAt <= now) {
+    fallbackHits.set(key, { count: 1, resetAt: now + FALLBACK_WINDOW_MS })
+    return false
+  }
+  hit.count += 1
+  return hit.count > FALLBACK_LIMIT
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
+    const origin = resolveAllowedOrigin(request, env)
+
     if (url.pathname !== '/api/verify-photo') {
-      return jsonResponse(request, 404, {
-        approved: false,
-        confidence: 0,
-        message: 'Not found. Use POST /api/verify-photo',
-      })
+      return rejected(origin, 404, 'Not found. Use POST /api/verify-photo')
     }
+
+    if (!origin) return rejected(null, 403, 'Origem não autorizada.')
 
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: corsHeaders(request) })
+      return new Response(null, { status: 204, headers: corsHeaders(origin) })
     }
 
-    if (request.method !== 'POST') {
-      return jsonResponse(request, 405, {
-        approved: false,
-        confidence: 0,
-        message: 'Use POST.',
-      })
+    if (request.method !== 'POST') return rejected(origin, 405, 'Use POST.')
+
+    const declaredLength = Number(request.headers.get('Content-Length') || 0)
+    if (declaredLength > MAX_BODY_BYTES) {
+      return rejected(origin, 413, 'Imagem muito grande. Tire outra foto.')
+    }
+
+    if (await isRateLimited(request, env)) {
+      return rejected(origin, 429, 'Muitas verificações seguidas. Aguarde um minuto e tente de novo.')
     }
 
     try {
-      const body = await request.json()
-      const verdict = await handleVerifyPhoto(env.GEMINI_API_KEY || '', body)
-      return jsonResponse(request, 200, verdict)
+      const raw = await request.text()
+      if (raw.length > MAX_BODY_BYTES) {
+        return rejected(origin, 413, 'Imagem muito grande. Tire outra foto.')
+      }
+      const verdict = await handleVerifyPhoto(env.GEMINI_API_KEY || '', JSON.parse(raw))
+      return jsonResponse(origin, 200, verdict)
     } catch (err) {
       const detail = err instanceof Error ? err.message : 'erro desconhecido'
-      return jsonResponse(request, 200, {
+      return jsonResponse(origin, 200, {
         approved: false,
         confidence: 0.1,
         message: `Falha na verificação Gemini: ${detail}`,
