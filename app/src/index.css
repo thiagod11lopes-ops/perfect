@@ -12330,3 +12330,33 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 .challenge-28-success-btn:active {
   transform: scale(0.98);
 }
+
+/* Validação do cadastro */
+.field-error {
+  margin: 0.3rem 0 0;
+  font-size: 0.78rem;
+  color: var(--danger);
+}
+
+.field.has-error input,
+.field.has-error select {
+  border-color: var(--danger);
+}
+
+.field-readonly {
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  color: var(--muted, #a5a5ad);
+  font-size: 0.95rem;
+}
+
+.routine-suggestion-note {
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  background: rgba(255, 138, 0, 0.1);
+  border: 1px solid rgba(255, 138, 0, 0.35);
+  font-size: 0.86rem;
+}

@@ -6,7 +6,6 @@ import { publicUrl } from '../utils/publicUrl'
 import {
   cloneDailyRoutine,
   completedWeekdayCount,
-  emptyWeeklyRoutine,
   exampleRoutine,
   exampleWeeklyRoutine,
   intervalFields,
@@ -20,6 +19,7 @@ import {
   type WeekdayIndex,
   type WeeklyRoutine,
 } from '../data/routine'
+import { ageFromBirthDate, validateProfile, type ProfileField } from '../data/profileValidation'
 import type { Profile } from '../data/types'
 import { useAppBase } from '../hooks/useAppBase'
 import { useApp } from '../store/AppContext'
@@ -61,7 +61,9 @@ export function Onboarding() {
   const { path, isMobileSim } = useAppBase()
   const [step, setStep] = useState(0)
   const [profile, setProfile] = useState<Profile>(blank)
-  const [weekly, setWeekly] = useState<WeeklyRoutine>(() => emptyWeeklyRoutine())
+  // Parte de horários sugeridos (rotina comum): a pessoa só ajusta o que for diferente.
+  const [weekly, setWeekly] = useState<WeeklyRoutine>(() => exampleWeeklyRoutine())
+  const [showProfileErrors, setShowProfileErrors] = useState(false)
   const [activeDay, setActiveDay] = useState<WeekdayIndex>(1)
   const [copyFlash, setCopyFlash] = useState('')
   const [accepted, setAccepted] = useState(false)
@@ -87,7 +89,21 @@ export function Onboarding() {
 
   const dayRoutine = weekly[activeDay]
   const doneDays = completedWeekdayCount(weekly)
+  const profileErrors = validateProfile(profile)
+  const profileValid = Object.keys(profileErrors).length === 0
+  const profileAge = profile.birthDate ? ageFromBirthDate(profile.birthDate) : null
+  /** Erro de campo: obrigatórios só após tentar continuar; os já digitados, na hora. */
+  const fieldError = (field: ProfileField): string | undefined => {
+    const value = field === 'name' ? '' : profile[field]
+    return showProfileErrors || value !== '' ? profileErrors[field] : undefined
+  }
+
   const update = (key: keyof Profile, value: string) => {
+    if (key === 'birthDate') {
+      const age = value ? ageFromBirthDate(value) : null
+      setProfile((p) => ({ ...p, birthDate: value, age: age == null ? '' : String(age) }))
+      return
+    }
     setProfile((p) => ({ ...p, [key]: value }))
     if (key === 'weight') {
       dispatch({ type: 'PATCH_PROFILE', patch: { weight: value } })
@@ -128,7 +144,11 @@ export function Onboarding() {
   }
 
   const start = () => {
-    if (!profile.name.trim() || !profile.weight.trim()) return
+    if (!profileValid) {
+      setShowProfileErrors(true)
+      setStep(1)
+      return
+    }
     if (!isWeeklyRoutineComplete(weekly)) return
     dispatch({
       type: 'COMPLETE_ONBOARDING',
@@ -212,19 +232,19 @@ export function Onboarding() {
 
               <div className="form-section">
                 <p className="form-section-title">Identificação</p>
-                <div className="field">
-                  <label>Nome completo</label>
-                  <input value={profile.name} onChange={(e) => update('name', e.target.value)} placeholder="Seu nome" />
+                <div className={`field${fieldError('name') ? ' has-error' : ''}`}>
+                  <label htmlFor="profile-name">Nome completo</label>
+                  <input id="profile-name" value={profile.name} onChange={(e) => update('name', e.target.value)} placeholder="Seu nome" autoComplete="name" />
+                  {fieldError('name') ? <p className="field-error" role="alert">{fieldError('name')}</p> : null}
                 </div>
-                <div className="form-row">
-                  <div className="field">
-                    <label>Nascimento</label>
-                    <input type="date" value={profile.birthDate} onChange={(e) => update('birthDate', e.target.value)} />
-                  </div>
-                  <div className="field">
-                    <label>Idade</label>
-                    <input value={profile.age} onChange={(e) => update('age', e.target.value)} inputMode="numeric" placeholder="40" />
-                  </div>
+                <div className={`field${fieldError('birthDate') ? ' has-error' : ''}`}>
+                  <label htmlFor="profile-birth">Nascimento</label>
+                  <input id="profile-birth" type="date" value={profile.birthDate} onChange={(e) => update('birthDate', e.target.value)} />
+                  {fieldError('birthDate') ? (
+                    <p className="field-error" role="alert">{fieldError('birthDate')}</p>
+                  ) : profileAge != null ? (
+                    <p className="muted" style={{ margin: '0.3rem 0 0', fontSize: '0.8rem' }}>Idade: {profileAge} anos</p>
+                  ) : null}
                 </div>
                 <div className="field">
                   <label>Sexo</label>
@@ -240,18 +260,21 @@ export function Onboarding() {
               <div className="form-section">
                 <p className="form-section-title">Medidas</p>
                 <div className="form-row">
-                  <div className="field">
-                    <label>Peso (kg)</label>
-                    <input value={profile.weight} onChange={(e) => update('weight', e.target.value)} inputMode="decimal" placeholder="78" />
+                  <div className={`field${fieldError('weight') ? ' has-error' : ''}`}>
+                    <label htmlFor="profile-weight">Peso (kg)</label>
+                    <input id="profile-weight" value={profile.weight} onChange={(e) => update('weight', e.target.value)} inputMode="decimal" placeholder="78" />
+                    {fieldError('weight') ? <p className="field-error" role="alert">{fieldError('weight')}</p> : null}
                   </div>
-                  <div className="field">
-                    <label>Altura (cm)</label>
-                    <input value={profile.height} onChange={(e) => update('height', e.target.value)} inputMode="numeric" placeholder="175" />
+                  <div className={`field${fieldError('height') ? ' has-error' : ''}`}>
+                    <label htmlFor="profile-height">Altura (cm) · opcional</label>
+                    <input id="profile-height" value={profile.height} onChange={(e) => update('height', e.target.value)} inputMode="numeric" placeholder="175" />
+                    {fieldError('height') ? <p className="field-error" role="alert">{fieldError('height')}</p> : null}
                   </div>
                 </div>
-                <div className="field">
-                  <label>Meta de perda (kg)</label>
-                  <input value={profile.goalKg} onChange={(e) => update('goalKg', e.target.value)} inputMode="decimal" placeholder="6" />
+                <div className={`field${fieldError('goalKg') ? ' has-error' : ''}`}>
+                  <label htmlFor="profile-goal">Meta de perda (kg) · opcional</label>
+                  <input id="profile-goal" value={profile.goalKg} onChange={(e) => update('goalKg', e.target.value)} inputMode="decimal" placeholder="6" />
+                  {fieldError('goalKg') ? <p className="field-error" role="alert">{fieldError('goalKg')}</p> : null}
                 </div>
               </div>
 
@@ -279,10 +302,13 @@ export function Onboarding() {
                   className="btn btn-primary"
                   type="button"
                   onClick={() => {
+                    if (!profileValid) {
+                      setShowProfileErrors(true)
+                      return
+                    }
                     setStep(2)
                     scrollPhoneContentToTop()
                   }}
-                  disabled={!profile.name || !profile.weight}
                   style={{ flex: 1 }}
                 >
                   Continuar para as regras
@@ -337,24 +363,27 @@ export function Onboarding() {
                 <div>
                   <h2 className="display h2">Sua rotina diária</h2>
                   <p className="muted form-hint">
-                    Preencha de segunda a domingo. Monte um dia e copie para os outros — sem repetir
-                    tudo.
+                    Já preenchemos horários sugeridos para todos os dias. Ajuste só o que for diferente
+                    da sua rotina — as cartas liberam nesses horários.
                   </p>
                 </div>
-                {DEV_TOOLS_ENABLED ? (
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm form-example-btn"
-                    onClick={() => {
-                      setWeekly(exampleWeeklyRoutine())
-                      setActiveDay(1)
-                      flashCopy('Exemplo aplicado em todos os dias')
-                    }}
-                  >
-                    Preencher exemplo
-                  </button>
-                ) : null}
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm form-example-btn"
+                  onClick={() => {
+                    setWeekly(exampleWeeklyRoutine())
+                    setActiveDay(1)
+                    flashCopy('Horários sugeridos restaurados em todos os dias')
+                  }}
+                >
+                  Restaurar sugestão
+                </button>
               </div>
+
+              <p className="routine-suggestion-note">
+                Confira principalmente <strong>refeições</strong> e <strong>treino</strong>. Dias de
+                descanso e fim de semana podem ter horários diferentes — use as abas acima.
+              </p>
 
               <div className="routine-week-progress" aria-live="polite">
                 <strong>{doneDays}/7 dias prontos</strong>
@@ -406,20 +435,18 @@ export function Onboarding() {
 
               <div className="routine-day-panel" role="tabpanel" aria-label={activeMeta.long}>
                 <div className="routine-day-heading">
-                  {DEV_TOOLS_ENABLED ? (
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() =>
-                        setWeekly((w) => ({
-                          ...w,
-                          [activeDay]: cloneDailyRoutine(exampleRoutine),
-                        }))
-                      }
-                    >
-                      Exemplo neste dia
-                    </button>
-                  ) : null}
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() =>
+                      setWeekly((w) => ({
+                        ...w,
+                        [activeDay]: cloneDailyRoutine(exampleRoutine),
+                      }))
+                    }
+                  >
+                    Restaurar sugestão neste dia
+                  </button>
                 </div>
 
                 <div className="form-section">
