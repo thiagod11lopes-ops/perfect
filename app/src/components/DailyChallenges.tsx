@@ -20,6 +20,7 @@ import { dataUrlToThumbnail } from '../utils/imageResize'
 import { resolvePhotoScene } from '../utils/photoScene'
 import { PhotoCapture } from './PhotoCapture'
 import { NowCardsBanner } from './NowCardsBanner'
+import { CardContentPanel } from './CardContentPanel'
 import { weekFromChallengeId, type WeekNum } from '../data/coinEconomy'
 import {
   WATER_MISSION_BONUS_COINS,
@@ -1464,6 +1465,7 @@ function CardModal({
 
           <div className="deck-modal-scroll">
             <p className="deck-modal-desc muted">{card.description}</p>
+            <CardContentPanel card={card} />
             {timingHint ? (
               <p className={`workout-timing-msg ${late ? 'is-late' : 'is-early'}`}>{timingHint}</p>
             ) : null}
@@ -1627,6 +1629,7 @@ function ReviewCardModal({
               {isDone ? 'Carta Concluída' : 'Carta Perdida'}
             </div>
             <p className="deck-modal-desc muted">{card.description}</p>
+            <CardContentPanel card={card} />
 
             <div className="deck-modal-meta">
               <div className={`day-card-coins${isDone ? '' : ' day-card-coins-lost'}`}>
