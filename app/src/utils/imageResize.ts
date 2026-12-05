@@ -2,6 +2,9 @@
 export const PROOF_MAX_SIDE = 1024
 /** Qualidade JPEG da foto de prova (0–1). */
 export const PROOF_JPEG_QUALITY = 0.8
+/** Miniatura guardada no aparelho depois que a carta é aprovada. */
+export const THUMB_MAX_SIDE = 200
+export const THUMB_JPEG_QUALITY = 0.55
 
 interface LoadedImage {
   source: CanvasImageSource
@@ -40,6 +43,32 @@ async function loadImage(file: File): Promise<LoadedImage> {
     URL.revokeObjectURL(url)
     throw err
   }
+}
+
+/** Reduz um data URL de imagem já carregada (ex.: foto de prova) a uma miniatura JPEG. */
+export async function dataUrlToThumbnail(
+  dataUrl: string,
+  maxSide: number = THUMB_MAX_SIDE,
+  quality: number = THUMB_JPEG_QUALITY,
+): Promise<string> {
+  if (!dataUrl.startsWith('data:image/')) throw new Error('Não é uma imagem.')
+  const img = new Image()
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve()
+    img.onerror = () => reject(new Error('Não consegui abrir a foto.'))
+    img.src = dataUrl
+  })
+  const w = img.naturalWidth
+  const h = img.naturalHeight
+  if (w < 1 || h < 1) throw new Error('Imagem inválida.')
+  const scale = Math.min(1, maxSide / Math.max(w, h))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(w * scale))
+  canvas.height = Math.max(1, Math.round(h * scale))
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Não consegui processar a foto neste aparelho.')
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/jpeg', quality)
 }
 
 /**

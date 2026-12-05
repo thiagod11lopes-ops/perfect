@@ -38,6 +38,7 @@ import {
   nowMinutes,
   sleepForChallengeDateKey,
 } from '../data/routine'
+import { persistState } from '../data/persistState'
 import type {
   AppState,
   DayCard,
@@ -1778,7 +1779,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, loadState)
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    persistState(STORAGE_KEY, state)
   }, [state])
 
   const getDay = (date: string) => state.daily[date] ?? emptyDay()

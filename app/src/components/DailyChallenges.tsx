@@ -16,6 +16,7 @@ import { ExpandFlipShell, measureCardOrigin, type CardOrigin } from './ExpandFli
 import { DevNeonophisGridFields } from './DevNeonophisGridFields'
 import { GameCardModal } from './GameCardModal'
 import { StarCardsFlightField } from './StarCardsIntroOverlay'
+import { dataUrlToThumbnail } from '../utils/imageResize'
 import { resolvePhotoScene } from '../utils/photoScene'
 import { PhotoCapture } from './PhotoCapture'
 import { weekFromChallengeId, type WeekNum } from '../data/coinEconomy'
@@ -833,7 +834,9 @@ export function DailyChallenges({
         capturedAt: capturedAt ?? undefined,
       })
       if (verdict.approved) {
-        completeCard(activeCard, verdict.message, preview)
+        // Guarda só uma miniatura no aparelho (a foto cheia já foi usada na verificação).
+        const thumbnail = await dataUrlToThumbnail(preview).catch(() => '')
+        completeCard(activeCard, verdict.message, thumbnail)
       } else {
         dispatch({
           type: 'FINISH_CARD_REJECT',
