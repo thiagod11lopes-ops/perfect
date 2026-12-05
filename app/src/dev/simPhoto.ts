@@ -1,31 +1,5 @@
-import { useMemo, useState } from 'react'
-import { formatClockTimeWithSeconds } from '../utils/dates'
-
-export type SimCameraScene = 'meal' | 'workout' | 'water' | 'habit'
-
-export function resolveSimScene(card: { kind: string; title: string; challengeId: string }): SimCameraScene {
-  const id = `${card.challengeId} ${card.title}`.toLowerCase()
-  if (card.kind === 'treino' || id.includes('treino')) return 'workout'
-  if (card.kind === 'agua' || id.includes('água') || id.includes('agua')) return 'water'
-  if (
-    card.kind === 'dieta' ||
-    id.includes('almo') ||
-    id.includes('jantar') ||
-    id.includes('caf') ||
-    id.includes('lanche') ||
-    id.includes('refei')
-  ) {
-    return 'meal'
-  }
-  return 'habit'
-}
-
-const sceneCopy: Record<SimCameraScene, { label: string; hint: string }> = {
-  meal: { label: 'Simulação · almoço', hint: 'Prato de comida no enquadramento' },
-  workout: { label: 'Simulação · treino', hint: 'Halter no enquadramento' },
-  water: { label: 'Simulação · água', hint: 'Copo d’água no enquadramento' },
-  habit: { label: 'Simulação · hábito', hint: 'Cena de check-in' },
-}
+/** Gerador de foto de teste (canvas). Usado só em desenvolvimento, via import dinâmico sob import.meta.env.DEV. */
+export type SimPhotoScene = 'meal' | 'workout' | 'water' | 'habit'
 
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
@@ -146,7 +120,7 @@ function paintHabit(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.stroke()
 }
 
-function renderSimPhoto(scene: SimCameraScene, watermark: string) {
+export function renderSimPhoto(scene: SimPhotoScene, watermark: string) {
   const canvas = document.createElement('canvas')
   canvas.width = 720
   canvas.height = 960
@@ -176,100 +150,4 @@ function renderSimPhoto(scene: SimCameraScene, watermark: string) {
   ctx.fillText('Zero ao Topo · prova', 42, canvas.height - 30)
 
   return canvas.toDataURL('image/jpeg', 0.92)
-}
-
-export function SimCamera({
-  scene,
-  clockDate,
-  disabled = false,
-  preview,
-  onCapture,
-  onRetake,
-}: {
-  scene: SimCameraScene
-  clockDate: Date
-  disabled?: boolean
-  preview: string | null
-  onCapture: (dataUrl: string, capturedAt: number) => void
-  onRetake: () => void
-}) {
-  const [flash, setFlash] = useState(false)
-  const liveStamp = useMemo(() => formatClockTimeWithSeconds(clockDate), [clockDate])
-  const copy = sceneCopy[scene]
-
-  const shoot = () => {
-    if (disabled) return
-    const stamp = formatClockTimeWithSeconds(clockDate)
-    const capturedAt = clockDate.getTime()
-    const dataUrl = renderSimPhoto(scene, stamp)
-    if (!dataUrl) return
-    setFlash(true)
-    window.setTimeout(() => setFlash(false), 180)
-    onCapture(dataUrl, capturedAt)
-  }
-
-  return (
-    <div className={`sim-camera scene-${scene}${disabled ? ' is-disabled' : ''}`}>
-      <div className="sim-camera-top">
-        <span className="sim-camera-badge">{copy.label}</span>
-        <span className="sim-camera-clock">{liveStamp}</span>
-      </div>
-
-      <div className="sim-camera-viewfinder" aria-label={copy.hint}>
-        {preview ? (
-          <img className="sim-camera-shot" src={preview} alt="Foto capturada" />
-        ) : (
-          <div className={`sim-camera-scene sim-scene-${scene}`} aria-hidden>
-            {scene === 'meal' ? (
-              <div className="sim-plate">
-                <span className="sim-food sim-food-a" />
-                <span className="sim-food sim-food-b" />
-                <span className="sim-food sim-food-c" />
-                <span className="sim-food sim-food-d" />
-              </div>
-            ) : null}
-            {scene === 'workout' ? (
-              <div className="sim-dumbbell">
-                <span className="sim-db-weight left" />
-                <span className="sim-db-bar" />
-                <span className="sim-db-weight right" />
-              </div>
-            ) : null}
-            {scene === 'water' ? <div className="sim-glass"><span className="sim-liquid" /></div> : null}
-            {scene === 'habit' ? (
-              <div className="sim-habit">
-                <span className="sim-habit-head" />
-                <span className="sim-habit-body" />
-                <span className="sim-habit-ok" />
-              </div>
-            ) : null}
-            <div className="sim-camera-watermark-live">{liveStamp}</div>
-          </div>
-        )}
-        {flash ? <div className="sim-camera-flash" aria-hidden /> : null}
-        <div className="sim-camera-frame" aria-hidden />
-      </div>
-
-      <p className="sim-camera-hint muted">{preview ? 'Foto com horário gravado na imagem' : copy.hint}</p>
-
-      <div className="sim-camera-controls">
-        {preview ? (
-          <button type="button" className="btn btn-ghost btn-block" disabled={disabled} onClick={onRetake}>
-            Tirar outra
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="sim-shutter"
-            disabled={disabled}
-            onClick={shoot}
-            aria-label="Tirar foto"
-          >
-            <span className="sim-shutter-ring" />
-            <span className="sim-shutter-core" />
-          </button>
-        )}
-      </div>
-    </div>
-  )
 }

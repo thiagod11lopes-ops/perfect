@@ -16,7 +16,8 @@ import { ExpandFlipShell, measureCardOrigin, type CardOrigin } from './ExpandFli
 import { DevNeonophisGridFields } from './DevNeonophisGridFields'
 import { GameCardModal } from './GameCardModal'
 import { StarCardsFlightField } from './StarCardsIntroOverlay'
-import { resolveSimScene, SimCamera } from './SimCamera'
+import { resolvePhotoScene } from '../utils/photoScene'
+import { PhotoCapture } from './PhotoCapture'
 import { weekFromChallengeId, type WeekNum } from '../data/coinEconomy'
 import {
   WATER_MISSION_BONUS_COINS,
@@ -828,7 +829,7 @@ export function DailyChallenges({
         challengeTitle: activeCard.title,
         photoDataUrl: preview,
         waterMl: activeCard.waterMl,
-        fileName: `sim-camera-${capturedAt ?? Date.now()}.jpg`,
+        fileName: `foto-${capturedAt ?? Date.now()}.jpg`,
         capturedAt: capturedAt ?? undefined,
       })
       if (verdict.approved) {
@@ -1118,7 +1119,6 @@ export function DailyChallenges({
               busy={busy}
               locked={modalLocked}
               workoutTiming={activeWorkoutTiming}
-              clockDate={clockDate}
               onExited={finishCloseModal}
               onCapture={onCapturePhoto}
               onRetake={() => {
@@ -1362,7 +1362,6 @@ function CardModal({
   busy,
   locked,
   workoutTiming,
-  clockDate,
   onExited,
   onCapture,
   onRetake,
@@ -1380,7 +1379,6 @@ function CardModal({
   busy: boolean
   locked: boolean
   workoutTiming: WorkoutTiming | null
-  clockDate: Date
   onExited: () => void
   onCapture: (dataUrl: string, capturedAt: number) => void
   onRetake: () => void
@@ -1525,9 +1523,8 @@ function CardModal({
                   </p>
                 </div>
               ) : (
-                <SimCamera
-                  scene={resolveSimScene(card)}
-                  clockDate={clockDate}
+                <PhotoCapture
+                  scene={resolvePhotoScene(card)}
                   disabled={busy}
                   preview={preview}
                   onCapture={onCapture}
