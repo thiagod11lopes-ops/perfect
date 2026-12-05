@@ -10,6 +10,7 @@ import {
   type DailyChallenge,
   getWindowPhase,
   isMainWorkoutCard,
+  mealKeyFromChallengeId,
   resolveChallengeDateKey,
   windowEndDeadlineMs,
 } from '../data/dailyChallenges'
@@ -45,7 +46,6 @@ import type {
   DayLog,
   DayQueue,
   LoadUnit,
-  MealKey,
   Profile,
   WeeklyRoutine,
   WorkoutLoadEntry,
@@ -130,7 +130,6 @@ function emptyDay(): DayLog {
     meals: {},
     workoutDone: false,
     waterMl: 0,
-    missionChecks: [],
   }
 }
 
@@ -579,11 +578,8 @@ type Action =
   | { type: 'COMPLETE_ONBOARDING'; profile: Profile; routine: WeeklyRoutine; startDate: string }
   | { type: 'PATCH_PROFILE'; patch: Partial<Profile> }
   | { type: 'SET_ROUTINE'; routine: WeeklyRoutine }
-  | { type: 'TOGGLE_MEAL'; date: string; meal: MealKey }
-  | { type: 'TOGGLE_WORKOUT'; date: string }
   | { type: 'SET_WATER'; date: string; ml: number }
   | { type: 'ADD_WATER'; date: string; ml: number }
-  | { type: 'TOGGLE_MISSION'; date: string; index: number; total: number }
   | { type: 'TOGGLE_SHOP'; week: number; id: string }
   | { type: 'SET_WEIGHT_FINAL'; value: string }
   | { type: 'SET_PHOTO_NOTE'; key: string; note: string }
@@ -729,29 +725,6 @@ function reducer(state: AppState, action: Action): AppState {
       }
     case 'SET_ROUTINE':
       return { ...state, routine: action.routine, dayQueues: {} }
-    case 'TOGGLE_MEAL': {
-      const day = state.daily[action.date] ?? emptyDay()
-      return {
-        ...state,
-        daily: {
-          ...state.daily,
-          [action.date]: {
-            ...day,
-            meals: { ...day.meals, [action.meal]: !day.meals[action.meal] },
-          },
-        },
-      }
-    }
-    case 'TOGGLE_WORKOUT': {
-      const day = state.daily[action.date] ?? emptyDay()
-      return {
-        ...state,
-        daily: {
-          ...state.daily,
-          [action.date]: { ...day, workoutDone: !day.workoutDone },
-        },
-      }
-    }
     case 'SET_WATER': {
       const day = state.daily[action.date] ?? emptyDay()
       return {
@@ -769,19 +742,6 @@ function reducer(state: AppState, action: Action): AppState {
         daily: {
           ...state.daily,
           [action.date]: { ...day, waterMl: Math.max(0, day.waterMl + action.ml) },
-        },
-      }
-    }
-    case 'TOGGLE_MISSION': {
-      const day = state.daily[action.date] ?? emptyDay()
-      const checks = [...(day.missionChecks.length ? day.missionChecks : Array(action.total).fill(false))]
-      while (checks.length < action.total) checks.push(false)
-      checks[action.index] = !checks[action.index]
-      return {
-        ...state,
-        daily: {
-          ...state.daily,
-          [action.date]: { ...day, missionChecks: checks },
         },
       }
     }
@@ -983,11 +943,13 @@ function reducer(state: AppState, action: Action): AppState {
           : c,
       )
       const day = state.daily[action.dateKey] ?? emptyDay()
-      const dayChanged = waterGain > 0 || isMainWorkoutCard(card)
+      const mealKey = mealKeyFromChallengeId(card.challengeId)
+      const dayChanged = waterGain > 0 || isMainWorkoutCard(card) || mealKey != null
       const nextDay = {
         ...day,
         ...(waterGain > 0 ? { waterMl: Math.max(day.waterMl, toWater) } : {}),
         ...(isMainWorkoutCard(card) ? { workoutDone: true } : {}),
+        ...(mealKey ? { meals: { ...day.meals, [mealKey]: true } } : {}),
       }
       const nextQueue = { ...queue, cards }
       const nextCoins = state.coins + earned
@@ -1125,13 +1087,11 @@ function reducer(state: AppState, action: Action): AppState {
             meals: { cafe: true, almoco: true, lanche: true, jantar: true },
             workoutDone: true,
             waterMl: 2500,
-            missionChecks: [true, true, false],
           },
           [today]: {
             meals: { cafe: true, almoco: true },
             workoutDone: false,
             waterMl: 1200,
-            missionChecks: [true, false, false],
           },
         },
         shopping: {},
@@ -1160,7 +1120,6 @@ function reducer(state: AppState, action: Action): AppState {
           meals: { cafe: true, almoco: true, lanche: true, jantar: true },
           workoutDone: i % 7 !== 6,
           waterMl: 2500 + (i % 3) * 200,
-          missionChecks: [true, true, i % 2 === 0],
         }
       }
       return {
@@ -1799,3 +1758,5 @@ export function useApp() {
 }
 
 export { nowMinutes }
+/** Exposto para verificação automatizada (scripts/verify-meal-card-sync.mjs). */
+export { initialState as __initialStateForTests, reducer as __reducerForTests }

@@ -1,15 +1,18 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { PageCoinsChip } from '../components/CoinsDisplay'
 import { getEffectiveDiet } from '../data/adminContent'
 import { getSubstitutions, mealLabels, substitutionNote } from '../data/substitutions'
 import type { MealKey } from '../data/types'
 import { useAdminContent } from '../hooks/useAdminContent'
+import { useAppBase } from '../hooks/useAppBase'
 import { useAppClock } from '../hooks/useAppClock'
 import { useApp } from '../store/AppContext'
 
 export function Diet() {
-  const { getDay, dispatch } = useApp()
+  const { getDay } = useApp()
   const { ctx } = useAppClock()
+  const { path } = useAppBase()
   useAdminContent()
   const [week, setWeek] = useState<1 | 2 | 3 | 4>(ctx.week)
   const [showSubs, setShowSubs] = useState(false)
@@ -17,11 +20,6 @@ export function Diet() {
   const subs = getSubstitutions(week)
   const day = getDay(ctx.dateKey)
   const isCurrent = week === ctx.week
-
-  const toggle = (meal: MealKey) => {
-    if (!isCurrent) return
-    dispatch({ type: 'TOGGLE_MEAL', date: ctx.dateKey, meal })
-  }
 
   return (
     <div className="stack fade-in">
@@ -50,6 +48,13 @@ export function Diet() {
         {!isCurrent && <span className="stat-chip">Visualização — check-in só na semana atual</span>}
       </div>
 
+      {isCurrent && !showSubs ? (
+        <p className="muted" style={{ margin: 0 }}>
+          Cada refeição é concluída com a foto do prato na carta da aba{' '}
+          <Link to={path('/')}>Hoje</Link>. Aqui você acompanha o que já foi feito.
+        </p>
+      ) : null}
+
       {!showSubs ? (
         <div className="stack">
           {diet.meals.map((meal) => {
@@ -61,14 +66,11 @@ export function Diet() {
                     <p className="eyebrow" style={{ marginBottom: 0 }}>{meal.time}</p>
                     <h2 style={{ margin: '0.15rem 0 0', fontSize: '1.15rem' }}>{meal.title}</h2>
                   </div>
-                  <button
-                    type="button"
-                    className={`btn btn-sm ${done && isCurrent ? 'btn-primary' : 'btn-ghost'}`}
-                    onClick={() => toggle(meal.key)}
-                    disabled={!isCurrent}
-                  >
-                    {done && isCurrent ? 'Feito' : 'Marcar'}
-                  </button>
+                  {isCurrent ? (
+                    <span className={`stat-chip${done ? ' orange' : ''}`}>
+                      {done ? 'Feito ✓' : 'Pendente'}
+                    </span>
+                  ) : null}
                 </div>
                 <div className="meal-body">
                   {meal.items.map((item) => (

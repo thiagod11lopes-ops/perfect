@@ -121,7 +121,6 @@ export interface DayLog {
   meals: Partial<Record<MealKey, boolean>>
   workoutDone: boolean
   waterMl: number
-  missionChecks: boolean[]
 }
 
 export type DayCardStatus = 'locked' | 'active' | 'completed' | 'expired' | 'analyzing'
