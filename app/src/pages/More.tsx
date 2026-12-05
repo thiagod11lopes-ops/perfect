@@ -7,6 +7,7 @@ import { resetWeekUnlockCelebrationState } from '../data/weekUnlockCelebrate'
 import { useAppBase } from '../hooks/useAppBase'
 import { useAppClock } from '../hooks/useAppClock'
 import { useApp } from '../store/AppContext'
+import { DEV_TOOLS_ENABLED } from '../utils/devTools'
 import { formatCoins } from '../utils/format'
 import { publicUrl } from '../utils/publicUrl'
 
@@ -136,7 +137,7 @@ export function More() {
     )
   }
 
-  if (tab === 'dev') {
+  if (tab === 'dev' && DEV_TOOLS_ENABLED) {
     return (
       <div className="stack fade-in">
         <button type="button" className="btn btn-ghost btn-sm" style={{ width: 'fit-content' }} onClick={() => setTab('menu')}>
@@ -363,17 +364,19 @@ export function More() {
           <span><strong>Hidratação e bebidas</strong><br /><span className="muted">Metas e opções liberadas</span></span>
           <span className="muted">abrir</span>
         </button>
-        <button type="button" className="check-row" onClick={() => setTab('dev')}>
-          <span className="check-box">{ }</span>
-          <span>
-            <strong>Desenvolvimento</strong>
-            <br />
-            <span className="muted">
-              {devMode ? `Ativo · dia ${devDay}/28 · ${devTimeLive}` : 'Simular participante em 28 dias'}
+        {DEV_TOOLS_ENABLED ? (
+          <button type="button" className="check-row" onClick={() => setTab('dev')}>
+            <span className="check-box">{ }</span>
+            <span>
+              <strong>Desenvolvimento</strong>
+              <br />
+              <span className="muted">
+                {devMode ? `Ativo · dia ${devDay}/28 · ${devTimeLive}` : 'Simular participante em 28 dias'}
+              </span>
             </span>
-          </span>
-          <span className="muted">{devMode ? 'DEV' : 'abrir'}</span>
-        </button>
+            <span className="muted">{devMode ? 'DEV' : 'abrir'}</span>
+          </button>
+        ) : null}
         <button
           type="button"
           className="check-row"

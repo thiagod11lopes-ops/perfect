@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router-dom'
 import { brand } from '../data/content'
+import { DEV_TOOLS_ENABLED } from '../utils/devTools'
 import { DevTimeControlCard } from './DevTimeControlCard'
 
 export function PhoneShell() {
@@ -30,7 +31,7 @@ export function PhoneShell() {
           <div className="phone-home" />
         </div>
 
-        <DevTimeControlCard />
+        {DEV_TOOLS_ENABLED ? <DevTimeControlCard /> : null}
       </div>
     </div>
   )

@@ -40,6 +40,7 @@ import {
   sleepForChallengeDateKey,
 } from '../data/routine'
 import { persistState } from '../data/persistState'
+import { DEV_TOOLS_ENABLED } from '../utils/devTools'
 import type {
   AppState,
   DayCard,
@@ -1728,7 +1729,10 @@ function loadState(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return initialState
-    return migrateState(JSON.parse(raw) as Partial<AppState>)
+    const parsed = JSON.parse(raw) as Partial<AppState>
+    // Em produção, dados de uma simulação (modo DEV) não fazem sentido: recomeça limpo.
+    if (parsed.devMode && !DEV_TOOLS_ENABLED) return initialState
+    return migrateState(parsed)
   } catch {
     return initialState
   }

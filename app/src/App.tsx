@@ -13,6 +13,7 @@ import { Onboarding } from './pages/Onboarding'
 import { Progress } from './pages/Progress'
 import { Workout } from './pages/Workout'
 import { AppProvider, useApp } from './store/AppContext'
+import { DEV_TOOLS_ENABLED } from './utils/devTools'
 import { routerBasename } from './utils/publicUrl'
 
 function useBase() {
@@ -47,8 +48,8 @@ function AppRoutes() {
 
   return (
     <Routes>
-      {/* Painel admin — fora do onboarding / layout do app */}
-      <Route path="/adm" element={<Admin />} />
+      {/* Painel admin — só em desenvolvimento; em produção cai no "*" */}
+      {DEV_TOOLS_ENABLED ? <Route path="/adm" element={<Admin />} /> : null}
 
       {/* Desktop */}
       <Route

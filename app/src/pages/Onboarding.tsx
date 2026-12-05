@@ -24,6 +24,7 @@ import type { Profile } from '../data/types'
 import { useAppBase } from '../hooks/useAppBase'
 import { useApp } from '../store/AppContext'
 import { toISODate } from '../utils/dates'
+import { DEV_TOOLS_ENABLED } from '../utils/devTools'
 import { scrollPhoneContentToTop } from '../utils/scrollPhoneToTop'
 
 const blank: Profile = {
@@ -198,13 +199,15 @@ export function Onboarding() {
                   <h2 className="display h2">Formulário de inscrição</h2>
                   <p className="muted form-hint">Dados de saúde ficam privados neste dispositivo.</p>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm form-example-btn"
-                  onClick={() => setProfile(exampleProfile)}
-                >
-                  Preencher exemplo
-                </button>
+                {DEV_TOOLS_ENABLED ? (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm form-example-btn"
+                    onClick={() => setProfile(exampleProfile)}
+                  >
+                    Preencher exemplo
+                  </button>
+                ) : null}
               </div>
 
               <div className="form-section">
@@ -338,17 +341,19 @@ export function Onboarding() {
                     tudo.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm form-example-btn"
-                  onClick={() => {
-                    setWeekly(exampleWeeklyRoutine())
-                    setActiveDay(1)
-                    flashCopy('Exemplo aplicado em todos os dias')
-                  }}
-                >
-                  Preencher exemplo
-                </button>
+                {DEV_TOOLS_ENABLED ? (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm form-example-btn"
+                    onClick={() => {
+                      setWeekly(exampleWeeklyRoutine())
+                      setActiveDay(1)
+                      flashCopy('Exemplo aplicado em todos os dias')
+                    }}
+                  >
+                    Preencher exemplo
+                  </button>
+                ) : null}
               </div>
 
               <div className="routine-week-progress" aria-live="polite">
@@ -401,18 +406,20 @@ export function Onboarding() {
 
               <div className="routine-day-panel" role="tabpanel" aria-label={activeMeta.long}>
                 <div className="routine-day-heading">
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={() =>
-                      setWeekly((w) => ({
-                        ...w,
-                        [activeDay]: cloneDailyRoutine(exampleRoutine),
-                      }))
-                    }
-                  >
-                    Exemplo neste dia
-                  </button>
+                  {DEV_TOOLS_ENABLED ? (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() =>
+                        setWeekly((w) => ({
+                          ...w,
+                          [activeDay]: cloneDailyRoutine(exampleRoutine),
+                        }))
+                      }
+                    >
+                      Exemplo neste dia
+                    </button>
+                  ) : null}
                 </div>
 
                 <div className="form-section">
