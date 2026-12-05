@@ -65,9 +65,9 @@ export function Onboarding() {
   // Parte de horários sugeridos (rotina comum): a pessoa só ajusta o que for diferente.
   const [weekly, setWeekly] = useState<WeeklyRoutine>(() => exampleWeeklyRoutine())
   const [showProfileErrors, setShowProfileErrors] = useState(false)
-  // Início: null = sugestão (hoje se ainda dá tempo da 1ª carta; senão amanhã).
+  // Início do desafio: sempre a partir de amanhã (hoje é o dia de cadastro e configuração).
   const [startChoice, setStartChoice] = useState<string | null>(null)
-  const startDate = startChoice ?? defaultStartDateKey(weekly)
+  const startDate = startChoice ?? defaultStartDateKey()
   const [activeDay, setActiveDay] = useState<WeekdayIndex>(1)
   const [copyFlash, setCopyFlash] = useState('')
   const [accepted, setAccepted] = useState(false)

@@ -714,6 +714,8 @@ function reducer(state: AppState, action: Action): AppState {
       // Só antes de existir qualquer carta (desafio ainda não começou); evita apagar progresso.
       if (state.devMode || Object.keys(state.dayQueues).length > 0) return state
       if (!/^\d{4}-\d{2}-\d{2}$/.test(action.startDate)) return state
+      // O dia atual é de preparação: o desafio só começa do dia seguinte em diante.
+      if (action.startDate <= toISODate(new Date())) return state
       return { ...state, startDate: action.startDate }
     case 'COMPLETE_ONBOARDING':
       return {

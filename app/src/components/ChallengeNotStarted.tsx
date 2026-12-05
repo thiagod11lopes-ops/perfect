@@ -23,7 +23,7 @@ export function ChallengeNotStarted() {
     <div className="stack fade-in home-simple">
       <header className="home-hero-card">
         <div className="home-hero-main">
-          <p className="eyebrow">Desafio agendado</p>
+          <p className="eyebrow">Dia de preparação</p>
           <h1 className="display h1" style={{ margin: 0 }}>
             Olá, {firstName}
           </h1>
@@ -32,17 +32,18 @@ export function ChallengeNotStarted() {
       </header>
 
       <section className="card accent stack-sm" aria-label="Início do desafio">
-        <p className="eyebrow">Dia 1</p>
+        <p className="eyebrow">Seu desafio começa em</p>
         <h2 className="display h2" style={{ margin: 0 }}>
           {dateLabel}
         </h2>
         <p className="muted" style={{ margin: 0 }}>
-          {wake ? `A primeira carta abre às ${wake}. ` : ''}Até lá, nenhuma carta é perdida.
+          Hoje é o dia de configurar e conhecer o app.{' '}
+          {wake ? `A primeira carta do Dia 1 abre às ${wake}. ` : ''}Até lá, nenhuma carta é perdida.
         </p>
       </section>
 
       <section className="card stack-sm">
-        <p className="eyebrow">Para chegar preparado</p>
+        <p className="eyebrow">Aproveite para se preparar</p>
         <p style={{ margin: 0 }}>
           • Cada carta de horário abre no horário da sua rotina e fica disponível por{' '}
           <strong>{POINT_TOLERANCE_MIN} minutos</strong>. Deixe alarmes no celular.

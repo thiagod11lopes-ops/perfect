@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { buildStartDateOptions, startingTodayLosesCards, wakeTimeFor } from '../data/startDate'
+import { buildStartDateOptions, wakeTimeFor } from '../data/startDate'
 import type { WeeklyRoutine } from '../data/routine'
-import { parseISODate, toISODate, weekdayLabel } from '../utils/dates'
+import { parseISODate, weekdayLabel } from '../utils/dates'
 
 interface Props {
   id: string
@@ -10,12 +10,12 @@ interface Props {
   onChange: (dateKey: string) => void
 }
 
-/** Escolha do dia de início do desafio, com aviso quando começar hoje já perde cartas. */
+/** Escolha do dia de início do desafio (a partir de amanhã; hoje é dia de preparação). */
 export function StartDatePicker({ id, value, weekly, onChange }: Props) {
   const [now] = useState(() => new Date())
   const options = buildStartDateOptions(now)
-  const isToday = value === toISODate(now)
-  const loses = isToday && startingTodayLosesCards(weekly, now)
+  // Se o valor salvo já não estiver na lista (ex.: agendado há dias), mantém-no visível.
+  const known = options.some((o) => o.dateKey === value)
   const startDay = parseISODate(value)
   const wake = wakeTimeFor(weekly, startDay)
 
@@ -25,6 +25,11 @@ export function StartDatePicker({ id, value, weekly, onChange }: Props) {
       <div className="field">
         <label htmlFor={id}>Quando você quer começar?</label>
         <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+          {known ? null : (
+            <option value={value}>
+              {weekdayLabel(startDay)}, {startDay.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+            </option>
+          )}
           {options.map((o) => (
             <option key={o.dateKey} value={o.dateKey}>
               {o.label}
@@ -32,21 +37,10 @@ export function StartDatePicker({ id, value, weekly, onChange }: Props) {
           ))}
         </select>
       </div>
-      {loses ? (
-        <p className="field-error" role="status">
-          As cartas de hoje que já passaram contam como perdidas. Para começar com o dia completo,
-          escolha amanhã.
-        </p>
-      ) : isToday ? (
-        <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
-          O desafio começa agora, com o dia completo de cartas.
-        </p>
-      ) : (
-        <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
-          Dia 1 em {weekdayLabel(startDay).toLowerCase()}
-          {wake ? `, a partir das ${wake}` : ''}. Até lá, nenhuma carta é perdida.
-        </p>
-      )}
+      <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
+        O dia do cadastro é para configurar e conhecer o app. O Dia 1 será {weekdayLabel(startDay).toLowerCase()}
+        {wake ? `, com a primeira carta às ${wake}` : ''}. Até lá, nenhuma carta é perdida.
+      </p>
     </div>
   )
 }

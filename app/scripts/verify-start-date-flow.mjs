@@ -32,20 +32,22 @@ const saved = (page) =>
     return { startDate: s.startDate, queues: Object.keys(s.dayQueues).length }
   }, KEY)
 
-// --- Cenário A: cadastro às 15:00 → sugestão = amanhã
+// --- Cenário A: cadastro às 15:00 → só de amanhã em diante, sugestão = amanhã
 {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
   const page = await ctx.newPage()
   await signup(page, at(0, 15, 0))
+  const values = await page.locator('#start-date option').evaluateAll((os) => os.map((o) => o.value))
+  if (values.includes(iso(at(0, 0, 0)))) fail('hoje apareceu como opção de início')
+  if (values[0] !== iso(at(1, 0, 0))) fail(`primeira opção deveria ser amanhã, veio ${values[0]}`)
+  if (values.length !== 7) fail(`esperava 7 opções, vieram ${values.length}`)
   const selected = await page.locator('#start-date').inputValue()
-  if (selected !== iso(at(1, 0, 0))) fail(`sugestão às 15h deveria ser amanhã, veio ${selected}`)
-  await page.selectOption('#start-date', iso(at(0, 0, 0)))
-  if ((await page.getByText(/contam como perdidas/).count()) === 0) fail('sem aviso ao escolher hoje às 15h')
+  if (selected !== iso(at(1, 0, 0))) fail(`sugestão deveria ser amanhã, veio ${selected}`)
   await page.selectOption('#start-date', iso(at(2, 0, 0)))
-  if ((await page.getByText(/Dia 1 em/).count()) === 0) fail('sem texto de início futuro')
+  if ((await page.getByText(/O dia do cadastro é para configurar/).count()) === 0) fail('sem texto do dia de preparação')
   await page.selectOption('#start-date', iso(at(1, 0, 0)))
   await page.getByRole('button', { name: 'Concluir e entrar' }).click()
-  await page.getByText('Desafio agendado').waitFor({ timeout: 5000 }).catch(() => fail('tela agendado não apareceu'))
+  await page.getByText('Dia de preparação').waitFor({ timeout: 5000 }).catch(() => fail('tela de preparação não apareceu'))
   const body = await page.locator('body').innerText()
   if (/cartas? perdidas?/i.test(body)) fail('mostrou cartas perdidas antes do início')
   const s = await saved(page)
@@ -57,32 +59,37 @@ const saved = (page) =>
   await page.waitForFunction(() => /dia 1\/28/i.test(document.body.innerText), null, { timeout: 8000 }).catch(() => fail('Dia 1/28 não apareceu no dia de início'))
   const day1 = await page.locator('body').innerText()
   if (!/0%\s*·\s*0 cartas perdidas/i.test(day1)) fail('dia 1 às 06:01 deveria ter 0 cartas perdidas')
-
-  // Mudar início depois que começou não é permitido pelo reducer (há baralho)
   await ctx.close()
 }
 
-// --- Cenário B: cadastro às 05:00 → sugestão = hoje
+// --- Cenário B: cadastro às 05:00 também só a partir de amanhã
 {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
   const page = await ctx.newPage()
   await signup(page, at(0, 5, 0))
   const selected = await page.locator('#start-date').inputValue()
-  if (selected !== iso(at(0, 0, 0))) fail(`sugestão às 05h deveria ser hoje, veio ${selected}`)
+  if (selected !== iso(at(1, 0, 0))) fail(`às 05h a sugestão também deve ser amanhã, veio ${selected}`)
   await ctx.close()
 }
 
-// --- Cenário C: agendado → trocar para hoje pela tela de Hoje
+// --- Cenário C: trocar o início pela tela de preparação; hoje nunca é aceito
 {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
   const page = await ctx.newPage()
   await signup(page, at(0, 15, 0))
   await page.getByRole('button', { name: 'Concluir e entrar' }).click()
-  await page.getByText('Desafio agendado').waitFor()
-  await page.selectOption('#start-date-home', iso(at(0, 0, 0)))
-  await page.waitForFunction(() => /dia 1\/28/i.test(document.body.innerText), null, { timeout: 8000 }).catch(() => fail('trocar para hoje não iniciou o desafio'))
-  const s = await saved(page)
-  if (s.startDate !== iso(at(0, 0, 0))) fail(`startDate após trocar: ${s.startDate}`)
+  await page.getByText('Dia de preparação').waitFor()
+  await page.selectOption('#start-date-home', iso(at(3, 0, 0)))
+  await page.waitForFunction((d) => JSON.parse(localStorage.getItem('zero-ao-topo-mvp-v1')).startDate === d, iso(at(3, 0, 0)), { timeout: 5000 }).catch(() => fail('troca de início não persistiu'))
+  // Tentativa direta de definir hoje pelo reducer é ignorada
+  const forced = await page.evaluate(async () => {
+    const { __initialStateForTests: init, __reducerForTests: reduce } = await import('/src/store/AppContext.tsx')
+    const t = new Date()
+    const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
+    const next = reduce({ ...init, startDate: '2999-01-01' }, { type: 'SET_START_DATE', startDate: today })
+    return next.startDate
+  })
+  if (forced !== '2999-01-01') fail('reducer aceitou começar hoje')
   await ctx.close()
 }
 
