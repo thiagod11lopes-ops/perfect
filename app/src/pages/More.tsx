@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { CalendarRemindersButton } from '../components/CalendarRemindersButton'
 import { PageCoinsChip } from '../components/CoinsDisplay'
 import { brand, goldenRules, hydrationDrinks } from '../data/content'
 import { getShopping } from '../data/shopping'
@@ -396,6 +397,15 @@ export function More() {
           <span className="muted">sair</span>
         </button>
       </div>
+
+      <section className="card stack-sm">
+        <p className="eyebrow">Lembretes das cartas</p>
+        <p className="muted" style={{ margin: 0 }}>
+          O app não envia notificações. Adicione os horários ao calendário do celular para ser
+          avisado na hora em que cada carta abre.
+        </p>
+        <CalendarRemindersButton className="btn btn-ghost btn-block" />
+      </section>
 
       <section className="card stack-sm">
         <p className="eyebrow">Conta neste dispositivo</p>

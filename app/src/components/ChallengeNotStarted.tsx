@@ -4,6 +4,7 @@ import { wakeTimeFor } from '../data/startDate'
 import { useAppBase } from '../hooks/useAppBase'
 import { useApp } from '../store/AppContext'
 import { parseISODate, weekdayLabel } from '../utils/dates'
+import { CalendarRemindersButton } from './CalendarRemindersButton'
 import { PageCoinsChip } from './CoinsDisplay'
 import { StartDatePicker } from './StartDatePicker'
 
@@ -53,6 +54,15 @@ export function ChallengeNotStarted() {
           • Veja o <Link to={path('/dieta')}>cardápio da semana 1</Link> e o{' '}
           <Link to={path('/treino')}>treino</Link> antes de começar.
         </p>
+      </section>
+
+      <section className="card stack-sm">
+        <p className="eyebrow">Lembretes das cartas</p>
+        <p className="muted" style={{ margin: 0 }}>
+          O app não envia notificações. Baixe os horários das cartas e adicione ao calendário do
+          celular: o alarme toca na hora em que cada carta abre.
+        </p>
+        <CalendarRemindersButton />
       </section>
 
       <section className="card stack-sm">
