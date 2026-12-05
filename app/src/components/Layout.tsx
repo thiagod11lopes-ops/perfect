@@ -42,10 +42,6 @@ export function Layout() {
             <span className="nav-ico">↗</span>
             Progresso
           </NavLink>
-          <NavLink to="/funcionalidades">
-            <span className="nav-ico">▦</span>
-            Funções
-          </NavLink>
           <button type="button" className="btn-exit-nav" onClick={handleExit}>
             <span className="nav-ico">⎋</span>
             Sair

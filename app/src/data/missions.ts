@@ -12,20 +12,22 @@ export const missions: WeekMission[] = [
       { label: 'Quarta → Quinta', detail: '8 horas — início à noite, café + check-in de manhã' },
       { label: 'Sexta → Sábado', detail: '12 horas — início à noite, café + check-in de manhã' },
     ],
-    validation: 'Publique 1 Story em cada dia e marque @drcristianosantos.',
+    validation:
+      'Conclua "Iniciar Jejum" e "Finalizar Jejum" na aba Hoje. Publique 1 Story em cada dia e marque @drcristianosantos.',
     records: 3,
   },
   {
     week: 2,
     title: 'Missão da Água',
     theme: 'Hidratação',
-    summary: 'Beba 3,5 litros por dia, de segunda a domingo — 7 dias seguidos.',
+    summary: 'Bata a meta diária de água (seu peso × 35 ml) por 7 dias na semana.',
     tasks: [
-      { label: 'Meta diária', detail: '3,5 litros de água' },
-      { label: 'Período', detail: 'Segunda a domingo' },
-      { label: 'Validação', detail: '1 Story por dia (7 registros)' },
+      { label: 'Meta diária', detail: 'Peso × 35 ml de água' },
+      { label: 'Período', detail: '7 dias da semana' },
+      { label: 'Validação', detail: '1 registro por dia em que a meta for batida (7 no total)' },
     ],
-    validation: 'Publique 1 Story por dia mostrando a meta e marque @drcristianosantos.',
+    validation:
+      'Conclua as cartas de água na aba Hoje até bater a meta do dia. Publique 1 Story por dia mostrando a meta e marque @drcristianosantos.',
     records: 7,
   },
   {
@@ -38,7 +40,8 @@ export const missions: WeekMission[] = [
       { label: 'Dias', detail: 'Segunda, quarta e sexta' },
       { label: 'Volume', detail: '80 reps/dia · 240 na semana' },
     ],
-    validation: 'Publique 1 Story em cada dia da missão e marque @drcristianosantos.',
+    validation:
+      'Conclua a carta "Abdominais remadores" na aba Hoje. Publique 1 Story em cada dia da missão e marque @drcristianosantos.',
     records: 3,
   },
   {
@@ -51,7 +54,8 @@ export const missions: WeekMission[] = [
       { label: 'Modalidades', detail: 'Spinning, jump, step ou dança' },
       { label: 'Validação', detail: '1 Story por aula (2 registros)' },
     ],
-    validation: 'Publique 1 Story em cada aula e marque @drcristianosantos.',
+    validation:
+      'Conclua a carta "Aula coletiva" na aba Hoje (segunda e quinta). Publique 1 Story em cada aula e marque @drcristianosantos.',
     records: 2,
   },
 ]

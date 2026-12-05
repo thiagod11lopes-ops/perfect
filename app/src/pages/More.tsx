@@ -343,38 +343,11 @@ export function More() {
       </header>
 
       <div className="stack-sm">
-        <Link to={path('/funcionalidades')} className="check-row">
-          <span className="check-box">▦</span>
-          <span>
-            <strong>Funcionalidades</strong>
-            <br />
-            <span className="muted">Mapa completo do sistema</span>
-          </span>
-          <span className="muted">abrir</span>
-        </Link>
         <Link to={path('/progresso')} className="check-row">
           <span className="check-box">↗</span>
           <span><strong>Progresso e fotos</strong><br /><span className="muted">Peso e registros semanais</span></span>
           <span className="muted">abrir</span>
         </Link>
-        <button
-          type="button"
-          className="check-row"
-          onClick={() => {
-            if (!confirm('Sair e excluir todos os dados salvos neste dispositivo?')) return
-            dispatch({ type: 'RESET' })
-            localStorage.removeItem('zero-ao-topo-mvp-v1')
-            window.location.href = publicUrl(path('/onboarding'))
-          }}
-        >
-          <span className="check-box">⎋</span>
-          <span>
-            <strong>Sair</strong>
-            <br />
-            <span className="muted">Exclui todos os dados deste dispositivo</span>
-          </span>
-          <span className="muted">sair</span>
-        </button>
         <button type="button" className="check-row" onClick={() => setTab('shop')}>
           <span className="check-box">🛒</span>
           <span><strong>Lista de compras</strong><br /><span className="muted">4 semanas com checklist</span></span>
@@ -400,6 +373,24 @@ export function More() {
             </span>
           </span>
           <span className="muted">{devMode ? 'DEV' : 'abrir'}</span>
+        </button>
+        <button
+          type="button"
+          className="check-row"
+          onClick={() => {
+            if (!confirm('Sair e excluir todos os dados salvos neste dispositivo?')) return
+            dispatch({ type: 'RESET' })
+            localStorage.removeItem('zero-ao-topo-mvp-v1')
+            window.location.href = publicUrl(path('/onboarding'))
+          }}
+        >
+          <span className="check-box">⎋</span>
+          <span>
+            <strong>Sair</strong>
+            <br />
+            <span className="muted">Exclui todos os dados deste dispositivo</span>
+          </span>
+          <span className="muted">sair</span>
         </button>
       </div>
 

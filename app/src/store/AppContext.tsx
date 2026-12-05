@@ -974,7 +974,7 @@ function reducer(state: AppState, action: Action): AppState {
               photoDataUrl: action.photoDataUrl,
               aiMessage:
                 bonus > 0
-                  ? `${action.aiMessage} · Missão 3,5 L! +${bonus} moedas extras.`
+                  ? `${action.aiMessage} · Meta de água do dia! +${bonus} moedas extras.`
                   : action.aiMessage,
               coinsAwarded: earned,
               deadlineAt: null,

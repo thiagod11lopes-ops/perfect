@@ -6,7 +6,6 @@ import { MobileLayout } from './components/MobileLayout'
 import { PhoneShell } from './components/PhoneShell'
 import { Admin } from './pages/Admin'
 import { Diet } from './pages/Diet'
-import { Features } from './pages/Features'
 import { Home } from './pages/Home'
 import { Mission } from './pages/Mission'
 import { More } from './pages/More'
@@ -52,7 +51,6 @@ function AppRoutes() {
       <Route path="/adm" element={<Admin />} />
 
       {/* Desktop */}
-      <Route path="/funcionalidades" element={<Features />} />
       <Route
         path="/onboarding"
         element={state.onboardingComplete ? <Navigate to="/" replace /> : <Onboarding />}
@@ -74,7 +72,6 @@ function AppRoutes() {
 
       {/* Celular (URL separada + moldura no desktop) */}
       <Route path="/celular" element={<PhoneShell />}>
-        <Route path="funcionalidades" element={<Features />} />
         <Route
           path="onboarding"
           element={
