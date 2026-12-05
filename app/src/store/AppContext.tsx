@@ -22,6 +22,14 @@ import {
   applyDevRoutineOutcomes,
   devWalletRoutineGreensFromQueues,
 } from '../data/devRoutineOutcomes'
+import {
+  challengeDayIndexForDateKey,
+  finaleOutcomeFromCoins,
+  finaleRoutineChallengeId,
+  isSonoRoutineChallengeId,
+  shouldTriggerChallengeFinale,
+} from '../data/challengeFinale'
+import { logChallengeFinaleFinishTrace } from '../data/challengeFinaleDebug'
 import { gameIdFromChallengeId, isGameCard } from '../data/dayGames'
 import {
   exampleWeeklyRoutine,
@@ -51,6 +59,7 @@ import {
 import {
   addDays,
   devSimulatedChallengeDateKey,
+  minutesToDevClockTime,
   normalizeClockTimeWithSeconds,
   resolveAppDate,
   resolveAppMinutes,
@@ -111,6 +120,8 @@ const initialState: AppState = {
   photoNotes: {},
   workoutLoads: {},
   pendingWeek1RestartAfterDateKey: null,
+  challengeFinalePending: null,
+  challengeFinaleAwaitingCoins: false,
 }
 
 function emptyDay(): DayLog {
@@ -250,8 +261,7 @@ function applyWindowState(
     // Não interrompe análise em andamento (foto / verificação).
     if (card.status === 'analyzing') return card
     if (before) {
-      if (card.status === 'locked' && card.deadlineAt == null) return card
-      return lockCard(card)
+      return card
     }
     // Na janela ou em atraso: permanece ativa para concluir (+ penalidade só no atraso).
     if (card.status === 'active') {
@@ -280,7 +290,7 @@ function applyWindowState(
     }
     // Rotina no DEV (ex.: sorteio “cartas concluídas”): tarja verde fixa até mudar o dia.
     if (opts?.devMode) return card
-    if (before) return lockCard(card)
+    if (before) return card
     return card
   }
 
@@ -313,22 +323,8 @@ function applyWindowState(
   }
 
   if (before) {
-    // DEV madrugada (ex. 05:00): rotinas futuras ficam no verso inicial, sem “cadeado”.
-    if (opts?.devMode && !isGameCard(card)) {
-      if (
-        card.status === 'locked' &&
-        card.deadlineAt == null &&
-        !card.aiMessage &&
-        !card.photoDataUrl
-      ) {
-        return card
-      }
-      return lockCard(card)
-    }
-    if (card.status === 'locked' && card.deadlineAt == null && !card.aiMessage && !card.photoDataUrl) {
-      return card
-    }
-    return lockCard(card)
+    // Antes da janela: verso normal — sem cadeado / “aguardando” (qualquer hora, dev ou não).
+    return card
   }
 
   if (card.status === 'locked' && card.deadlineAt == null && !card.aiMessage && !card.photoDataUrl) {
@@ -644,6 +640,8 @@ type Action =
   | { type: 'EXIT_DEV_MODE' }
   | { type: 'SCHEDULE_WEEK1_RESTART'; anchorDateKey: string }
   | { type: 'APPLY_WEEK1_RESTART'; startDate: string }
+  | { type: 'APPLY_CHALLENGE_CYCLE_RESTART' }
+  | { type: 'CHALLENGE_FINALE_COINS_DONE' }
   | { type: 'QUIT_PROGRAM' }
 
 function reducer(state: AppState, action: Action): AppState {
@@ -662,6 +660,8 @@ function reducer(state: AppState, action: Action): AppState {
       return {
         ...state,
         pendingWeek1RestartAfterDateKey: null,
+        challengeFinalePending: null,
+        challengeFinaleAwaitingCoins: false,
         startDate: action.startDate,
         coins: 0,
         dayQueues: {},
@@ -682,6 +682,33 @@ function reducer(state: AppState, action: Action): AppState {
             }
           : {}),
       }
+    case 'APPLY_CHALLENGE_CYCLE_RESTART': {
+      return {
+        ...state,
+        challengeFinalePending: null,
+        challengeFinaleAwaitingCoins: false,
+        pendingWeek1RestartAfterDateKey: null,
+        startDate: state.startDate,
+        coins: 0,
+        dayQueues: {},
+        starCardsRevealed: {},
+        devDayQueueSealed: {},
+        daily: {},
+        shopping: {},
+        photoNotes: {},
+        workoutLoads: {},
+        weightFinal: '',
+        devGameCardReplayEpoch: state.devGameCardReplayEpoch + 1,
+        ...(state.devMode
+          ? {
+              devDay: 1,
+              devTime: '05:00:00',
+              devClockAnchoredAt: Date.now(),
+              devClockPaused: true,
+            }
+          : {}),
+      }
+    }
     case 'PATCH_PROFILE':
       return { ...state, profile: { ...state.profile, ...action.patch } }
     case 'COMPLETE_ONBOARDING':
@@ -961,14 +988,50 @@ function reducer(state: AppState, action: Action): AppState {
         ...(waterGain > 0 ? { waterMl: Math.max(day.waterMl, toWater) } : {}),
         ...(isMainWorkoutCard(card) ? { workoutDone: true } : {}),
       }
+      const nextQueue = { ...queue, cards }
+      const nextCoins = state.coins + earned
+      const dayIndex = challengeDayIndexForDateKey(
+        state.startDate,
+        action.dateKey,
+        state.devMode,
+        state.devDay,
+      )
+      const triggerFinale = shouldTriggerChallengeFinale(
+        nextQueue,
+        action.challengeId,
+        dayIndex,
+      )
+      logChallengeFinaleFinishTrace({
+        challengeId: action.challengeId,
+        dayIndex,
+        devDay: state.devDay,
+        devMode: state.devMode,
+        shouldTrigger: triggerFinale,
+        sonoBypass: dayIndex === 28 && isSonoRoutineChallengeId(action.challengeId),
+        pending: triggerFinale,
+        awaitingCoins: triggerFinale,
+        nextCoins,
+      })
       return {
         ...state,
-        coins: state.coins + earned,
-        dayQueues: { ...state.dayQueues, [action.dateKey]: { ...queue, cards } },
+        coins: nextCoins,
+        dayQueues: { ...state.dayQueues, [action.dateKey]: nextQueue },
         daily: dayChanged
           ? { ...state.daily, [action.dateKey]: nextDay }
           : state.daily,
+        challengeFinalePending: triggerFinale
+          ? { outcome: finaleOutcomeFromCoins(nextCoins) }
+          : state.challengeFinalePending,
+        challengeFinaleAwaitingCoins: triggerFinale
+          ? true
+          : state.challengeFinaleAwaitingCoins,
       }
+    }
+    case 'CHALLENGE_FINALE_COINS_DONE': {
+      if (!state.challengeFinaleAwaitingCoins && !state.challengeFinalePending) {
+        return state
+      }
+      return { ...state, challengeFinaleAwaitingCoins: false }
     }
     case 'APPLY_COIN_PENALTY': {
       const amount = roundCoinsNearest10(Math.max(0, Math.floor(action.amount) || 0))
@@ -1076,6 +1139,8 @@ function reducer(state: AppState, action: Action): AppState {
         },
         workoutLoads: {},
         pendingWeek1RestartAfterDateKey: null,
+        challengeFinalePending: null,
+        challengeFinaleAwaitingCoins: false,
       }
     }
     case 'LOAD_DEV_MODE': {
@@ -1127,6 +1192,8 @@ function reducer(state: AppState, action: Action): AppState {
         },
         workoutLoads: {},
         pendingWeek1RestartAfterDateKey: null,
+        challengeFinalePending: null,
+        challengeFinaleAwaitingCoins: false,
       }
     }
     case 'SET_DEV_CLOCK': {
@@ -1181,6 +1248,12 @@ function reducer(state: AppState, action: Action): AppState {
         dayQueues,
         starCardsRevealed: interim.starCardsRevealed,
         coins: Math.max(0, state.coins + coinsDelta),
+        ...(replayBump
+          ? {
+              challengeFinalePending: null,
+              challengeFinaleAwaitingCoins: false,
+            }
+          : {}),
       }
     }
     case 'SET_DEV_CLOCK_PAUSED': {
@@ -1310,12 +1383,51 @@ function reducer(state: AppState, action: Action): AppState {
         workoutLoads: {},
         weightFinal: '',
         pendingWeek1RestartAfterDateKey: null,
+        challengeFinalePending: null,
+        challengeFinaleAwaitingCoins: false,
       }
     }
     case 'DEV_SIMULATE_ROUTINE_OUTCOMES': {
       if (!state.devMode) return state
+      const clearedFinale = {
+        challengeFinalePending: null as null,
+        challengeFinaleAwaitingCoins: false,
+      }
+      const isFinaleDevDay = state.devDay === 28
+      const routineChallenges = action.challenges.filter((c) => c.kind !== 'jogo')
+      const finaleRoutineId = finaleRoutineChallengeId(routineChallenges)
+      const finaleRoutineChallenge = finaleRoutineId
+        ? routineChallenges.find((c) => c.id === finaleRoutineId)
+        : undefined
+      const reserveLastRoutine = new Set<string>()
+      let effectiveCompletedCount = action.completedCount
+      let simMinutes = action.minutes
+      let nextDevTime = state.devTime
+      let nextDevClockPaused = state.devClockPaused
+      let nextDevClockAnchoredAt = state.devClockAnchoredAt
+
+      if (isFinaleDevDay && finaleRoutineChallenge) {
+        const start =
+          finaleRoutineChallenge.windowStartMinutes ??
+          finaleRoutineChallenge.unlockHour * 60
+        simMinutes = start
+        nextDevTime = minutesToDevClockTime(start)
+        nextDevClockAnchoredAt = Date.now()
+        nextDevClockPaused = true
+        reserveLastRoutine.add(finaleRoutineChallenge.id)
+        if (effectiveCompletedCount >= routineChallenges.length) {
+          effectiveCompletedCount = Math.max(0, routineChallenges.length - 1)
+        }
+      }
+
+      const clockState: AppState = {
+        ...state,
+        devTime: nextDevTime,
+        devClockAnchoredAt: nextDevClockAnchoredAt,
+        devClockPaused: nextDevClockPaused,
+      }
       const existing = state.dayQueues[action.dateKey]
-      const nowMs = appNowMs(state)
+      const nowMs = resolveAppDate(clockState).getTime()
       const wOpts = windowStateOpts(state)
       const nextIds = action.challenges
         .map(
@@ -1338,25 +1450,36 @@ function reducer(state: AppState, action: Action): AppState {
           buildQueue(
             action.dateKey,
             action.challenges,
-            action.minutes,
+            simMinutes,
             existing?.cards,
             nowMs,
             wOpts,
           ),
-          action.minutes,
+          simMinutes,
           nowMs,
           wOpts,
         )
       } else {
         queue = expireOverdue(
-          syncUnlocks(queue, action.minutes, nowMs, wOpts),
-          action.minutes,
+          syncUnlocks(queue, simMinutes, nowMs, wOpts),
+          simMinutes,
           nowMs,
           wOpts,
         )
       }
 
-      const outcome = applyDevRoutineOutcomes(queue, action.completedCount)
+      const outcome = applyDevRoutineOutcomes(
+        queue,
+        effectiveCompletedCount,
+        Math.random,
+        reserveLastRoutine.size ? reserveLastRoutine : undefined,
+      )
+      const cardsQueue = expireOverdue(
+        syncUnlocks({ ...queue, cards: outcome.cards }, simMinutes, nowMs, wOpts),
+        simMinutes,
+        nowMs,
+        wOpts,
+      )
       const nextCoins = devWalletRoutineGreensFromQueues(
         state.dayQueues,
         state.devDayQueueSealed,
@@ -1366,10 +1489,14 @@ function reducer(state: AppState, action: Action): AppState {
 
       return {
         ...state,
+        ...clearedFinale,
         coins: nextCoins,
+        devTime: nextDevTime,
+        devClockAnchoredAt: nextDevClockAnchoredAt,
+        devClockPaused: nextDevClockPaused,
         dayQueues: {
           ...state.dayQueues,
-          [action.dateKey]: { ...queue, cards: outcome.cards },
+          [action.dateKey]: cardsQueue,
         },
         devDayQueueSealed: sealDevDayQueue(state.devDayQueueSealed, action.dateKey),
       }
@@ -1632,6 +1759,8 @@ function migrateState(raw: Partial<AppState> & { challengeProofs?: unknown }): A
       typeof raw.pendingWeek1RestartAfterDateKey === 'string'
         ? raw.pendingWeek1RestartAfterDateKey
         : null,
+    challengeFinalePending: null,
+    challengeFinaleAwaitingCoins: false,
   }
 }
 

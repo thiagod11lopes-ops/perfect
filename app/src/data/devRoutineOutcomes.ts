@@ -24,8 +24,11 @@ export function applyDevRoutineOutcomes(
   queue: DayQueue,
   completedCount: number,
   rng: () => number = Math.random,
+  reserveChallengeIds?: Set<string>,
 ): DevRoutineOutcomeResult {
-  const routine = queue.cards.filter((c) => !isGameCard(c))
+  const routine = queue.cards.filter(
+    (c) => !isGameCard(c) && !reserveChallengeIds?.has(c.challengeId),
+  )
   const completedIds = shufflePickIds(
     routine.map((c) => c.challengeId),
     completedCount,
@@ -37,6 +40,16 @@ export function applyDevRoutineOutcomes(
 
   const cards = queue.cards.map((card) => {
     if (isGameCard(card)) return card
+    if (reserveChallengeIds?.has(card.challengeId)) {
+      return {
+        ...card,
+        status: 'locked' as const,
+        coinsAwarded: 0,
+        deadlineAt: null,
+        aiMessage: undefined,
+        photoDataUrl: undefined,
+      }
+    }
 
     const prevAwarded =
       card.status === 'completed' ? Math.max(0, card.coinsAwarded || card.coins || 0) : 0

@@ -42,32 +42,35 @@ export function WeekUnlockHost() {
   }, [state.coins])
 
   const showNext = useCallback(() => {
+    if (state.challengeFinalePending) return
     if (isWeekUnlockFlushPaused()) return
     if (isWaterMissionBusy()) return
     const next = shiftWeekUnlockCelebrationForDay(challengeDay)
     setWeekUnlock(next)
-  }, [challengeDay])
+  }, [challengeDay, state.challengeFinalePending])
 
   const onUnlockDone = useCallback(() => {
     const current = weekUnlockRef.current
     if (current) markWeekUnlockCelebrated(current.unlockedWeek)
     setWeekUnlock(null)
     window.setTimeout(() => {
+      if (state.challengeFinalePending) return
       if (isWeekUnlockFlushPaused()) return
       if (isWaterMissionBusy()) return
       if (!hasPendingWeekUnlockForDay(challengeDay)) return
       const next = shiftWeekUnlockCelebrationForDay(challengeDay)
       setWeekUnlock(next)
     }, 80)
-  }, [challengeDay])
+  }, [challengeDay, state.challengeFinalePending])
 
   useEffect(() => {
+    if (state.challengeFinalePending) return
     if (weekUnlock) return
     if (isWeekUnlockFlushPaused()) return
     if (isWaterMissionBusy()) return
     if (!hasPendingWeekUnlockForDay(challengeDay)) return
     showNext()
-  }, [state.coins, weekUnlock, showNext, pulse, challengeDay])
+  }, [state.coins, state.challengeFinalePending, weekUnlock, showNext, pulse, challengeDay])
 
   if (!weekUnlock) return null
 

@@ -19,6 +19,7 @@ type CoinsDisplayCtx = {
   pinDisplayCoinsUntilSynced: (value: number) => void
   /** Alinha chip ao state.coins e remove pin (ex.: editar moedas no DEV). */
   alignDisplayWithAppWallet: (value?: number) => void
+  coinCelebrating: boolean
   setCoinCelebrating: (value: boolean) => void
 }
 
@@ -69,9 +70,16 @@ export function CoinsDisplayProvider({ children }: { children: ReactNode }) {
       setDisplayCoins,
       pinDisplayCoinsUntilSynced,
       alignDisplayWithAppWallet,
+      coinCelebrating: celebrating,
       setCoinCelebrating,
     }),
-    [alignDisplayWithAppWallet, displayCoins, pinDisplayCoinsUntilSynced, setCoinCelebrating],
+    [
+      alignDisplayWithAppWallet,
+      celebrating,
+      displayCoins,
+      pinDisplayCoinsUntilSynced,
+      setCoinCelebrating,
+    ],
   )
 
   return <CoinsDisplayContext.Provider value={value}>{children}</CoinsDisplayContext.Provider>

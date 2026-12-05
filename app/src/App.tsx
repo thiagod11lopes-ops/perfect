@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { ChallengeFinaleHost } from './components/ChallengeFinaleHost'
 import { CoinsDisplayProvider } from './components/CoinsDisplay'
 import { Layout } from './components/Layout'
 import { MobileLayout } from './components/MobileLayout'
@@ -105,6 +106,7 @@ export default function App() {
       <BrowserRouter basename={routerBasename()}>
         <CoinsDisplayProvider>
           <AppRoutes />
+          <ChallengeFinaleHost />
         </CoinsDisplayProvider>
       </BrowserRouter>
     </AppProvider>

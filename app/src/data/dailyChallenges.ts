@@ -1,9 +1,11 @@
 import { getEffectiveDiet, getEffectiveWorkout } from './adminContent'
 import { getMission } from './missions'
 import {
-  WATER_CARD_COUNT,
+  WATER_CUP_ML,
   formatWaterMl,
   parseWeightKg,
+  trimWaterChallenges,
+  waterCardCountForWeight,
   waterMissionGoalMl,
   waterMlForChallenge,
 } from './waterMission'
@@ -91,7 +93,7 @@ export interface DailyChallenge {
   coins: number
   /** Duração da janela (min). */
   durationMin: number
-  /** Volume de água desta carta (ml) — meta 3,5 L repartida no dia (todas as semanas). */
+  /** Volume desta carta de água (ml) — copos de 300 ml conforme peso × 35 ml/dia. */
   waterMl?: number
   kind: ChallengeKind
   /** photo = câmera; confirm = botão sem foto; game = abre minijogo no modal. */
@@ -594,7 +596,8 @@ function routineHasAnyTime(routine: DailyRoutine) {
   )
 }
 
-function mealKeyFromChallengeId(id: string): MealKey | null {
+export function mealKeyFromChallengeId(id: string): MealKey | null {
+  if (id.includes('-agua-') || id.endsWith('-pos-treino')) return null
   if (id.endsWith('-cafe')) return 'cafe'
   if (id.endsWith('-almoco')) return 'almoco'
   if (id.endsWith('-lanche')) return 'lanche'
@@ -642,6 +645,22 @@ export function enrichDayChallenges(
   const jejumEndHours = JEJUM_HOURS_BY_END_WEEKDAY[opts.weekday]
 
   return challenges.map((c) => {
+    const waterMl = waterMlForChallenge(c.id, opts.weightKg)
+    if (waterMl != null) {
+      const goalMl = waterMissionGoalMl(opts.weightKg)
+      const goalLabel = goalMl != null ? formatWaterMl(goalMl) : ''
+      const cupCount =
+        opts.weightKg != null ? waterCardCountForWeight(opts.weightKg) : 0
+      return {
+        ...c,
+        waterMl,
+        title: `Água · ${formatWaterMl(waterMl)}`,
+        description: `Hidratação · fase ${diet.phase}. Beba ${formatWaterMl(waterMl)} nesta janela. Meta do dia: ${goalLabel} · ${cupCount} copo(s) de ${formatWaterMl(WATER_CUP_ML)} (peso × 35 ml).`,
+        proofHint: `Foto da garrafa após beber ${formatWaterMl(waterMl)}.`,
+        kind: 'agua',
+      }
+    }
+
     const mealKey = mealKeyFromChallengeId(c.id)
     if (mealKey) {
       const baseDesc = summarizeMeal(week, mealKey)
@@ -718,20 +737,6 @@ export function enrichDayChallenges(
       return {
         ...c,
         description: `${mission.summary} Modalidades: spinning, jump, step ou dança — na janela de treino.`,
-      }
-    }
-
-    const waterMl = waterMlForChallenge(c.id, opts.weightKg)
-    if (waterMl != null) {
-      const goalMl = waterMissionGoalMl(opts.weightKg)
-      const goalLabel = goalMl != null ? formatWaterMl(goalMl) : ''
-      return {
-        ...c,
-        waterMl,
-        title: `Água · ${formatWaterMl(waterMl)}`,
-        description: `Hidratação · fase ${diet.phase}. Beba ${formatWaterMl(waterMl)} nesta janela. Meta do dia: ${goalLabel} em ${WATER_CARD_COUNT} cartas (peso × 35 ml).`,
-        proofHint: `Foto da garrafa após beber ${formatWaterMl(waterMl)}.`,
-        kind: 'agua',
       }
     }
 
@@ -887,7 +892,10 @@ export function buildDayChallenges(
   profileWeight?: string,
 ): DailyChallenge[] {
   const weightKg = parseWeightKg(profileWeight)
-  const base = getTodayChallenges(week, weekday, isRest)
+  let base = getTodayChallenges(week, weekday, isRest)
+  if (weightKg != null) {
+    base = trimWaterChallenges(base, waterCardCountForWeight(weightKg))
+  }
   const enriched = enrichDayChallenges(base, week, { weekday, isRest, letter, weightKg })
   const scheduled = applyRoutineToChallenges(enriched, routine, weekday)
   if (weightKg == null) {

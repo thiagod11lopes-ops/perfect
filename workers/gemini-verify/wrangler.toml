@@ -1,0 +1,9 @@
+name = "perfect-gemini-verify"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+# Secret obrigatório (não commitar):
+#   npx wrangler secret put GEMINI_API_KEY
+#
+# Após o deploy, use a URL workers.dev no build do app:
+#   VITE_GEMINI_PROXY_URL=https://perfect-gemini-verify.<sua-conta>.workers.dev

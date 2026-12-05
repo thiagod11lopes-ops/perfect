@@ -22,6 +22,8 @@ export type WeekGateCheckpoint = {
 const MESSAGE_PREFIX =
   'Você não completou o mínimo de moedas da semana para seguir para '
 
+export type ChallengeFinaleOutcome = 'success' | 'fail'
+
 export const WEEK_GATE_CHECKPOINTS: WeekGateCheckpoint[] = [
   {
     day: 8,
@@ -49,6 +51,8 @@ export const WEEK_GATE_CHECKPOINTS: WeekGateCheckpoint[] = [
       'Você não completou o mínimo de moedas da semana para alcançar o encerramento do desafio com 10.000 moedas',
   },
 ]
+
+export const CHALLENGE_FINALE_FAIL_GATE = WEEK_GATE_CHECKPOINTS.find((g) => g.day === 29)!
 
 /** Portão ativo no dia do desafio, se o saldo cumulativo estiver abaixo do mínimo. */
 export function activeWeekGateFail(

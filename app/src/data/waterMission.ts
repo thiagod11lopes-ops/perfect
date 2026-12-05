@@ -1,13 +1,13 @@
 import type { DayQueue } from './types'
 
-/** Número de cartas de água no baralho do dia (rotina). */
-export const WATER_CARD_COUNT = 10
+/** Volume fixo por carta de água (copo). */
+export const WATER_CUP_ML = 300
 /** Meta diária: peso (kg) × 35 ml. */
 export const WATER_ML_PER_KG = 35
 /** Moedas extras ao completar a meta de água do dia. */
 export const WATER_MISSION_BONUS_COINS = 100
 
-/** Sufixos das 10 cartas de água — ordem = índice da porção (0…9). */
+/** Momentos possíveis (manhã → noite); pos-treino e agua-descanso são mutuamente exclusivos no dia. */
 export const WATER_PORTION_SUFFIXES = [
   'agua-manha',
   'agua-cafe',
@@ -20,6 +20,9 @@ export const WATER_PORTION_SUFFIXES = [
   'agua-ceia',
   'agua-noite',
 ] as const
+
+/** Máximo de slots de água no baralho base (antes do corte por peso). */
+export const WATER_SLOT_COUNT = WATER_PORTION_SUFFIXES.length
 
 const WATER_SUFFIX_RE =
   /-?(agua-manha|agua-cafe|agua-colacao|agua-meio|pos-treino|agua-descanso|agua-tarde|agua-jantar|agua-ceia|agua-noite)$/
@@ -35,12 +38,17 @@ export function dailyWaterGoalMl(weightKg: number): number {
   return Math.round(weightKg * WATER_ML_PER_KG)
 }
 
-/** Reparte a meta diária em 10 porções (soma exata). */
-export function splitWaterPortionsMl(weightKg: number): number[] {
-  const total = dailyWaterGoalMl(weightKg)
-  const base = Math.floor(total / WATER_CARD_COUNT)
-  const extra = total % WATER_CARD_COUNT
-  return Array.from({ length: WATER_CARD_COUNT }, (_, i) => base + (i < extra ? 1 : 0))
+/**
+ * Copos de 300 ml no dia: o mínimo cuja soma ≥ meta e ≤ meta + 300 ml
+ * (equivale a ceil(meta / 300)).
+ */
+export function waterCardCountForWeight(weightKg: number): number {
+  const goal = dailyWaterGoalMl(weightKg)
+  return Math.max(1, Math.ceil(goal / WATER_CUP_ML))
+}
+
+export function waterPlannedTotalMl(weightKg: number): number {
+  return waterCardCountForWeight(weightKg) * WATER_CUP_ML
 }
 
 export function waterPortionSuffix(challengeId: string): string | null {
@@ -60,15 +68,14 @@ export function waterMissionGoalMl(weightKg: number | null): number | null {
   return dailyWaterGoalMl(weightKg)
 }
 
-/** Volume (ml) da carta de água conforme peso do participante. */
+/** Volume da carta de água ativa (sempre 300 ml quando a carta entra no dia). */
 export function waterMlForChallenge(
   challengeId: string,
   weightKg: number | null,
 ): number | undefined {
   if (weightKg == null) return undefined
-  const idx = waterPortionIndex(challengeId)
-  if (idx == null) return undefined
-  return splitWaterPortionsMl(weightKg)[idx]
+  if (waterPortionIndex(challengeId) == null) return undefined
+  return WATER_CUP_ML
 }
 
 export function formatWaterMl(ml: number): string {
@@ -89,4 +96,18 @@ export function waterMlFromQueue(queue: DayQueue | undefined): number {
 
 export function crossedWaterMissionGoal(fromMl: number, toMl: number, goalMl: number): boolean {
   return fromMl < goalMl && toMl >= goalMl
+}
+
+/** Mantém só as primeiras N cartas de água do dia (ordem manhã → noite). */
+export function trimWaterChallenges<T extends { kind?: string }>(
+  challenges: T[],
+  waterCardCount: number,
+): T[] {
+  let kept = 0
+  return challenges.filter((c) => {
+    if (c.kind !== 'agua') return true
+    if (kept >= waterCardCount) return false
+    kept++
+    return true
+  })
 }

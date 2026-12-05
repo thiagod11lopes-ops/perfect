@@ -112,6 +112,14 @@ export function resolveAppDate(opts: {
   return date
 }
 
+/** Converte minutos do dia (0–1439) para HH:MM:SS do relógio DEV. */
+export function minutesToDevClockTime(minutes: number): string {
+  const norm = ((Math.floor(minutes) % 1440) + 1440) % 1440
+  const hh = Math.floor(norm / 60)
+  const mm = norm % 60
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00`
+}
+
 export function resolveAppMinutes(opts: {
   startDate: string
   devMode?: boolean

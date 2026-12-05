@@ -233,10 +233,12 @@ export function CoinRewardCelebration({
     }
 
     return () => {
+      const unmountBeforeEnd = !finished
       timers.forEach((id) => window.clearTimeout(id))
       cancelAnimationFrame(raf)
       document.querySelector(targetRef.current)?.classList.remove('coin-chip-pop')
       document.querySelector(targetRef.current)?.classList.remove('coin-chip-receiving')
+      if (unmountBeforeEnd) onDoneRef.current()
     }
   }, [])
 

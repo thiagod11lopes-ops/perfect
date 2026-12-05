@@ -67,7 +67,11 @@ import type { DayCard } from '../data/types'
 import { useAppBase } from '../hooks/useAppBase'
 import { useAppClock } from '../hooks/useAppClock'
 import { useApp } from '../store/AppContext'
-import { simulateChallengeAi } from '../utils/simulateChallengeAi'
+import { verifyChallengePhoto } from '../utils/verifyChallengePhoto'
+import {
+  challengeDayIndexForDateKey,
+  isSonoRoutineChallengeId,
+} from '../data/challengeFinale'
 import { resolveAppMinutes } from '../utils/dates'
 import { formatCoins } from '../utils/format'
 
@@ -211,6 +215,7 @@ export function DailyChallenges({
     [setDisplayCoins],
   )
 
+  const closeModalAfterFinaleCoinsRef = useRef(false)
   const starFlightFieldRef = useRef<HTMLElement>(null)
   const onStarRevealAnimEndRef = useRef(onStarRevealAnimEnd)
   onStarRevealAnimEndRef.current = onStarRevealAnimEnd
@@ -273,7 +278,25 @@ export function DailyChallenges({
     setCapturedAt(null)
     setError('')
     setBusy(false)
-  }, [state.devMode, devDayAnchor, devTimeAnchor, ctx.dateKey, state.devGameCardReplayEpoch])
+    const finaleChainActive =
+      Boolean(state.challengeFinaleAwaitingCoins) ||
+      Boolean(state.challengeFinalePending)
+    if (!finaleChainActive) {
+      setCelebration(null)
+      setCoinCelebrating(false)
+      setWeekUnlockFlushPaused(false)
+      setWaterMissionFlushPaused(false)
+    }
+  }, [
+    state.devMode,
+    devDayAnchor,
+    devTimeAnchor,
+    ctx.dateKey,
+    state.devGameCardReplayEpoch,
+    state.challengeFinaleAwaitingCoins,
+    state.challengeFinalePending,
+    setCoinCelebrating,
+  ])
 
   // No modo DEV o relógio é manual; fora dele avança com o tempo real.
   void tick
@@ -474,6 +497,15 @@ export function DailyChallenges({
     if (hitWaterMission && waterGoalMl != null) {
       queueWaterMissionCelebration(ctx.dateKey, waterGoalMl)
     }
+    const finaleDay = challengeDayIndexForDateKey(
+      state.startDate,
+      ctx.dateKey,
+      state.devMode,
+      state.devDay,
+    )
+    const deferModalCloseForFinale =
+      finaleDay === 28 && isSonoRoutineChallengeId(card.challengeId)
+    closeModalAfterFinaleCoinsRef.current = deferModalCloseForFinale
     dispatch({
       type: 'FINISH_CARD_SUCCESS',
       dateKey: ctx.dateKey,
@@ -481,9 +513,6 @@ export function DailyChallenges({
       photoDataUrl,
       aiMessage: stampMsg,
     })
-    setDisplayCoins(fromBalance)
-    setCoinCelebrating(true)
-    finishCloseModal()
     setCelebration({
       amount: amount + bonus,
       fromBalance,
@@ -494,10 +523,25 @@ export function DailyChallenges({
       latePenalty: latePenalty || undefined,
       challengeId: card.challengeId,
     })
+    setDisplayCoins(fromBalance)
+    setCoinCelebrating(true)
+    if (!deferModalCloseForFinale) finishCloseModal()
   }
 
   const finishCoinCelebration = () => {
-    if (!celebration) return
+    if (!celebration) {
+      setCoinCelebrating(false)
+      const finaleDay = challengeDayIndexForDateKey(
+        state.startDate,
+        ctx.dateKey,
+        state.devMode,
+        state.devDay,
+      )
+      if (finaleDay === 28 && state.challengeFinaleAwaitingCoins) {
+        dispatch({ type: 'CHALLENGE_FINALE_COINS_DONE' })
+      }
+      return
+    }
     if (celebration.mode === 'reward' && celebration.latePenalty) {
       const penalty = celebration.latePenalty
       const fromBalance = celebration.toBalance
@@ -523,12 +567,31 @@ export function DailyChallenges({
     const closePocketGameAfter =
       (celebration.wordSearchModal || celebration.quizModal) &&
       !(celebration.mode === 'reward' && celebration.latePenalty)
-    setDisplayCoins(celebration.toBalance)
-    setCelebration(null)
+    if (celebration) {
+      setDisplayCoins(celebration.toBalance)
+      setCelebration(null)
+    }
     setCoinCelebrating(false)
     setWeekUnlockFlushPaused(false)
     setWaterMissionFlushPaused(false)
-    if (closePocketGameAfter) finishCloseModal()
+    if (closeModalAfterFinaleCoinsRef.current) {
+      closeModalAfterFinaleCoinsRef.current = false
+      finishCloseModal()
+    } else if (closePocketGameAfter) {
+      finishCloseModal()
+    }
+    const finaleDay = challengeDayIndexForDateKey(
+      state.startDate,
+      ctx.dateKey,
+      state.devMode,
+      state.devDay,
+    )
+    if (finaleDay === 28 && state.challengeFinaleAwaitingCoins) {
+      if (import.meta.env.DEV) {
+        console.info('[challenge-finale] finishCoinCelebration → COINS_DONE')
+      }
+      dispatch({ type: 'CHALLENGE_FINALE_COINS_DONE' })
+    }
   }
 
   const lockGameRoulettePot = useCallback(
@@ -758,9 +821,13 @@ export function DailyChallenges({
     })
 
     try {
-      const verdict = await simulateChallengeAi({
+      const verdict = await verifyChallengePhoto({
+        kind: activeCard.kind,
+        week: ctx.week,
+        challengeId: activeCard.challengeId,
         challengeTitle: activeCard.title,
         photoDataUrl: preview,
+        waterMl: activeCard.waterMl,
         fileName: `sim-camera-${capturedAt ?? Date.now()}.jpg`,
         capturedAt: capturedAt ?? undefined,
       })
@@ -841,14 +908,10 @@ export function DailyChallenges({
     : null
   const modalLocked =
     !!activeCard &&
+    !isGameCard(activeCard) &&
+    !isMainWorkoutCard(activeCard) &&
     activeCard.status === 'locked' &&
-    activeWorkoutTiming !== 'before' &&
-    !(
-      devMode &&
-      activeWindowPhase === 'before' &&
-      activeCard &&
-      !isGameCard(activeCard)
-    )
+    activeWindowPhase === 'past'
   const remainLabel =
     activeWorkoutTiming === 'past'
       ? 'Em atraso'

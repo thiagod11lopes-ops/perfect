@@ -1,0 +1,90 @@
+import { getEffectiveDiet } from '../data/adminContent'
+import { mealKeyFromChallengeId } from '../data/dailyChallenges'
+import type { WeekNum } from '../data/coinEconomy'
+import type { FoodItem, MealKey } from '../data/types'
+import type { AiVerdict } from './simulateChallengeAi'
+
+type VerifyMode = 'dieta' | 'agua'
+
+function proxyBaseUrl(): string {
+  const raw = (import.meta.env.VITE_GEMINI_PROXY_URL as string | undefined)?.trim() || ''
+  return raw.replace(/\/$/, '')
+}
+
+/** Dev usa middleware Vite; produção (Pages/APK/PWA/iOS) usa o Worker via VITE_GEMINI_PROXY_URL. */
+export function hasGeminiVerifyConfigured(): boolean {
+  if (import.meta.env.DEV) return true
+  return proxyBaseUrl().length > 0
+}
+
+function verifyEndpoint(): string {
+  const base = proxyBaseUrl()
+  if (base) return `${base}/api/verify-photo`
+  return '/api/verify-photo'
+}
+
+export function getExpectedMealItems(
+  week: WeekNum,
+  challengeId: string,
+): { mealKey: MealKey; title: string; items: FoodItem[] } | null {
+  const mealKey = mealKeyFromChallengeId(challengeId)
+  if (!mealKey) return null
+  const diet = getEffectiveDiet(week)
+  const meal = diet.meals.find((m) => m.key === mealKey)
+  if (!meal) return null
+  return { mealKey, title: meal.title, items: meal.items }
+}
+
+async function postVerify(body: Record<string, unknown>): Promise<AiVerdict> {
+  const res = await fetch(verifyEndpoint(), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const data = (await res.json().catch(() => null)) as AiVerdict | null
+  if (!data || typeof data.approved !== 'boolean') {
+    throw new Error(`Proxy ${res.status}: resposta inválida`)
+  }
+  return {
+    approved: data.approved,
+    confidence: Number(data.confidence) || 0,
+    message: data.message || (data.approved ? 'Evidência aceita.' : 'Evidência rejeitada.'),
+  }
+}
+
+export async function verifyDietMealPhoto(input: {
+  week: WeekNum
+  challengeId: string
+  challengeTitle: string
+  photoDataUrl: string
+}): Promise<AiVerdict> {
+  const meal = getExpectedMealItems(input.week, input.challengeId)
+  if (!meal) {
+    return {
+      approved: false,
+      confidence: 0.2,
+      message: 'Não achei o cardápio desta refeição para comparar.',
+    }
+  }
+
+  return postVerify({
+    mode: 'dieta' satisfies VerifyMode,
+    photoDataUrl: input.photoDataUrl,
+    challengeTitle: input.challengeTitle,
+    mealTitle: meal.title,
+    expectedItems: meal.items.map((i) => ({ name: i.name, amount: i.amount })),
+  })
+}
+
+export async function verifyWaterPhoto(input: {
+  challengeTitle: string
+  waterMl?: number
+  photoDataUrl: string
+}): Promise<AiVerdict> {
+  return postVerify({
+    mode: 'agua' satisfies VerifyMode,
+    photoDataUrl: input.photoDataUrl,
+    challengeTitle: input.challengeTitle,
+    waterMl: input.waterMl,
+  })
+}

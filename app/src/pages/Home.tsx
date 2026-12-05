@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
 import { DailyChallenges } from '../components/DailyChallenges'
 import { Week1FailModal } from '../components/Week1FailModal'
 import { PageCoinsChip, useCoinsDisplay } from '../components/CoinsDisplay'
@@ -21,14 +20,8 @@ import {
   challengeGateDayIndex,
 } from '../data/week1Fail'
 import { resetWeekUnlockCelebrationState } from '../data/weekUnlockCelebrate'
-import { STORAGE_KEY } from '../store/AppContext'
-
 export function Home() {
   const { state, dispatch } = useApp()
-  const navigate = useNavigate()
-  const { pathname } = useLocation()
-  const base = pathname.startsWith('/celular') ? '/celular' : ''
-
   useLayoutEffect(() => {
     scrollPhoneContentToTop()
     requestAnimationFrame(scrollPhoneContentToTop)
@@ -117,11 +110,6 @@ export function Home() {
           resetWeekUnlockCelebrationState(0)
           dispatch({ type: 'SCHEDULE_WEEK1_RESTART', anchorDateKey: ctx.dateKey })
           alignDisplayWithAppWallet(0)
-        }}
-        onQuit={() => {
-          dispatch({ type: 'QUIT_PROGRAM' })
-          localStorage.removeItem(STORAGE_KEY)
-          navigate(`${base}/onboarding`, { replace: true })
         }}
       />
       <header className="home-hero-card">

@@ -19,7 +19,7 @@ export const workouts: WeekWorkout[] = [
     letter: 'A',
     days: 'Seg / Qui',
     blocks: blocks([
-      ['Supino reto', '3 × 10 • força', 'Polichinelos | 2 × 45 s', '1 min descanso + 3 min esteira'],
+      ['Supino reto', '3 × 10 • força', 'Polichinelos | 2 × 42 s', '1 min descanso + 3 min esteira'],
       ['Agachamento goblet', '3 × 10 • força', 'Marcha rápida | 2 × 45 s', '1 min descanso + 3 min bicicleta'],
       ['Remada baixa', '3 × 10 • força', 'Passos laterais | 2 × 45 s', '1 min descanso + 3 min esteira'],
       ['Stiff com halteres', '3 × 10 • força', 'Marcha acelerada | 2 × 45 s', '1 min descanso + 3 min bicicleta'],

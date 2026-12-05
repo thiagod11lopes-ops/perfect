@@ -6,9 +6,52 @@ type Phase =
   | 'prompt'
   | 'play'
   | 'cardio-prompt'
+  | 'cardio-countdown'
+  | 'cardio-go'
   | 'cardio-play'
   | 'continuous-prompt'
+  | 'continuous-countdown'
+  | 'continuous-go'
   | 'continuous-play'
+  | 'bridge-prep'
+
+const GUIDED_JACKS_PRESTART_SECONDS = 5
+const GUIDED_JACKS_GO_SECONDS = 2
+const GUIDED_BRIDGE_PREP_SECONDS = 8
+const GUIDED_BRIDGE_REST_SECONDS = 60
+
+function JacksClockFace({
+  secondsLeft,
+  totalSeconds,
+}: {
+  secondsLeft: number
+  totalSeconds: number
+}) {
+  const r = 52
+  const c = 2 * Math.PI * r
+  const elapsed = Math.max(0, totalSeconds - secondsLeft)
+  const offset = c * (1 - elapsed / totalSeconds)
+
+  return (
+    <div className="rest-timer-jacks-clock" aria-hidden={secondsLeft <= 0}>
+      <svg className="rest-timer-jacks-clock-svg" viewBox="0 0 120 120">
+        <circle className="rest-timer-jacks-clock-track" cx="60" cy="60" r={r} />
+        <circle
+          className="rest-timer-jacks-clock-progress"
+          cx="60"
+          cy="60"
+          r={r}
+          strokeDasharray={c}
+          strokeDashoffset={offset}
+        />
+        <circle className="rest-timer-jacks-clock-hand-shadow" cx="60" cy="60" r="4" />
+      </svg>
+      <p className="rest-timer-jacks-clock-num" key={secondsLeft}>
+        {secondsLeft}
+      </p>
+    </div>
+  )
+}
 
 /** O que vem depois do descanso. */
 type AfterRest = 'prompt' | 'cardio-prompt' | 'continuous-prompt' | 'complete'
@@ -102,6 +145,14 @@ function PlayIcon() {
   )
 }
 
+function PauseIcon() {
+  return (
+    <svg className="rest-timer-play-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <path d="M6 5h4v14H6V5Zm8 0h4v14h-4V5Z" />
+    </svg>
+  )
+}
+
 function lockScroll() {
   const body = document.body
   const phone = document.querySelector('.phone-app') as HTMLElement | null
@@ -160,9 +211,13 @@ export function WorkoutTimer({
   loadValue,
   loadUnit = 'kg',
   entry = 'after-set',
-  allowDevSkipRest = false,
+  guidedMode = false,
+  cardioVideoSrc,
+  treadmillVideoSrc,
+  nextBlockExercise,
   onClose,
   onAllSetsComplete,
+  onTransitionRestComplete,
 }: {
   restSeconds: number
   totalSets: number
@@ -175,10 +230,16 @@ export function WorkoutTimer({
   loadUnit?: 'kg' | 'placas'
   /** fresh = 1ª série · after-set = descanso entre séries · transition = descanso entre blocos */
   entry?: 'after-set' | 'fresh' | 'transition'
-  /** Seta DEV para zerar o descanso na hora. */
-  allowDevSkipRest?: boolean
+  /** Modo guiado: cardio ativo/contínuo com vídeo com cronômetro após play (sem descanso entre séries de força). */
+  guidedMode?: boolean
+  cardioVideoSrc?: string
+  treadmillVideoSrc?: string
+  /** Nome do exercício do próximo bloco (bridge pós-esteira). */
+  nextBlockExercise?: string
   onClose: () => void
   onAllSetsComplete?: () => void
+  /** Descanso entre blocos terminou — não abre o próximo bloco automaticamente. */
+  onTransitionRestComplete?: () => void
 }) {
   const cardio = useMemo(() => parseActiveCardio(activeCardio), [activeCardio])
   const continuous = useMemo(() => parseContinuousCardio(afterText), [afterText])
@@ -200,6 +261,22 @@ export function WorkoutTimer({
   )
   /** No descanso, anima o próximo exercício de força quando for o caso. */
   const [restShowsExercise, setRestShowsExercise] = useState(startsOnRest)
+  const [intervalLeft, setIntervalLeft] = useState(0)
+  const [intervalRunning, setIntervalRunning] = useState(false)
+  const [prestartLeft, setPrestartLeft] = useState(0)
+  const [prestartRunning, setPrestartRunning] = useState(false)
+  const [goLeft, setGoLeft] = useState(0)
+  const [goRunning, setGoRunning] = useState(false)
+  const [bridgePrepLeft, setBridgePrepLeft] = useState(0)
+  const [bridgePrepRunning, setBridgePrepRunning] = useState(false)
+  const intervalZeroHandledRef = useRef(false)
+  const prestartZeroHandledRef = useRef(false)
+  const goZeroHandledRef = useRef(false)
+  const bridgePrepZeroHandledRef = useRef(false)
+  const jacksVideoResetRef = useRef(false)
+  const treadmillVideoResetRef = useRef(false)
+  const cardioVideoRef = useRef<HTMLVideoElement>(null)
+  const treadmillVideoRef = useRef<HTMLVideoElement>(null)
 
   const restSecondsRef = useRef(Math.max(1, restSeconds))
   restSecondsRef.current = Math.max(1, restSeconds)
@@ -210,6 +287,10 @@ export function WorkoutTimer({
   onAllSetsCompleteRef.current = onAllSetsComplete
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
+  const onTransitionRestCompleteRef = useRef(onTransitionRestComplete)
+  onTransitionRestCompleteRef.current = onTransitionRestComplete
+  const entryRef = useRef(entry)
+  entryRef.current = entry
 
   const finishBlock = () => {
     if (onAllSetsCompleteRef.current) onAllSetsCompleteRef.current()
@@ -245,6 +326,7 @@ export function WorkoutTimer({
     cardioRoundRef.current = round
     setCardioRound(round)
     setRunning(false)
+    resetIntervalTimer()
     setPhase('cardio-prompt')
   }
 
@@ -252,6 +334,13 @@ export function WorkoutTimer({
     setRunning(false)
     setPhase('continuous-prompt')
   }
+
+  useEffect(() => {
+    if (entry === 'transition') {
+      afterRestRef.current = 'prompt'
+      zeroHandledRef.current = false
+    }
+  }, [entry])
 
   useEffect(() => {
     const unlock = lockScroll()
@@ -279,6 +368,282 @@ export function WorkoutTimer({
     return () => window.clearInterval(id)
   }, [phase, running])
 
+  // Modo guiado — contagem 5 s antes dos polichinelos / esteira
+  useEffect(() => {
+    const isPrestart =
+      phase === 'cardio-countdown' || phase === 'continuous-countdown'
+    if (!guidedMode || !isPrestart || !prestartRunning) return
+    const id = window.setInterval(() => {
+      setPrestartLeft((prev) => (prev > 0 ? prev - 1 : 0))
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [guidedMode, phase, prestartRunning])
+
+  useEffect(() => {
+    const isPrestart =
+      phase === 'cardio-countdown' || phase === 'continuous-countdown'
+    if (!guidedMode || !isPrestart || !prestartRunning) return
+    if (prestartLeft > 0) {
+      prestartZeroHandledRef.current = false
+      return
+    }
+    if (prestartZeroHandledRef.current) return
+    prestartZeroHandledRef.current = true
+    setPrestartRunning(false)
+    goZeroHandledRef.current = false
+    setGoLeft(GUIDED_JACKS_GO_SECONDS)
+    setGoRunning(true)
+    setPhase(phase === 'continuous-countdown' ? 'continuous-go' : 'cardio-go')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guidedMode, prestartLeft, prestartRunning, phase])
+
+  useEffect(() => {
+    const isGo = phase === 'cardio-go' || phase === 'continuous-go'
+    if (!guidedMode || !isGo || !goRunning) return
+    const id = window.setInterval(() => {
+      setGoLeft((prev) => (prev > 0 ? prev - 1 : 0))
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [guidedMode, phase, goRunning])
+
+  useEffect(() => {
+    const isGo = phase === 'cardio-go' || phase === 'continuous-go'
+    if (!guidedMode || !isGo || !goRunning) return
+    if (goLeft > 0) {
+      goZeroHandledRef.current = false
+      return
+    }
+    if (goZeroHandledRef.current) return
+    goZeroHandledRef.current = true
+    setGoRunning(false)
+    if (phase === 'continuous-go') {
+      treadmillVideoResetRef.current = true
+      setPhase('continuous-play')
+      startGuidedInterval(continuous.seconds)
+      return
+    }
+    jacksVideoResetRef.current = true
+    setPhase('cardio-play')
+    startGuidedInterval(cardio.seconds)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guidedMode, goLeft, goRunning, phase])
+
+  // Modo guiado — play após montar o <video> em cardio-play (evita ref inválido no fim do countdown)
+  useEffect(() => {
+    if (!guidedMode || !cardioVideoSrc) return
+    if (phase !== 'cardio-play' || !intervalRunning) return
+
+    const video = cardioVideoRef.current
+    if (!video) return
+
+    if (jacksVideoResetRef.current) {
+      jacksVideoResetRef.current = false
+      try {
+        video.currentTime = 0
+      } catch {
+        /* ignore */
+      }
+    }
+
+    const play = () => {
+      void video.play().catch(() => {})
+    }
+
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+      play()
+      return
+    }
+
+    const onReady = () => play()
+    video.addEventListener('loadeddata', onReady, { once: true })
+    video.addEventListener('canplay', onReady, { once: true })
+    return () => {
+      video.removeEventListener('loadeddata', onReady)
+      video.removeEventListener('canplay', onReady)
+    }
+  }, [guidedMode, cardioVideoSrc, phase, intervalRunning])
+
+  // Pré-carrega o vídeo durante a contagem 5 s (mesmo elemento até os 42 s)
+  useEffect(() => {
+    if (!guidedMode || !cardioVideoSrc) return
+    if (phase !== 'cardio-countdown' && phase !== 'cardio-go') return
+    const video = cardioVideoRef.current
+    if (!video) return
+
+    if (phase === 'cardio-go') {
+      video.pause()
+      return
+    }
+
+    const warm = () => {
+      video.pause()
+      try {
+        video.currentTime = 0
+      } catch {
+        /* ignore */
+      }
+      void video.load()
+    }
+
+    if (video.readyState >= HTMLMediaElement.HAVE_METADATA) {
+      warm()
+      return
+    }
+
+    video.addEventListener('loadedmetadata', warm, { once: true })
+    return () => {
+      video.removeEventListener('loadedmetadata', warm)
+    }
+  }, [guidedMode, cardioVideoSrc, phase])
+
+  // Pré-carrega o vídeo da esteira durante a contagem 5 s
+  useEffect(() => {
+    if (!guidedMode || !treadmillVideoSrc) return
+    if (phase !== 'continuous-countdown' && phase !== 'continuous-go') return
+    const video = treadmillVideoRef.current
+    if (!video) return
+
+    if (phase === 'continuous-go') {
+      video.pause()
+      return
+    }
+
+    const warm = () => {
+      video.pause()
+      try {
+        video.currentTime = 0
+      } catch {
+        /* ignore */
+      }
+      void video.load()
+    }
+
+    if (video.readyState >= HTMLMediaElement.HAVE_METADATA) {
+      warm()
+      return
+    }
+
+    video.addEventListener('loadedmetadata', warm, { once: true })
+    return () => {
+      video.removeEventListener('loadedmetadata', warm)
+    }
+  }, [guidedMode, treadmillVideoSrc, phase])
+
+  // Modo guiado — esteira: play após montar vídeo nos 3 min
+  useEffect(() => {
+    if (!guidedMode || !treadmillVideoSrc) return
+    if (phase !== 'continuous-play' || !intervalRunning) return
+
+    const video = treadmillVideoRef.current
+    if (!video) return
+
+    if (treadmillVideoResetRef.current) {
+      treadmillVideoResetRef.current = false
+      try {
+        video.currentTime = 0
+      } catch {
+        /* ignore */
+      }
+    }
+
+    const play = () => {
+      void video.play().catch(() => {})
+    }
+
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+      play()
+      return
+    }
+
+    const onReady = () => play()
+    video.addEventListener('loadeddata', onReady, { once: true })
+    video.addEventListener('canplay', onReady, { once: true })
+    return () => {
+      video.removeEventListener('loadeddata', onReady)
+      video.removeEventListener('canplay', onReady)
+    }
+  }, [guidedMode, treadmillVideoSrc, phase, intervalRunning])
+
+  // Modo guiado — polichinelos / esteira após play
+  useEffect(() => {
+    if (!guidedMode) return
+    const isTimed =
+      (phase === 'cardio-play' || phase === 'continuous-play') && intervalRunning
+    if (!isTimed) return
+    const id = window.setInterval(() => {
+      setIntervalLeft((prev) => (prev > 0 ? prev - 1 : 0))
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [guidedMode, phase, intervalRunning])
+
+  useEffect(() => {
+    if (!guidedMode || !intervalRunning) return
+    if (intervalLeft > 0) {
+      intervalZeroHandledRef.current = false
+      return
+    }
+    if (intervalZeroHandledRef.current) return
+    intervalZeroHandledRef.current = true
+    setIntervalRunning(false)
+    const video = cardioVideoRef.current
+    if (video) video.pause()
+    const treadmillVideo = treadmillVideoRef.current
+    if (treadmillVideo) treadmillVideo.pause()
+
+    if (phase === 'cardio-play') {
+      setNextSet((s) => s + 1)
+      setPhase('prompt')
+      return
+    }
+    if (phase === 'continuous-play') {
+      if (guidedMode) {
+        bridgePrepZeroHandledRef.current = false
+        setBridgePrepLeft(GUIDED_BRIDGE_PREP_SECONDS)
+        setBridgePrepRunning(true)
+        setPhase('bridge-prep')
+        return
+      }
+      finishBlock()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guidedMode, intervalLeft, intervalRunning, phase])
+
+  const beginGuidedBridgeRest = () => {
+    afterRestRef.current = 'complete'
+    setRestShowsExercise(false)
+    setRestPreview(
+      nextBlockExercise
+        ? `Próximo bloco: ${nextBlockExercise}`
+        : 'O próximo bloco já vai começar',
+    )
+    zeroHandledRef.current = false
+    setLeft(GUIDED_BRIDGE_REST_SECONDS)
+    setRunning(true)
+    setPhase('rest')
+  }
+
+  // Modo guiado — modal 8 s após esteira, depois descanso 1 min
+  useEffect(() => {
+    if (!guidedMode || phase !== 'bridge-prep' || !bridgePrepRunning) return
+    const id = window.setInterval(() => {
+      setBridgePrepLeft((prev) => (prev > 0 ? prev - 1 : 0))
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [guidedMode, phase, bridgePrepRunning])
+
+  useEffect(() => {
+    if (!guidedMode || phase !== 'bridge-prep' || !bridgePrepRunning) return
+    if (bridgePrepLeft > 0) {
+      bridgePrepZeroHandledRef.current = false
+      return
+    }
+    if (bridgePrepZeroHandledRef.current) return
+    bridgePrepZeroHandledRef.current = true
+    setBridgePrepRunning(false)
+    beginGuidedBridgeRest()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guidedMode, bridgePrepLeft, bridgePrepRunning, phase])
+
   // Transições quando o cronômetro de descanso zera
   useEffect(() => {
     if (left > 0) {
@@ -292,6 +657,10 @@ export function WorkoutTimer({
 
     const after = afterRestRef.current
     if (after === 'prompt') {
+      if (entryRef.current === 'transition') {
+        onTransitionRestCompleteRef.current?.()
+        return
+      }
       if (nextSet > totalSets) {
         onCloseRef.current()
         return
@@ -313,18 +682,50 @@ export function WorkoutTimer({
 
   const onOkPrompt = () => setPhase('play')
 
-  const onPlayDone = () => {
-    if (nextSet >= totalSets) {
-      // última série → descanso → polichinelos 1/N
-      cardioRoundRef.current = 1
-      setCardioRound(1)
-      beginRest(null, 'cardio-prompt')
-      return
-    }
-    beginRest(nextSet + 1, 'prompt')
+  const resetPrestart = () => {
+    prestartZeroHandledRef.current = false
+    goZeroHandledRef.current = false
+    setPrestartLeft(0)
+    setPrestartRunning(false)
+    setGoLeft(0)
+    setGoRunning(false)
   }
 
-  const onCardioOk = () => setPhase('cardio-play')
+  const resetIntervalTimer = () => {
+    intervalZeroHandledRef.current = false
+    setIntervalLeft(0)
+    setIntervalRunning(false)
+    resetPrestart()
+  }
+
+  const onCardioOk = () => {
+    resetIntervalTimer()
+    if (guidedMode && cardioVideoSrc) {
+      prestartZeroHandledRef.current = false
+      setPrestartLeft(GUIDED_JACKS_PRESTART_SECONDS)
+      setPrestartRunning(true)
+      setPhase('cardio-countdown')
+      return
+    }
+    setPhase('cardio-play')
+  }
+
+  const toggleGuidedCardioPause = () => {
+    const video = cardioVideoRef.current
+    if (intervalRunning) {
+      setIntervalRunning(false)
+      video?.pause()
+      return
+    }
+    setIntervalRunning(true)
+    void video?.play().catch(() => {})
+  }
+
+  const startGuidedInterval = (seconds: number) => {
+    intervalZeroHandledRef.current = false
+    setIntervalLeft(seconds)
+    setIntervalRunning(true)
+  }
 
   const onCardioPlayDone = () => {
     const round = cardioRoundRef.current
@@ -339,20 +740,106 @@ export function WorkoutTimer({
     beginRest(null, 'continuous-prompt')
   }
 
-  const onContinuousOk = () => setPhase('continuous-play')
+  const onContinuousOk = () => {
+    resetIntervalTimer()
+    treadmillVideoResetRef.current = true
+    setPhase('continuous-play')
+  }
+
+  const onContinuousIniciar = () => {
+    resetIntervalTimer()
+    if (guidedMode && treadmillVideoSrc) {
+      prestartZeroHandledRef.current = false
+      setPrestartLeft(GUIDED_JACKS_PRESTART_SECONDS)
+      setPrestartRunning(true)
+      setPhase('continuous-countdown')
+      return
+    }
+    onContinuousOk()
+  }
 
   const onContinuousPlayDone = () => {
     finishBlock()
   }
 
+  const onPlayDone = () => {
+    if (guidedMode) {
+      if (nextSet < totalSets) {
+        cardioRoundRef.current = nextSet
+        setCardioRound(nextSet)
+        showCardioPrompt(nextSet)
+        return
+      }
+      showContinuousPrompt()
+      return
+    }
+    if (nextSet >= totalSets) {
+      cardioRoundRef.current = 1
+      setCardioRound(1)
+      beginRest(null, 'cardio-prompt')
+      return
+    }
+    beginRest(nextSet + 1, 'prompt')
+  }
+
   const still = stillSrc || (animationSrc ? animationSrc.replace(/-animacao\.mp4$/i, '-boneco.jpg') : undefined)
   const loadLabel = formatLoadLabel(loadValue, loadUnit)
 
-  const skipRest = () => {
-    if (phase !== 'rest') return
-    zeroHandledRef.current = false
-    setRunning(false)
-    setLeft(0)
+  const timerSkipVisible =
+    (phase === 'rest' && left > 0) ||
+    (guidedMode && phase === 'bridge-prep' && bridgePrepRunning && bridgePrepLeft > 0) ||
+    (guidedMode &&
+      (phase === 'cardio-countdown' || phase === 'continuous-countdown') &&
+      prestartRunning &&
+      prestartLeft > 0) ||
+    (guidedMode &&
+      (phase === 'cardio-go' || phase === 'continuous-go') &&
+      goRunning &&
+      goLeft > 0) ||
+    (guidedMode &&
+      (phase === 'cardio-play' || phase === 'continuous-play') &&
+      intervalRunning &&
+      intervalLeft > 0)
+
+  const skipActiveTimer = () => {
+    if (phase === 'rest' && left > 0) {
+      zeroHandledRef.current = false
+      setRunning(false)
+      setLeft(0)
+      return
+    }
+    if (guidedMode && phase === 'bridge-prep' && bridgePrepLeft > 0) {
+      bridgePrepZeroHandledRef.current = false
+      setBridgePrepLeft(0)
+      return
+    }
+    if (
+      guidedMode &&
+      (phase === 'cardio-countdown' || phase === 'continuous-countdown') &&
+      prestartLeft > 0
+    ) {
+      prestartZeroHandledRef.current = false
+      setPrestartLeft(0)
+      return
+    }
+    if (
+      guidedMode &&
+      (phase === 'cardio-go' || phase === 'continuous-go') &&
+      goLeft > 0
+    ) {
+      goZeroHandledRef.current = false
+      setGoLeft(0)
+      return
+    }
+    if (
+      guidedMode &&
+      (phase === 'cardio-play' || phase === 'continuous-play') &&
+      intervalRunning &&
+      intervalLeft > 0
+    ) {
+      intervalZeroHandledRef.current = false
+      setIntervalLeft(0)
+    }
   }
 
   const node = (
@@ -367,17 +854,15 @@ export function WorkoutTimer({
         ×
       </button>
 
-      {allowDevSkipRest && phase === 'rest' ? (
+      {timerSkipVisible ? (
         <button
           type="button"
-          className="rest-timer-dev-skip"
-          onClick={skipRest}
-          aria-label="DEV · pular descanso"
-          title="DEV · pular descanso"
+          className="rest-timer-skip-btn"
+          onClick={skipActiveTimer}
+          aria-label="Pular cronômetro"
+          title="Pular cronômetro"
         >
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden>
-            <path d="M5.5 5.5v13l8.5-6.5L5.5 5.5Zm9.5 0v13h2.5V5.5H15Z" />
-          </svg>
+          Pular
         </button>
       ) : null}
 
@@ -465,25 +950,61 @@ export function WorkoutTimer({
             <div className="rest-timer-play-video rest-timer-still-fallback" aria-hidden />
           )}
           <p className="rest-timer-play-exercise">
-            <span>{exerciseName}</span>
+            <span>
+              {guidedMode ? `${exerciseName} 10 repetições` : exerciseName}
+            </span>
             {loadLabel ? <span className="rest-timer-load">{loadLabel}</span> : null}
           </p>
-          <button
-            type="button"
-            className="rest-timer-play"
-            onClick={onPlayDone}
-            aria-label="Concluir série e iniciar descanso"
-          >
-            <span className="rest-timer-play-triangle">
-              <PlayIcon />
-            </span>
-            <span className="rest-timer-play-label">Aperte play para iniciar o tempo de descanso</span>
-          </button>
+          {guidedMode ? (
+            <button
+              type="button"
+              className="rest-timer-next-exercise-btn"
+              onClick={onPlayDone}
+              aria-label={
+                nextSet < totalSets
+                  ? `Próximo exercício: ${cardio.name}`
+                  : `Próximo exercício: ${continuous.name}`
+              }
+            >
+              <span className="rest-timer-next-exercise-btn-shine" aria-hidden />
+              <span className="rest-timer-next-exercise-btn-label">Próximo Exercício</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="rest-timer-play"
+              onClick={onPlayDone}
+              aria-label="Concluir série e iniciar descanso"
+            >
+              <span className="rest-timer-play-triangle">
+                <PlayIcon />
+              </span>
+              <span className="rest-timer-play-label">
+                Aperte play para iniciar o tempo de descanso
+              </span>
+            </button>
+          )}
         </div>
       ) : null}
 
       {phase === 'cardio-prompt' ? (
-        <div className="rest-timer-prompt rest-timer-cardio">
+        <div
+          className={`rest-timer-prompt rest-timer-cardio${
+            guidedMode && cardioVideoSrc ? ' rest-timer-jacks-prompt' : ''
+          }`}
+        >
+          {guidedMode && cardioVideoSrc ? (
+            <video
+              className="rest-timer-still rest-timer-cardio-demo"
+              src={cardioVideoSrc}
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="auto"
+              aria-label={`Demonstração: ${cardio.name}`}
+            />
+          ) : null}
           <p className="rest-timer-kicker">Cardio ativo</p>
           <p className="rest-timer-set-msg">
             {cardioRound} de {cardio.rounds}
@@ -492,15 +1013,87 @@ export function WorkoutTimer({
             {cardio.name} {cardio.seconds}s
           </p>
           <p className="rest-timer-sets-meta">
-            {cardioRound} de {cardio.rounds} · {cardio.rounds}×{cardio.seconds}s · faça e toque OK
+            {guidedMode && cardioVideoSrc
+              ? `${cardioRound} de ${cardio.rounds} · ${cardio.rounds}×${cardio.seconds}s · toque INICIAR`
+              : guidedMode
+                ? `${cardioRound} de ${cardio.rounds} · ${cardio.rounds}×${cardio.seconds}s · toque OK para começar`
+                : `${cardioRound} de ${cardio.rounds} · ${cardio.rounds}×${cardio.seconds}s · faça e toque OK`}
           </p>
-          <button type="button" className="btn btn-primary rest-timer-ok" onClick={onCardioOk}>
-            OK
+          <button
+            type="button"
+            className={
+              guidedMode && cardioVideoSrc ? 'rest-timer-iniciar-btn' : 'btn btn-primary rest-timer-ok'
+            }
+            onClick={onCardioOk}
+          >
+            {guidedMode && cardioVideoSrc ? 'INICIAR' : 'OK'}
           </button>
         </div>
       ) : null}
 
-      {phase === 'cardio-play' ? (
+      {guidedMode &&
+      cardioVideoSrc &&
+      (phase === 'cardio-countdown' || phase === 'cardio-go' || phase === 'cardio-play') ? (
+        <div
+          className={`rest-timer-play-stage rest-timer-jacks-play${
+            phase === 'cardio-countdown'
+              ? ' rest-timer-jacks-stage is-jacks-prestart'
+              : phase === 'cardio-go'
+                ? ' is-jacks-go'
+                : ''
+          }`}
+        >
+          <video
+            ref={cardioVideoRef}
+            className="rest-timer-play-video"
+            src={cardioVideoSrc}
+            preload="auto"
+            loop
+            muted
+            playsInline
+            aria-label={cardio.name}
+          />
+          {phase === 'cardio-countdown' ? (
+            <div className="rest-timer-jacks-attention" aria-live="polite">
+              <p className="rest-timer-jacks-attention-label">Atenção</p>
+              <JacksClockFace
+                secondsLeft={prestartLeft}
+                totalSeconds={GUIDED_JACKS_PRESTART_SECONDS}
+              />
+            </div>
+          ) : phase === 'cardio-go' ? (
+            <p className="rest-timer-jacks-go" aria-live="assertive">
+              Vai
+            </p>
+          ) : (
+            <>
+              <p className="rest-timer-play-exercise">
+                <span>
+                  {cardio.name} · {cardio.seconds}s
+                </span>
+              </p>
+              {intervalLeft > 0 ? (
+                <div className="rest-timer-jacks-timer-stack">
+                  <p className="rest-timer-time rest-timer-interval-time">{format(intervalLeft)}</p>
+                  <button
+                    type="button"
+                    className="rest-timer-pause-btn"
+                    onClick={toggleGuidedCardioPause}
+                    aria-label={intervalRunning ? `Pausar ${cardio.name}` : `Continuar ${cardio.name}`}
+                  >
+                    <span className="rest-timer-play-triangle" aria-hidden>
+                      {intervalRunning ? <PauseIcon /> : <PlayIcon />}
+                    </span>
+                    <span className="rest-timer-play-label">
+                      {intervalRunning ? 'Pausar' : 'Continuar'}
+                    </span>
+                  </button>
+                </div>
+              ) : null}
+            </>
+          )}
+        </div>
+      ) : phase === 'cardio-play' ? (
         <div className="rest-timer-play-stage">
           {animationSrc ? (
             <video
@@ -530,41 +1123,139 @@ export function WorkoutTimer({
             <span className="rest-timer-play-triangle">
               <PlayIcon />
             </span>
-            <span className="rest-timer-play-label">
-              Aperte play para iniciar o tempo de descanso
-            </span>
+            <span className="rest-timer-play-label">Aperte play para iniciar o tempo de descanso</span>
           </button>
         </div>
       ) : null}
 
       {phase === 'continuous-prompt' ? (
-        <div className="rest-timer-prompt rest-timer-cardio">
+        <div
+          className={`rest-timer-prompt rest-timer-cardio${
+            guidedMode && treadmillVideoSrc ? ' rest-timer-treadmill-prompt' : ''
+          }`}
+        >
+          {guidedMode && treadmillVideoSrc ? (
+            <video
+              className="rest-timer-still rest-timer-cardio-demo"
+              src={treadmillVideoSrc}
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="auto"
+              aria-label={`Demonstração: ${continuous.name}`}
+            />
+          ) : null}
           <p className="rest-timer-kicker">Cardio contínuo</p>
           <p className="rest-timer-set-msg">{continuous.name}</p>
           <p className="rest-timer-cardio-task">
             {Math.round(continuous.seconds / 60)} min · {continuous.name}
           </p>
-          <p className="rest-timer-sets-meta">Faça e toque OK</p>
-          <button type="button" className="btn btn-primary rest-timer-ok" onClick={onContinuousOk}>
-            OK
+          <p className="rest-timer-sets-meta">
+            {guidedMode && treadmillVideoSrc
+              ? `Toque INICIAR para os ${Math.round(continuous.seconds / 60)} minutos`
+              : 'Faça e toque OK'}
+          </p>
+          <button
+            type="button"
+            className={
+              guidedMode && treadmillVideoSrc ? 'rest-timer-iniciar-btn' : 'btn btn-primary rest-timer-ok'
+            }
+            onClick={guidedMode && treadmillVideoSrc ? onContinuousIniciar : onContinuousOk}
+          >
+            {guidedMode && treadmillVideoSrc ? 'INICIAR' : 'OK'}
           </button>
         </div>
       ) : null}
 
-      {phase === 'continuous-play' ? (
-        <button
-          type="button"
-          className="rest-timer-play"
-          onClick={onContinuousPlayDone}
-          aria-label="Concluir cardio contínuo"
+      {guidedMode &&
+      treadmillVideoSrc &&
+      (phase === 'continuous-countdown' ||
+        phase === 'continuous-go' ||
+        phase === 'continuous-play') ? (
+        <div
+          className={`rest-timer-play-stage rest-timer-continuous-stage rest-timer-jacks-play rest-timer-treadmill-play${
+            phase === 'continuous-countdown'
+              ? ' rest-timer-jacks-stage is-jacks-prestart'
+              : phase === 'continuous-go'
+                ? ' is-jacks-go'
+                : ''
+          }`}
         >
-          <span className="rest-timer-play-triangle">
-            <PlayIcon />
-          </span>
-          <span className="rest-timer-play-label">
-            Aperte play ao terminar · {continuous.name}
-          </span>
-        </button>
+          <video
+            ref={treadmillVideoRef}
+            className="rest-timer-play-video"
+            src={treadmillVideoSrc}
+            preload="auto"
+            loop
+            muted
+            playsInline
+            aria-label={continuous.name}
+          />
+          {phase === 'continuous-countdown' ? (
+            <div className="rest-timer-jacks-attention" aria-live="polite">
+              <p className="rest-timer-jacks-attention-label">Atenção</p>
+              <JacksClockFace
+                secondsLeft={prestartLeft}
+                totalSeconds={GUIDED_JACKS_PRESTART_SECONDS}
+              />
+            </div>
+          ) : phase === 'continuous-go' ? (
+            <p className="rest-timer-jacks-go" aria-live="assertive">
+              Vai
+            </p>
+          ) : (
+            <>
+              <p className="rest-timer-play-exercise">
+                <span>
+                  {continuous.name} · {Math.round(continuous.seconds / 60)} min
+                </span>
+              </p>
+              {intervalLeft > 0 ? (
+                <p className="rest-timer-time rest-timer-interval-time">{format(intervalLeft)}</p>
+              ) : null}
+            </>
+          )}
+        </div>
+      ) : phase === 'continuous-play' ? (
+        <div className="rest-timer-play-stage rest-timer-continuous-stage">
+          <p className="rest-timer-kicker">Cardio contínuo</p>
+          <p className="rest-timer-set-msg">{continuous.name}</p>
+          <button
+            type="button"
+            className="rest-timer-play"
+            onClick={onContinuousPlayDone}
+            aria-label="Concluir cardio contínuo"
+          >
+            <span className="rest-timer-play-triangle">
+              <PlayIcon />
+            </span>
+            <span className="rest-timer-play-label">
+              {`Aperte play ao terminar · ${continuous.name}`}
+            </span>
+          </button>
+        </div>
+      ) : null}
+
+      {phase === 'bridge-prep' ? (
+        <div className="rest-timer-bridge-prep" role="status" aria-live="polite">
+          <div className="rest-timer-bridge-prep-glow" aria-hidden />
+          <div className="rest-timer-bridge-prep-card">
+            <p className="rest-timer-bridge-prep-eyebrow">Transição</p>
+            <p className="rest-timer-bridge-prep-title">
+              Prepare-se para o descanso, o próximo bloco já vai começar.
+            </p>
+            <div className="rest-timer-bridge-prep-meter" aria-hidden>
+              <span
+                className="rest-timer-bridge-prep-meter-fill"
+                style={{
+                  transform: `scaleX(${Math.max(0, bridgePrepLeft) / GUIDED_BRIDGE_PREP_SECONDS})`,
+                }}
+              />
+            </div>
+            <p className="rest-timer-bridge-prep-count">{bridgePrepLeft}s</p>
+          </div>
+        </div>
       ) : null}
     </div>
   )

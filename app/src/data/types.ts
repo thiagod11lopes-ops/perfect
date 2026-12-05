@@ -221,4 +221,8 @@ export interface AppState {
   workoutLoads: Record<string, WorkoutLoadEntry>
   /** dateKey do dia em que o usuário escolheu recomeçar semana 1; aplica no dia seguinte. */
   pendingWeek1RestartAfterDateKey: string | null
+  /** Após tarja na última rotina do dia 28, aguarda fim da animação de moedas. */
+  challengeFinalePending: { outcome: 'success' | 'fail' } | null
+  /** true entre FINISH da última carta e o fim da celebração de moedas. */
+  challengeFinaleAwaitingCoins: boolean
 }

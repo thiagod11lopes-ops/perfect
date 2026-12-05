@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { CoinRewardCelebration } from '../components/CoinRewardCelebration'
@@ -13,6 +13,11 @@ import {
 } from '../components/WorkoutTimer'
 import { BLOCK_COMPLETE_COINS, type WeekNum } from '../data/coinEconomy'
 import { resolveExerciseDemo, type ExerciseDemo } from '../data/exerciseDemos'
+import {
+  isGuidedWorkoutBlock,
+  resolveGuidedActiveCardioVideo,
+  resolveGuidedContinuousVideo,
+} from '../data/guidedWorkoutMedia'
 import type { LoadUnit, WorkoutLetter } from '../data/types'
 import { getEffectiveWorkout } from '../data/adminContent'
 import {
@@ -90,9 +95,17 @@ export function Workout() {
     entry: TimerEntry
   } | null>(null)
   const [blockReward, setBlockReward] = useState<BlockReward | null>(null)
+  const blockRewardRef = useRef(blockReward)
+  blockRewardRef.current = blockReward
   const [markDoneWarn, setMarkDoneWarn] = useState(false)
   const [demo, setDemo] = useState<ExerciseDemo | null>(null)
   const [completedBlocks, setCompletedBlocks] = useState<number[]>([])
+  const [pendingStartBlockIndex, setPendingStartBlockIndex] = useState<number | null>(null)
+  const transitionBlockIndexRef = useRef<number | null>(null)
+  const timerSessionRef = useRef(timerSession)
+  timerSessionRef.current = timerSession
+  const completedBlocksRef = useRef(completedBlocks)
+  completedBlocksRef.current = completedBlocks
 
   useEffect(() => {
     if (week > unlockedWeek) setWeek(unlockedWeek)
@@ -106,11 +119,35 @@ export function Workout() {
 
   useEffect(() => {
     setCompletedBlocks([])
+    setPendingStartBlockIndex(null)
   }, [week, letter])
 
   const openTimerForBlock = (blockIndex: number, entry: TimerEntry) => {
     setTimerSession({ blockIndex, entry })
   }
+
+  const completeTransitionRest = useCallback(() => {
+    const pendingIndex =
+      transitionBlockIndexRef.current ??
+      (timerSessionRef.current?.entry === 'transition'
+        ? timerSessionRef.current.blockIndex
+        : null)
+    if (pendingIndex != null) setPendingStartBlockIndex(pendingIndex)
+    transitionBlockIndexRef.current = null
+    setTimerSession(null)
+  }, [])
+
+  const closeTimerSession = useCallback(() => {
+    const session = timerSessionRef.current
+    if (session?.entry === 'transition') {
+      if (transitionBlockIndexRef.current == null) {
+        transitionBlockIndexRef.current = session.blockIndex
+      }
+      completeTransitionRest()
+      return
+    }
+    setTimerSession(null)
+  }, [completeTransitionRest])
 
   const findNextIncompleteBlock = useCallback(
     (fromIndex: number, done: number[]) => {
@@ -122,26 +159,23 @@ export function Workout() {
     [workout.blocks.length],
   )
 
-  const startWorkoutFlow = useCallback(() => {
-    const next = findNextIncompleteBlock(0, completedBlocks)
-    if (next == null) {
-      navigate(path('/'), { state: { openWorkoutCard: true } })
-      return
-    }
-    openTimerForBlock(next, 'fresh')
-  }, [completedBlocks, findNextIncompleteBlock, navigate, path])
-
   const handleBlockComplete = useCallback(() => {
-    if (!timerSession) return
-    const doneIndex = timerSession.blockIndex
+    const session = timerSessionRef.current
+    if (!session) return
+    const doneIndex = session.blockIndex
     const block = workout.blocks[doneIndex]
     if (!block) return
-    const doneList = completedBlocks.includes(doneIndex)
-      ? completedBlocks
-      : [...completedBlocks, doneIndex]
+    const prevDone = completedBlocksRef.current
+    const doneList = prevDone.includes(doneIndex) ? prevDone : [...prevDone, doneIndex]
     const next = findNextIncompleteBlock(doneIndex + 1, doneList)
     const fromBalance = state.coins
     const toBalance = fromBalance + BLOCK_COMPLETE_COINS
+    const guidedDone = isGuidedWorkoutBlock({
+      week,
+      letter,
+      blockId: block.id,
+      exercise: block.exercise,
+    })
     noteCoinCrossing(fromBalance, toBalance)
     dispatch({ type: 'ADD_COINS', amount: BLOCK_COMPLETE_COINS })
     setCompletedBlocks(doneList)
@@ -153,32 +187,40 @@ export function Workout() {
       return
     }
 
+    transitionBlockIndexRef.current = next
     setWeekUnlockFlushPaused(true)
     setBlockReward({
       blockLabel: `Bloco ${String(block.id).padStart(2, '0')}`,
       exerciseName: block.exercise,
       fromBalance,
       toBalance,
-      nextSession: { blockIndex: next, entry: 'transition' },
+      // Bloco 1 guiado já fez o descanso de 1 min — abre o próximo direto.
+      nextSession: { blockIndex: next, entry: guidedDone ? 'fresh' : 'transition' },
     })
   }, [
-    completedBlocks,
     dispatch,
     findNextIncompleteBlock,
+    letter,
     navigate,
     path,
     state.coins,
-    timerSession,
+    week,
     workout.blocks,
   ])
 
   const finishBlockReward = useCallback(() => {
-    if (!blockReward) return
-    const next = blockReward.nextSession
+    const reward = blockRewardRef.current
+    if (!reward) return
+    const next = reward.nextSession
     setBlockReward(null)
     setWeekUnlockFlushPaused(false)
-    if (next) setTimerSession(next)
-  }, [blockReward])
+    if (next) {
+      transitionBlockIndexRef.current = next.blockIndex
+      setTimerSession(next)
+    } else {
+      completeTransitionRest()
+    }
+  }, [completeTransitionRest])
 
   const activeTimerBlock =
     timerSession && workout.blocks[timerSession.blockIndex]
@@ -197,6 +239,35 @@ export function Workout() {
     activeTimerLoad?.value ?? activeTimerBlock?.load ?? ''
   const activeTimerLoadUnit =
     activeTimerLoad?.unit ?? activeTimerBlock?.loadUnit ?? 'kg'
+  const guidedMode =
+    timerSession != null &&
+    activeTimerBlock != null &&
+    isGuidedWorkoutBlock({
+      week,
+      letter,
+      blockId: activeTimerBlock.id,
+      exercise: activeTimerBlock.exercise,
+    })
+  const guidedNextBlockExercise = useMemo(() => {
+    if (!guidedMode || timerSession == null) return undefined
+    const next = findNextIncompleteBlock(
+      timerSession.blockIndex + 1,
+      completedBlocks,
+    )
+    return next != null ? workout.blocks[next]?.exercise : undefined
+  }, [
+    guidedMode,
+    timerSession,
+    findNextIncompleteBlock,
+    completedBlocks,
+    workout.blocks,
+  ])
+  const guidedCardioVideoSrc = guidedMode
+    ? resolveGuidedActiveCardioVideo(activeTimerBlock.activeCardio)
+    : undefined
+  const guidedTreadmillVideoSrc = guidedMode
+    ? resolveGuidedContinuousVideo(activeTimerBlock.after)
+    : undefined
   const day = getDay(ctx.dateKey)
   const isTodayWorkout = week === ctx.week && letter === ctx.letter && !ctx.isRest
   const workoutLocked = !isTodayWorkout
@@ -206,6 +277,47 @@ export function Workout() {
   }, [workoutLocked])
 
   const blockBonusTotal = workout.blocks.length * BLOCK_COMPLETE_COINS
+
+  const activeBlockActionsIndex = useMemo(() => {
+    if (!isTodayWorkout || workoutLocked) return null
+    if (pendingStartBlockIndex != null) return pendingStartBlockIndex
+    if (timerSession?.entry === 'transition') return timerSession.blockIndex
+    if (timerSession != null) return null
+    return findNextIncompleteBlock(0, completedBlocks)
+  }, [
+    pendingStartBlockIndex,
+    isTodayWorkout,
+    workoutLocked,
+    timerSession,
+    completedBlocks,
+    findNextIncompleteBlock,
+  ])
+
+  const startActionLabel = useMemo(() => {
+    if (activeBlockActionsIndex == null) return 'Iniciar Treino'
+    if (activeBlockActionsIndex === 0 && completedBlocks.length === 0) return 'Iniciar Treino'
+    const blockId = workout.blocks[activeBlockActionsIndex]?.id
+    return blockId != null
+      ? `Iniciar Bloco ${String(blockId).padStart(2, '0')}`
+      : 'Iniciar Bloco'
+  }, [activeBlockActionsIndex, completedBlocks.length, workout.blocks])
+
+  const startWorkoutFromActions = useCallback(() => {
+    if (workoutLocked) return
+    const next =
+      pendingStartBlockIndex ??
+      findNextIncompleteBlock(0, completedBlocksRef.current)
+    if (next == null) {
+      navigate(path('/'), { state: { openWorkoutCard: true } })
+      return
+    }
+    setPendingStartBlockIndex(null)
+    openTimerForBlock(next, 'fresh')
+  }, [findNextIncompleteBlock, navigate, path, pendingStartBlockIndex, workoutLocked])
+
+  const handleTransitionRestComplete = useCallback(() => {
+    completeTransitionRest()
+  }, [completeTransitionRest])
 
   const goMarkDone = () => {
     if (!isTodayWorkout || day.workoutDone) return
@@ -275,43 +387,48 @@ export function Workout() {
       ) : null}
 
       <div className={`stack workout-blocks${workoutLocked ? ' is-workout-locked' : ''}`}>
-        {isTodayWorkout ? (
-          <div className="card workout-block-actions">
-            <button
-              type="button"
-              className="workout-start-btn workout-start-btn-block"
-              onClick={startWorkoutFlow}
-              aria-label="Iniciar treino"
-            >
-              <span className="workout-start-play" aria-hidden>
-                <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
-                  <path d="M8 5.14v13.72L19.12 12 8 5.14Z" />
-                </svg>
-              </span>
-              <span>Iniciar Treino</span>
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm workout-done-btn ${day.workoutDone ? 'btn-primary' : 'btn-ghost'}`}
-              disabled={day.workoutDone}
-              onClick={goMarkDone}
-            >
-              {day.workoutDone ? 'Concluído' : 'Marcar como feito'}
-            </button>
-          </div>
-        ) : null}
         {workout.blocks.map((block, index) => {
           const blockDemo = resolveExerciseDemo(block.exercise)
           const hasAnimation = Boolean(blockDemo.animationSrc)
           const isDone = completedBlocks.includes(index)
+          const dockActions =
+            isTodayWorkout && !workoutLocked && activeBlockActionsIndex === index && !isDone
           const loadKey = `${week}-${letter}-${block.id}`
           const savedLoad = state.workoutLoads[loadKey]
           const loadValue = savedLoad?.value ?? block.load ?? ''
           const loadUnit: LoadUnit = savedLoad?.unit ?? block.loadUnit ?? 'kg'
           return (
-            <article
-              key={block.id}
-              className={`card block-card${workoutLocked ? ' is-locked' : ''}${isDone ? ' is-done' : ''}`}
+            <Fragment key={block.id}>
+              {dockActions ? (
+                <div
+                  key={`workout-actions-dock-${index}`}
+                  className="card workout-block-actions workout-block-actions--docked"
+                >
+                  <button
+                    type="button"
+                    className="workout-start-btn workout-start-btn-block"
+                    onClick={startWorkoutFromActions}
+                    aria-label={startActionLabel}
+                  >
+                    <span className="workout-start-play" aria-hidden>
+                      <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+                        <path d="M8 5.14v13.72L19.12 12 8 5.14Z" />
+                      </svg>
+                    </span>
+                    <span>{startActionLabel}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-sm workout-done-btn ${day.workoutDone ? 'btn-primary' : 'btn-ghost'}`}
+                    disabled={day.workoutDone}
+                    onClick={goMarkDone}
+                  >
+                    {day.workoutDone ? 'Concluído' : 'Marcar como feito'}
+                  </button>
+                </div>
+              ) : null}
+              <article
+              className={`card block-card${workoutLocked ? ' is-locked' : ''}${isDone ? ' is-done' : ''}${dockActions ? ' is-awaiting-block-start' : ''}`}
             >
               <div className="block-num" aria-hidden>
                 {String(block.id).padStart(2, '0')}
@@ -445,11 +562,12 @@ export function Workout() {
                 </>
               ) : null}
             </article>
+            </Fragment>
           )
         })}
       </div>
 
-      {timerSession && activeTimerBlock && activeTimerDemo ? (
+      {timerSession && activeTimerBlock ? (
         <WorkoutTimer
           key={`${timerSession.blockIndex}-${timerSession.entry}-${activeTimerBlock.exercise}`}
           restSeconds={parseRestSeconds(activeTimerBlock.after)}
@@ -460,15 +578,19 @@ export function Workout() {
           activeCardio={activeTimerBlock.activeCardio}
           afterText={activeTimerBlock.after}
           stillSrc={
-            activeTimerDemo.animationSrc
+            activeTimerDemo?.animationSrc
               ? activeTimerDemo.animationSrc.replace(/-animacao\.mp4$/i, '-boneco.jpg')
               : undefined
           }
-          animationSrc={activeTimerDemo.animationSrc}
+          animationSrc={activeTimerDemo?.animationSrc}
           entry={timerSession.entry}
-          allowDevSkipRest={import.meta.env.DEV || state.devMode}
-          onClose={() => setTimerSession(null)}
+          guidedMode={guidedMode}
+          cardioVideoSrc={guidedCardioVideoSrc}
+          treadmillVideoSrc={guidedTreadmillVideoSrc}
+          nextBlockExercise={guidedNextBlockExercise}
+          onClose={closeTimerSession}
           onAllSetsComplete={handleBlockComplete}
+          onTransitionRestComplete={handleTransitionRestComplete}
         />
       ) : null}
 

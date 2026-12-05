@@ -29,6 +29,10 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - name: Install and build
         working-directory: app
+        env:
+          # URL pública do Worker (ex.: https://perfect-gemini-verify.xxx.workers.dev)
+          # Sem isso, fotos de dieta/água no Pages não passam pela Gemini.
+          VITE_GEMINI_PROXY_URL: ${{ secrets.VITE_GEMINI_PROXY_URL }}
         run: |
           npm ci
           npm run build:ghpages
