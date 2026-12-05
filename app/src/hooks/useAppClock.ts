@@ -6,7 +6,7 @@ import {
   maxUnlockedWeek,
   weekUnlockProgress,
 } from '../data/coinEconomy'
-import { resolveChallengeDateKey } from '../data/dailyChallenges'
+import { challengeHasStarted, resolveChallengeDateKey } from '../data/dailyChallenges'
 import { sleepForChallengeDateKey } from '../data/routine'
 import { useApp } from '../store/AppContext'
 import {
@@ -86,10 +86,20 @@ export function useAppClock() {
       unlockedWeek,
       weekLocked: base.week > unlockedWeek,
       dateKey: queueDateKey,
+      /** false enquanto a data de início escolhida ainda não chegou (modo DEV sempre começou). */
+      started: state.devMode || challengeHasStarted(state.startDate, queueDateKey),
       unlockProgress,
       challenge,
     }
-  }, [state.startDate, queueDate, queueDateKey, unlockedWeek, unlockProgress, challenge])
+  }, [
+    state.startDate,
+    state.devMode,
+    queueDate,
+    queueDateKey,
+    unlockedWeek,
+    unlockProgress,
+    challenge,
+  ])
 
   const liveDay = state.devMode ? state.devDay : challengeDayNumber(state.startDate, queueDate)
   const liveTimeWithSeconds = state.devMode

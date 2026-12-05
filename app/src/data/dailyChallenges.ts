@@ -1080,6 +1080,11 @@ export function resolveChallengeDateKey(
   return key
 }
 
+/** O desafio já começou? (dateKey do baralho ≥ data de início, ambos ISO yyyy-mm-dd). */
+export function challengeHasStarted(startDate: string, queueDateKey: string): boolean {
+  return queueDateKey >= startDate
+}
+
 export function endOfDayMs(from = Date.now()) {
   const d = new Date(from)
   d.setHours(23, 59, 59, 999)

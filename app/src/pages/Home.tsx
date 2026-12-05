@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { ChallengeNotStarted } from '../components/ChallengeNotStarted'
 import { DailyChallenges } from '../components/DailyChallenges'
 import { Week1FailModal } from '../components/Week1FailModal'
 import { PageCoinsChip, useCoinsDisplay } from '../components/CoinsDisplay'
@@ -99,6 +100,8 @@ export function Home() {
   )
   const weekGateFail = activeWeekGateFail(gateDayIndex, state.coins)
   const showWeek1FailModal = weekGateFail != null && !state.pendingWeek1RestartAfterDateKey
+
+  if (!ctx.started) return <ChallengeNotStarted />
 
   return (
     <div className="stack fade-in home-simple">

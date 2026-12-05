@@ -20,6 +20,8 @@ export function Diet() {
   const subs = getSubstitutions(week)
   const day = getDay(ctx.dateKey)
   const isCurrent = week === ctx.week
+  /** Só mostra Feito/Pendente quando o desafio já começou. */
+  const trackable = isCurrent && ctx.started
 
   return (
     <div className="stack fade-in">
@@ -48,7 +50,7 @@ export function Diet() {
         {!isCurrent && <span className="stat-chip">Visualização — check-in só na semana atual</span>}
       </div>
 
-      {isCurrent && !showSubs ? (
+      {trackable && !showSubs ? (
         <p className="muted" style={{ margin: 0 }}>
           Cada refeição é concluída com a foto do prato na carta da aba{' '}
           <Link to={path('/')}>Hoje</Link>. Aqui você acompanha o que já foi feito.
@@ -66,7 +68,7 @@ export function Diet() {
                     <p className="eyebrow" style={{ marginBottom: 0 }}>{meal.time}</p>
                     <h2 style={{ margin: '0.15rem 0 0', fontSize: '1.15rem' }}>{meal.title}</h2>
                   </div>
-                  {isCurrent ? (
+                  {trackable ? (
                     <span className={`stat-chip${done ? ' orange' : ''}`}>
                       {done ? 'Feito ✓' : 'Pendente'}
                     </span>

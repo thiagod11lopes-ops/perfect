@@ -20,10 +20,11 @@ import {
   type WeeklyRoutine,
 } from '../data/routine'
 import { ageFromBirthDate, validateProfile, type ProfileField } from '../data/profileValidation'
+import { defaultStartDateKey } from '../data/startDate'
+import { StartDatePicker } from '../components/StartDatePicker'
 import type { Profile } from '../data/types'
 import { useAppBase } from '../hooks/useAppBase'
 import { useApp } from '../store/AppContext'
-import { toISODate } from '../utils/dates'
 import { DEV_TOOLS_ENABLED } from '../utils/devTools'
 import { scrollPhoneContentToTop } from '../utils/scrollPhoneToTop'
 
@@ -64,6 +65,9 @@ export function Onboarding() {
   // Parte de horários sugeridos (rotina comum): a pessoa só ajusta o que for diferente.
   const [weekly, setWeekly] = useState<WeeklyRoutine>(() => exampleWeeklyRoutine())
   const [showProfileErrors, setShowProfileErrors] = useState(false)
+  // Início: null = sugestão (hoje se ainda dá tempo da 1ª carta; senão amanhã).
+  const [startChoice, setStartChoice] = useState<string | null>(null)
+  const startDate = startChoice ?? defaultStartDateKey(weekly)
   const [activeDay, setActiveDay] = useState<WeekdayIndex>(1)
   const [copyFlash, setCopyFlash] = useState('')
   const [accepted, setAccepted] = useState(false)
@@ -154,7 +158,7 @@ export function Onboarding() {
       type: 'COMPLETE_ONBOARDING',
       profile,
       routine: weekly,
-      startDate: toISODate(new Date()),
+      startDate,
     })
     navigate(path('/'))
   }
@@ -529,6 +533,13 @@ export function Onboarding() {
                   ))}
                 </div>
               </div>
+
+              <StartDatePicker
+                id="start-date"
+                value={startDate}
+                weekly={weekly}
+                onChange={setStartChoice}
+              />
 
               <div className="row" style={{ gap: '0.55rem', flexWrap: 'wrap' }}>
                 <button className="btn btn-ghost" type="button" onClick={() => setStep(2)}>

@@ -578,6 +578,7 @@ type Action =
   | { type: 'RESET' }
   | { type: 'COMPLETE_ONBOARDING'; profile: Profile; routine: WeeklyRoutine; startDate: string }
   | { type: 'PATCH_PROFILE'; patch: Partial<Profile> }
+  | { type: 'SET_START_DATE'; startDate: string }
   | { type: 'SET_ROUTINE'; routine: WeeklyRoutine }
   | { type: 'SET_WATER'; date: string; ml: number }
   | { type: 'ADD_WATER'; date: string; ml: number }
@@ -709,6 +710,11 @@ function reducer(state: AppState, action: Action): AppState {
     }
     case 'PATCH_PROFILE':
       return { ...state, profile: { ...state.profile, ...action.patch } }
+    case 'SET_START_DATE':
+      // Só antes de existir qualquer carta (desafio ainda não começou); evita apagar progresso.
+      if (state.devMode || Object.keys(state.dayQueues).length > 0) return state
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(action.startDate)) return state
+      return { ...state, startDate: action.startDate }
     case 'COMPLETE_ONBOARDING':
       return {
         ...state,
