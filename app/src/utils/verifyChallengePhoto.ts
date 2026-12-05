@@ -1,6 +1,7 @@
 import type { WeekNum } from '../data/coinEconomy'
 import {
   hasGeminiVerifyConfigured,
+  verifyActivityPhoto,
   verifyDietMealPhoto,
   verifyWaterPhoto,
 } from './geminiVerifyPhoto'
@@ -15,6 +16,8 @@ export async function verifyChallengePhoto(input: {
   challengeTitle: string
   photoDataUrl: string
   waterMl?: number
+  description?: string
+  proofHint?: string
   fileName?: string
   capturedAt?: number
 }): Promise<AiVerdict> {
@@ -28,7 +31,8 @@ export async function verifyChallengePhoto(input: {
   }
 
   const kind = input.kind.toLowerCase()
-  const wantsGemini = kind === 'dieta' || kind === 'agua'
+  // Dieta, água, treino, hábitos e missões com foto passam pelo Gemini (via Worker).
+  const wantsGemini = ['dieta', 'agua', 'treino', 'habito', 'missao'].includes(kind)
 
   if (wantsGemini) {
     if (!hasGeminiVerifyConfigured()) {
@@ -49,9 +53,18 @@ export async function verifyChallengePhoto(input: {
           photoDataUrl: input.photoDataUrl,
         })
       }
-      return await verifyWaterPhoto({
+      if (kind === 'agua') {
+        return await verifyWaterPhoto({
+          challengeTitle: input.challengeTitle,
+          waterMl: input.waterMl,
+          photoDataUrl: input.photoDataUrl,
+        })
+      }
+      return await verifyActivityPhoto({
+        challengeId: input.challengeId,
         challengeTitle: input.challengeTitle,
-        waterMl: input.waterMl,
+        description: input.description,
+        proofHint: input.proofHint,
         photoDataUrl: input.photoDataUrl,
       })
     } catch (err) {
@@ -64,7 +77,7 @@ export async function verifyChallengePhoto(input: {
     }
   }
 
-  // Treino / hábito / demais: mantém simulação local até haver regras específicas.
+  // Tipos sem regra de verificação: mantém a simulação local.
   return simulateChallengeAi({
     challengeTitle: input.challengeTitle,
     photoDataUrl: input.photoDataUrl,

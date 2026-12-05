@@ -461,12 +461,11 @@ function buildWeekDayDeck(week: Week): DailyChallenge[] {
       unlockHour: 22,
       scheduleKey: 'sleep',
       scheduleEdge: 'start',
-      flexible: true,
       title: 'Sono',
-      description: 'Inicie o sono na janela da sua rotina (início–fim do formulário).',
+      description: 'Confirme que foi dormir até 10 minutos após o horário de dormir da sua rotina.',
       proofHint: 'Toque em Iniciar Sono na hora de deitar — sem foto.',
       coins: 80,
-      durationMin: 480,
+      durationMin: POINT_TOLERANCE_MIN,
       kind: 'habito',
       proofMode: 'confirm',
       confirmLabel: 'Iniciar Sono',
@@ -830,6 +829,25 @@ export function applyRoutineToChallenges(
         flexible: true,
         durationMin,
         description: `Após o café, confirme o fim do jejum de ${hours}h (${range}).`,
+      }
+    }
+
+    // Sono: só vale confirmar nos 10 minutos a partir do horário de dormir da rotina.
+    if (c.id.endsWith('-sono')) {
+      const sleepStart = resolveRoutineMinutes(r, 'sleep', 'start')
+      if (sleepStart == null) return c
+      const end = (sleepStart + POINT_TOLERANCE_MIN) % 1440
+      return {
+        ...c,
+        unlockMinutes: sleepStart,
+        unlockHour: minutesToHour(sleepStart),
+        band: bandFromMinutes(sleepStart),
+        windowStartMinutes: sleepStart,
+        windowEndMinutes: end,
+        windowKind: 'tolerance' as const,
+        flexible: false,
+        durationMin: POINT_TOLERANCE_MIN,
+        description: `Horário de dormir da rotina: ${formatMinutes(sleepStart)}. Toque em Iniciar Sono até ${formatMinutes(end)} (${POINT_TOLERANCE_MIN} minutos).`,
       }
     }
 

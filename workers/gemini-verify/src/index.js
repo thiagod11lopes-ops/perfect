@@ -187,6 +187,112 @@ async function verifyAgua(apiKey, body) {
   }
 }
 
+const ACTIVITY_RULES = {
+  treino: {
+    label: 'treino físico',
+    accept:
+      'academia, equipamentos ou pesos, pessoa se exercitando (musculação, corrida, bicicleta, funcional, aula), ambiente de treino com roupa esportiva, ou tela/relógio de aplicativo de treino com a sessão registrada',
+    reject:
+      'comida, selfie casual sem contexto de exercício (sofá, cama, escritório), paisagens aleatórias, prints de redes sociais ou imagens tiradas da internet',
+    screens: true,
+  },
+  movimento: {
+    label: 'movimento leve (caminhada, mobilidade ou alongamento)',
+    accept:
+      'pessoa caminhando ou se alongando, tênis, rua/parque/calçada, tapete de alongamento ou ambiente claramente de movimento',
+    reject: 'comida, objetos aleatórios sem relação, telas de redes sociais ou imagens da internet',
+    screens: true,
+  },
+  descanso: {
+    label: 'descanso ativo (alongamento, caminhada leve, yoga, respiração ou pausa consciente)',
+    accept:
+      'pessoa alongando, caminhando leve, praticando yoga/respiração, ou ambiente claramente de recuperação (tapete, parque, natureza com a pessoa presente)',
+    reject: 'comida, objetos aleatórios, telas de redes sociais ou imagens da internet',
+    screens: true,
+  },
+  checkout: {
+    label: 'check-out do dia (selfie noturna ou print do resumo do dia)',
+    accept:
+      'selfie ou foto da pessoa à noite em casa, ou print/foto de tela mostrando resumo do dia, agenda, diário, lista de tarefas ou o próprio resumo do app',
+    reject: 'comida, paisagens aleatórias, imagens da internet ou fotos sem relação com encerrar o dia',
+    screens: true,
+  },
+  abdominais: {
+    label: 'abdominais (execução do exercício)',
+    accept:
+      'pessoa fazendo abdominais ou remada abdominal, posição de abdominal no chão/colchonete, ou frame de vídeo do exercício',
+    reject: 'comida, selfies sem exercício, objetos aleatórios ou imagens da internet',
+    screens: false,
+  },
+  aula: {
+    label: 'aula coletiva (spinning, jump, step, dança ou similar)',
+    accept:
+      'sala/estúdio/academia com aula, bicicletas de spinning, step, jump, grupo se exercitando, ou a pessoa participando da aula',
+    reject: 'comida, selfies sem contexto de aula/academia, objetos aleatórios ou imagens da internet',
+    screens: false,
+  },
+  habito: {
+    label: 'hábito do desafio',
+    accept: 'foto que mostre claramente a pessoa ou o ambiente realizando o hábito descrito',
+    reject: 'imagens aleatórias, comida sem relação, prints de redes sociais ou imagens da internet',
+    screens: true,
+  },
+}
+
+async function verifyAtividade(apiKey, body) {
+  const key = String(body.activity || 'habito').toLowerCase()
+  const rule = ACTIVITY_RULES[key] || ACTIVITY_RULES.habito
+  const title = body.challengeTitle || rule.label
+  const hint = body.proofHint ? `Prova esperada na carta: ${body.proofHint}` : ''
+  const desc = body.description ? `Descrição da carta: ${body.description}` : ''
+
+  const result = await callGeminiJson(apiKey, {
+    system: [
+      'Você verifica fotos de comprovação de um desafio de saúde de 28 dias.',
+      `Esta carta comprova: ${rule.label}.`,
+      `Aprove se a foto mostrar: ${rule.accept}.`,
+      `Rejeite: ${rule.reject}.`,
+      rule.screens
+        ? 'Prints de tela só valem quando forem a própria prova pedida.'
+        : 'Rejeite foto de uma tela mostrando outra foto ou vídeo da internet.',
+      'Rejeite imagens que pareçam foto de monitor/celular exibindo uma foto de terceiros ou imagem de banco de imagens.',
+      'Seja tolerante com ângulo, iluminação e enquadramento; não exija rosto visível.',
+      'Não faça julgamento de corpo ou aparência. Responda só JSON válido com as chaves pedidas.',
+    ].join(' '),
+    userText: [
+      `Carta: ${title}`,
+      desc,
+      hint,
+      '',
+      'Retorne JSON:',
+      '{',
+      '  "isRelevant": boolean,',
+      '  "isStockOrScreenCopy": boolean,',
+      '  "approved": boolean,',
+      '  "confidence": number,',
+      '  "message": string',
+      '}',
+      'message: uma frase curta em português dizendo o que você viu e por que aprovou ou rejeitou.',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+    photoDataUrl: body.photoDataUrl,
+  })
+
+  const approved = Boolean(result.approved && result.isRelevant && !result.isStockOrScreenCopy)
+  const conf = Math.min(1, Math.max(0, Number(result.confidence) || (approved ? 0.75 : 0.35)))
+  const text = (result.message || '').trim()
+  return {
+    approved,
+    confidence: conf,
+    message:
+      text ||
+      (approved
+        ? `Comprovação aceita (${Math.round(conf * 100)}%).`
+        : `A foto não comprova: ${rule.label}.`),
+  }
+}
+
 async function handleVerifyPhoto(apiKey, body) {
   if (!apiKey || apiKey.length < 8) {
     return {
@@ -206,6 +312,7 @@ async function handleVerifyPhoto(apiKey, body) {
   const mode = String(body.mode || '').toLowerCase()
   if (mode === 'dieta') return verifyDieta(apiKey, body)
   if (mode === 'agua') return verifyAgua(apiKey, body)
+  if (mode === 'atividade') return verifyAtividade(apiKey, body)
   return {
     approved: false,
     confidence: 0.2,

@@ -4,7 +4,27 @@ import type { WeekNum } from '../data/coinEconomy'
 import type { FoodItem, MealKey } from '../data/types'
 import type { AiVerdict } from './simulateChallengeAi'
 
-type VerifyMode = 'dieta' | 'agua'
+type VerifyMode = 'dieta' | 'agua' | 'atividade'
+
+export type ActivityKind =
+  | 'treino'
+  | 'movimento'
+  | 'descanso'
+  | 'checkout'
+  | 'abdominais'
+  | 'aula'
+  | 'habito'
+
+/** Tipo de comprovação (treino/hábitos com foto) a partir do id da carta. */
+export function activityKindFromChallengeId(challengeId: string): ActivityKind {
+  if (challengeId.endsWith('-treino')) return 'treino'
+  if (challengeId.endsWith('-movimento')) return 'movimento'
+  if (challengeId.endsWith('-descanso')) return 'descanso'
+  if (challengeId.endsWith('-check-noite')) return 'checkout'
+  if (challengeId.endsWith('-abs')) return 'abdominais'
+  if (challengeId.endsWith('-aula')) return 'aula'
+  return 'habito'
+}
 
 function proxyBaseUrl(): string {
   const raw = (import.meta.env.VITE_GEMINI_PROXY_URL as string | undefined)?.trim() || ''
@@ -86,5 +106,22 @@ export async function verifyWaterPhoto(input: {
     photoDataUrl: input.photoDataUrl,
     challengeTitle: input.challengeTitle,
     waterMl: input.waterMl,
+  })
+}
+
+export async function verifyActivityPhoto(input: {
+  challengeId: string
+  challengeTitle: string
+  description?: string
+  proofHint?: string
+  photoDataUrl: string
+}): Promise<AiVerdict> {
+  return postVerify({
+    mode: 'atividade' satisfies VerifyMode,
+    activity: activityKindFromChallengeId(input.challengeId),
+    photoDataUrl: input.photoDataUrl,
+    challengeTitle: input.challengeTitle,
+    description: input.description,
+    proofHint: input.proofHint,
   })
 }

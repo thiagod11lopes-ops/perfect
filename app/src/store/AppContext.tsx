@@ -643,7 +643,43 @@ type Action =
   | { type: 'CHALLENGE_FINALE_COINS_DONE' }
   | { type: 'QUIT_PROGRAM' }
 
+/**
+ * Dia 28: se a carta de sono expirar sem confirmação (janela de 10 min), o ciclo
+ * encerra mesmo assim — com o resultado calculado (moedas + essencial).
+ */
+function withFinaleOnSonoExpiry(prev: AppState, next: AppState, dateKey: string): AppState {
+  if (next === prev || next.challengeFinalePending || next.devMode) return next
+  const dayIndex = challengeDayIndexForDateKey(
+    next.startDate,
+    dateKey,
+    next.devMode,
+    next.devDay,
+  )
+  if (dayIndex !== 28) return next
+  const find = (s: AppState) =>
+    s.dayQueues[dateKey]?.cards.find((c) => isSonoRoutineChallengeId(c.challengeId))
+  const after = find(next)
+  if (!after || after.status !== 'expired' || find(prev)?.status === 'expired') return next
+  return {
+    ...next,
+    challengeFinalePending: finaleResult({
+      totalCoins: next.coins,
+      dayQueues: next.dayQueues,
+      startDate: next.startDate,
+      devMode: next.devMode,
+    }),
+    challengeFinaleAwaitingCoins: false,
+  }
+}
+
 function reducer(state: AppState, action: Action): AppState {
+  const next = reduceCore(state, action)
+  if (action.type === 'EXPIRE_OVERDUE_CARDS' || action.type === 'ENSURE_DAY_QUEUE') {
+    return withFinaleOnSonoExpiry(state, next, action.dateKey)
+  }
+  return next
+}
+function reduceCore(state: AppState, action: Action): AppState {
   switch (action.type) {
     case 'RESET':
       return { ...initialState, startDate: toISODate(new Date()) }

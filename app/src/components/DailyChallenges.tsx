@@ -832,6 +832,8 @@ export function DailyChallenges({
         challengeTitle: activeCard.title,
         photoDataUrl: preview,
         waterMl: activeCard.waterMl,
+        description: activeCard.description,
+        proofHint: activeCard.proofHint,
         fileName: `foto-${capturedAt ?? Date.now()}.jpg`,
         capturedAt: capturedAt ?? undefined,
       })

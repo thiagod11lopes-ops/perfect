@@ -1,4 +1,4 @@
-# Verificação de fotos (dieta / água) com Gemini
+# Verificação de fotos (dieta / água / treino / hábitos) com Gemini
 
 A chave **nunca** vai no APK, PWA, iOS ou GitHub Pages.  
 O app chama um proxy; a chave fica só no servidor.
@@ -67,3 +67,5 @@ Teste local das travas: `npx wrangler dev --local --port 8799` e, em outro termi
 2. `POST /api/verify-photo` `{ mode: "dieta", photoDataUrl, expectedItems, ... }`  
 3. Proxy chama Gemini → aprova/rejeita comparando com a lista  
 4. Água: `mode: "agua"` (só valida copo/garrafa)
+5. Treino e hábitos com foto (treino, movimento, descanso ativo, check-out, abdominais, aula): `mode: "atividade"` com `activity` (`treino`, `movimento`, `descanso`, `checkout`, `abdominais`, `aula`, `habito`), `challengeTitle`, `description` e `proofHint`. O Gemini aprova só se a foto comprova a atividade e não parece imagem de banco/tela de terceiros.
+6. Cartas de confirmação (acordar, sono, jejum) não usam foto: só o botão dentro da janela de 10 minutos.
