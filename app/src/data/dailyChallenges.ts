@@ -46,9 +46,9 @@ export type ChallengeKind = 'dieta' | 'treino' | 'agua' | 'missao' | 'habito' | 
 export type DayBand = 'manha' | 'dia' | 'tarde' | 'noite'
 
 /** Moedas do card principal de treino do dia. */
-export const WORKOUT_CARD_COINS = 100
+export const WORKOUT_CARD_COINS = 200
 /** Penalidade após celebrar o ganho, se o treino for concluído em atraso. */
-export const WORKOUT_LATE_PENALTY = 10
+export const WORKOUT_LATE_PENALTY = 20
 
 export function isMainWorkoutCard(card: { challengeId: string; kind?: string }) {
   return card.kind === 'treino' && /^w[1-4]-treino$/.test(card.challengeId)
@@ -185,7 +185,7 @@ function buildWeekDayDeck(week: Week): DailyChallenge[] {
       title: 'Café da manhã',
       description: `Siga o café do cardápio da semana ${week} (${kcal} kcal/dia).`,
       proofHint: 'Foto do café da manhã completo.',
-      coins: 20,
+      coins: 50,
       durationMin: 150,
       kind: 'dieta',
     }),
@@ -211,7 +211,7 @@ function buildWeekDayDeck(week: Week): DailyChallenge[] {
       title: 'Colação',
       description: `Refeição intermediária da manhã — semana ${week}.`,
       proofHint: 'Foto da colação.',
-      coins: 20,
+      coins: 30,
       durationMin: 120,
       kind: 'dieta',
     }),
@@ -265,6 +265,7 @@ function buildWeekDayDeck(week: Week): DailyChallenge[] {
       scheduleKey: 'treino',
       scheduleEdge: 'start',
       flexible: true,
+      skipRestDay: true,
       title: 'Treino',
       description: 'Complete o treino na janela da sua rotina (início–fim do formulário).',
       proofHint: 'Foto no treino ou ao final da sessão.',
@@ -284,7 +285,7 @@ function buildWeekDayDeck(week: Week): DailyChallenge[] {
       title: 'Dia de descanso ativo',
       description: 'Recuperação na sua janela de descanso: caminhada leve, alongamento ou pausa consciente.',
       proofHint: 'Foto do momento de recuperação.',
-      coins: 30,
+      coins: 100,
       durationMin: 720,
       kind: 'habito',
     }),
@@ -297,7 +298,7 @@ function buildWeekDayDeck(week: Week): DailyChallenge[] {
       title: 'Almoço',
       description: `Refeição principal do cardápio — semana ${week}, fase ${phase}.`,
       proofHint: 'Foto do prato de almoço.',
-      coins: 30,
+      coins: 50,
       durationMin: 180,
       kind: 'dieta',
     }),
@@ -356,7 +357,7 @@ function buildWeekDayDeck(week: Week): DailyChallenge[] {
       title: 'Lanche da tarde',
       description: `Cumprir o lanche oficial do cardápio da semana ${week}.`,
       proofHint: 'Foto do lanche.',
-      coins: 20,
+      coins: 30,
       durationMin: 150,
       kind: 'dieta',
     }),
@@ -383,7 +384,7 @@ function buildWeekDayDeck(week: Week): DailyChallenge[] {
       title: 'Jantar',
       description: `Feche as refeições do dia com o jantar do cardápio (${kcal} kcal).`,
       proofHint: 'Foto do jantar.',
-      coins: 30,
+      coins: 50,
       durationMin: 180,
       kind: 'dieta',
     }),
@@ -409,7 +410,7 @@ function buildWeekDayDeck(week: Week): DailyChallenge[] {
       title: 'Ceia',
       description: `Última refeição leve do dia — semana ${week}.`,
       proofHint: 'Foto da ceia.',
-      coins: 20,
+      coins: 30,
       durationMin: 120,
       kind: 'dieta',
     }),
@@ -464,7 +465,7 @@ function buildWeekDayDeck(week: Week): DailyChallenge[] {
       title: 'Sono',
       description: 'Inicie o sono na janela da sua rotina (início–fim do formulário).',
       proofHint: 'Toque em Iniciar Sono na hora de deitar — sem foto.',
-      coins: 30,
+      coins: 80,
       durationMin: 480,
       kind: 'habito',
       proofMode: 'confirm',
@@ -542,7 +543,7 @@ function buildWeekDayDeck(week: Week): DailyChallenge[] {
         title: 'Abdominais remadores',
         description: `${mission.summary} Faça 4 × 20 na janela da manhã.`,
         proofHint: 'Foto ou vídeo curto da execução.',
-        coins: 90,
+        coins: 100,
         durationMin: 120,
         kind: 'missao',
       }),
@@ -568,7 +569,7 @@ function buildWeekDayDeck(week: Week): DailyChallenge[] {
         title: 'Aula coletiva',
         description: `${mission.summary} Spinning, jump, step ou dança — na janela de treino.`,
         proofHint: 'Foto na aula ou na academia.',
-        coins: 50,
+        coins: 100,
         durationMin: 720,
         kind: 'missao',
       }),

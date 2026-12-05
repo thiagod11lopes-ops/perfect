@@ -91,7 +91,7 @@ function queueCrossings(from: number, to: number) {
 
 /**
  * Atualiza a fila de celebrações com base no saldo.
- * Dispara ao atingir OU ultrapassar 2500 / 5000 / 7500.
+ * Dispara ao atingir OU ultrapassar 3000 / 6000 / 9000.
  */
 export function noteCoinsForWeekUnlock(totalCoins: number): void {
   const coins = Math.max(0, totalCoins)

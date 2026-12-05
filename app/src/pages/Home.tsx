@@ -19,7 +19,9 @@ import { scrollPhoneContentToTop } from '../utils/scrollPhoneToTop'
 import {
   activeWeekGateFail,
   challengeGateDayIndex,
+  gateWeekForDay,
 } from '../data/week1Fail'
+import { weekEssentials } from '../data/weekEssentials'
 import { resetWeekUnlockCelebrationState } from '../data/weekUnlockCelebrate'
 export function Home() {
   const { state, dispatch } = useApp()
@@ -98,7 +100,12 @@ export function Home() {
     state.devMode,
     state.devDay,
   )
-  const weekGateFail = activeWeekGateFail(gateDayIndex, state.coins)
+  const gateWeek = gateWeekForDay(gateDayIndex)
+  const gateEssentials =
+    gateWeek != null && !state.devMode
+      ? weekEssentials(state.dayQueues, state.startDate, gateWeek)
+      : null
+  const weekGateFail = activeWeekGateFail(gateDayIndex, state.coins, gateEssentials)
   const showWeek1FailModal = weekGateFail != null && !state.pendingWeek1RestartAfterDateKey
 
   if (!ctx.started) return <ChallengeNotStarted />

@@ -25,7 +25,7 @@ import {
 } from '../data/devRoutineOutcomes'
 import {
   challengeDayIndexForDateKey,
-  finaleOutcomeFromCoins,
+  finaleResult,
   finaleRoutineChallengeId,
   isSonoRoutineChallengeId,
   shouldTriggerChallengeFinale,
@@ -992,7 +992,12 @@ function reducer(state: AppState, action: Action): AppState {
           ? { ...state.daily, [action.dateKey]: nextDay }
           : state.daily,
         challengeFinalePending: triggerFinale
-          ? { outcome: finaleOutcomeFromCoins(nextCoins) }
+          ? finaleResult({
+              totalCoins: nextCoins,
+              dayQueues: { ...state.dayQueues, [action.dateKey]: nextQueue },
+              startDate: state.startDate,
+              devMode: state.devMode,
+            })
           : state.challengeFinalePending,
         challengeFinaleAwaitingCoins: triggerFinale
           ? true

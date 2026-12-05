@@ -14,7 +14,7 @@ import {
 
 /**
  * Escuta moedas em qualquer tela (incl. Mais / DEV) e exibe a celebração
- * de desbloqueio de semana ao cruzar 2500 / 5000 / 7500 — sempre depois das moedas.
+ * de desbloqueio de semana ao cruzar 3000 / 6000 / 9000 — sempre depois das moedas.
  */
 export function WeekUnlockHost() {
   const { state } = useApp()

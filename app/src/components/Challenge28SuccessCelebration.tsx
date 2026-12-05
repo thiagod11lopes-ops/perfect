@@ -99,7 +99,7 @@ export function Challenge28SuccessCelebration({ onContinue }: Props) {
           <h2 id="challenge-28-success-title" className="challenge-28-success-title">
             Parabéns pela dedicação
           </h2>
-          <p className="challenge-28-success-headline">Você cruzou os 28 dias com 10.000+ moedas.</p>
+          <p className="challenge-28-success-headline">Você cruzou os 28 dias com 12.000+ moedas.</p>
           <p className="challenge-28-success-message">
             Isso é só o começo de uma jornada de vitórias. Mantenha a rotina no sistema — cada ciclo
             fortalece o hábito e abre novas conquistas.

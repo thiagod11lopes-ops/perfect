@@ -68,7 +68,7 @@ export function ChallengeFinaleHost() {
       open
       eyebrow={failCopy.eyebrow}
       title="Meta não alcançada"
-      message={failCopy.message}
+      message={pending.message ?? failCopy.message}
       primaryLabel="Recomeçar do dia 1/28"
       onRestartWeek1={finishCycle}
     />,

@@ -2,13 +2,16 @@ import { WEEK_UNLOCK_COINS } from './coinEconomy'
 import { isGameCard } from './dayGames'
 import type { DayCard, DayQueue } from './types'
 import { diffDays, parseISODate } from '../utils/dates'
-import { CHALLENGE_FINALE_FAIL_GATE, type ChallengeFinaleOutcome } from './week1Fail'
+import { CHALLENGE_FINALE_FAIL_GATE, evaluateWeekGate, type ChallengeFinaleOutcome } from './week1Fail'
+import { weekEssentials } from './weekEssentials'
 
 /** Meta de encerramento do ciclo de 28 dias (4× unlock semanal). */
 export const CHALLENGE_FINALE_MIN_COINS = WEEK_UNLOCK_COINS * 4
 
 export type ChallengeFinalePending = {
   outcome: ChallengeFinaleOutcome
+  /** Motivo da reprovação (moedas ou essencial); sem isso usa o texto padrão. */
+  message?: string
 }
 
 export function isSonoRoutineChallengeId(challengeId: string): boolean {
@@ -105,6 +108,18 @@ export function isFinaleLastRoutineCompletion(
 
 export function finaleOutcomeFromCoins(totalCoins: number): ChallengeFinaleOutcome {
   return totalCoins >= CHALLENGE_FINALE_MIN_COINS ? 'success' : 'fail'
+}
+
+/** Resultado do dia 28: moedas >= 12.000 e essencial da semana 4 cumprido (fora do DEV). */
+export function finaleResult(opts: {
+  totalCoins: number
+  dayQueues: Record<string, DayQueue>
+  startDate: string
+  devMode: boolean
+}): ChallengeFinalePending {
+  const essentials = opts.devMode ? null : weekEssentials(opts.dayQueues, opts.startDate, 4)
+  const fail = evaluateWeekGate(CHALLENGE_FINALE_FAIL_GATE, opts.totalCoins, essentials)
+  return fail ? { outcome: 'fail', message: fail.message } : { outcome: 'success' }
 }
 
 export function challengeFinaleFailCopy() {

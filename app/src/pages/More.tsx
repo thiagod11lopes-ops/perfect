@@ -32,7 +32,7 @@ export function More() {
     const safeDay = Math.min(28, Math.max(1, Number(day) || 1))
     const safeTime = time || '08:00:00'
     const safeCoins = Math.max(0, Math.floor(Number(coins) || 0))
-    // Baseline 0 para celebrar desbloqueios ao iniciar já acima de 2500/5000/7500.
+    // Baseline 0 para celebrar desbloqueios ao iniciar já acima de 3000/6000/9000.
     resetWeekUnlockCelebrationState(0)
     dispatch({ type: 'LOAD_DEV_MODE', day: safeDay, time: safeTime, coins: safeCoins })
     navigate(path('/'))

@@ -70,7 +70,8 @@ let worst = null
 
 for (const week of [1, 2, 3, 4]) {
   for (let weekday = 0; weekday <= 6; weekday++) {
-    for (const isRest of [false, true]) {
+    {
+      const isRest = weekday === 0 // só domingo é descanso (workouts.ts)
       const cards = getTodayChallenges(week, weekday, isRest)
       const routine = cards.reduce((s, c) => s + (c.coins || 0), 0)
       const stars = starMaxForWeekday(weekday)

@@ -22,20 +22,20 @@ export function roundCoinsNearest10(amount: number): number {
 }
 
 /** Teto teórico de ganho líquido em um dia (rotina + 2 cartas-estrela no máximo). */
-export const DAILY_COIN_GAIN_CAP = 540
+export const DAILY_COIN_GAIN_CAP = 880
 
 /** A cada N moedas cumulativas, libera a próxima semana. */
-export const WEEK_UNLOCK_COINS = 2500
+export const WEEK_UNLOCK_COINS = 3000
 
-/** Marcos: semana 2 = 2500, semana 3 = 5000, semana 4 = 7500. */
+/** Marcos: semana 2 = 3000, semana 3 = 6000, semana 4 = 9000 (e 12000 no encerramento). */
 export const WEEK_UNLOCK_MILESTONES = {
   2: WEEK_UNLOCK_COINS * 1,
   3: WEEK_UNLOCK_COINS * 2,
   4: WEEK_UNLOCK_COINS * 3,
 } as const
 
-/** Teto-alvo de moedas possíveis por semana (margem acima do unlock). */
-export const WEEK_MAX_TARGET = 3100
+/** Máximo de moedas de rotina por semana (sem jogos): ~4.600–5.100; os portões exigem ~63%. */
+export const WEEK_MAX_TARGET = 5100
 
 export type WeekNum = 1 | 2 | 3 | 4
 
@@ -70,8 +70,8 @@ export function coinsEarnedFromQueues(
 }
 
 /**
- * Semana liberada: 1 + quantos blocos de 2500 moedas (máx. 4).
- * 0–2499 → 1 · 2500–4999 → 2 · 5000–7499 → 3 · 7500+ → 4
+ * Semana liberada: 1 + quantos blocos de 3000 moedas (máx. 4).
+ * 0–2999 → 1 · 3000–5999 → 2 · 6000–8999 → 3 · 9000+ → 4
  */
 export function maxUnlockedWeek(totalCoins: number): WeekNum {
   const blocks = Math.floor(Math.max(0, totalCoins) / WEEK_UNLOCK_COINS)
@@ -92,11 +92,11 @@ export function weekUnlockProgress(totalCoins: number): {
   remaining: number
   nextWeek: WeekNum | null
   milestone: number | null
-  /** Início do bloco atual (0 → 2500, 2500 → 5000, 5000 → 7500). */
+  /** Início do bloco atual (0 → 3000, 3000 → 6000, 6000 → 9000). */
   segmentStart: number
   /** Moedas ganhas dentro do bloco atual. */
   segmentEarned: number
-  /** Tamanho do bloco (sempre 2500). */
+  /** Tamanho do bloco (sempre 3000). */
   segmentNeed: number
   /** 0–100 do bloco atual (não do total absoluto). */
   percent: number
@@ -136,7 +136,7 @@ export function weekUnlockProgress(totalCoins: number): {
 
 /**
  * Marcos de liberação cruzados entre dois saldos.
- * Vale ao atingir o mínimo (ex.: 2500) OU ao ultrapassar (ex.: 2498 → 2530).
+ * Vale ao atingir o mínimo (ex.: 3000) OU ao ultrapassar (ex.: 2998 → 3030).
  */
 export function crossedWeekUnlockMilestones(
   fromCoins: number,
