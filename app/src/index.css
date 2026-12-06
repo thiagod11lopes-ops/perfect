@@ -12444,3 +12444,34 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   font-weight: 700;
   cursor: pointer;
 }
+
+.prize-card .prize-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-align: center;
+  padding: 0.8rem 0.5rem;
+  border-radius: 14px;
+  border: 2px dashed rgba(255, 196, 61, 0.7);
+  background: rgba(255, 196, 61, 0.1);
+  user-select: all;
+}
+
+.prize-steps {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+}
+
+.prize-actions {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.prize-actions .btn {
+  text-align: center;
+  text-decoration: none;
+}

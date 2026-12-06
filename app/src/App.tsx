@@ -10,6 +10,7 @@ import { Home } from './pages/Home'
 import { Mission } from './pages/Mission'
 import { More } from './pages/More'
 import { Onboarding } from './pages/Onboarding'
+import { Prize } from './pages/Prize'
 import { Progress } from './pages/Progress'
 import { Workout } from './pages/Workout'
 import { AppProvider, useApp } from './store/AppContext'
@@ -42,6 +43,7 @@ function AppRoutes() {
       <Route path="treino" element={<Workout />} />
       <Route path="missao" element={<Mission />} />
       <Route path="progresso" element={<Progress />} />
+      <Route path="premio" element={<Prize />} />
       <Route path="mais" element={<More />} />
     </>
   )
@@ -68,6 +70,7 @@ function AppRoutes() {
         <Route path="/treino" element={<Workout />} />
         <Route path="/missao" element={<Mission />} />
         <Route path="/progresso" element={<Progress />} />
+        <Route path="/premio" element={<Prize />} />
         <Route path="/mais" element={<More />} />
       </Route>
 

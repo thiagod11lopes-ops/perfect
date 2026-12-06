@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 
 type Props = {
   onContinue: () => void
+  /** Leva à tela do prêmio (e já reinicia o ciclo). */
+  onRedeemPrize?: () => void
 }
 
 type Spark = {
@@ -22,7 +24,7 @@ type Ribbon = {
   rotate: number
 }
 
-export function Challenge28SuccessCelebration({ onContinue }: Props) {
+export function Challenge28SuccessCelebration({ onContinue, onRedeemPrize }: Props) {
   const sparks = useMemo<Spark[]>(
     () =>
       Array.from({ length: 48 }, (_, i) => ({
@@ -104,6 +106,16 @@ export function Challenge28SuccessCelebration({ onContinue }: Props) {
             Isso é só o começo de uma jornada de vitórias. Mantenha a rotina no sistema — cada ciclo
             fortalece o hábito e abre novas conquistas.
           </p>
+          {onRedeemPrize ? (
+            <button
+              type="button"
+              className="challenge-28-success-btn"
+              data-action="redeem-prize"
+              onClick={onRedeemPrize}
+            >
+              Resgatar meu prêmio
+            </button>
+          ) : null}
           <button
             type="button"
             className="challenge-28-success-btn"

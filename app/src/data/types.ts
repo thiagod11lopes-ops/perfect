@@ -1,3 +1,4 @@
+import type { PrizeRecord } from './prize'
 import type { WeeklyRoutine } from './routine'
 
 export type {
@@ -226,6 +227,8 @@ export interface AppState {
   pendingWeek1RestartAfterDateKey: string | null
   /** Após tarja na última rotina do dia 28, aguarda fim da animação de moedas. */
   challengeFinalePending: { outcome: 'success' | 'fail'; message?: string } | null
+  /** Prêmios conquistados ao fim de cada ciclo de 28 dias (sobrevivem ao reinício do ciclo). */
+  prizes: PrizeRecord[]
   /** true entre FINISH da última carta e o fim da celebração de moedas. */
   challengeFinaleAwaitingCoins: boolean
 }

@@ -1,4 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { makePrizeCode } from '../data/prize'
+import { useAppBase } from '../hooks/useAppBase'
 import { createPortal } from 'react-dom'
 import { useApp } from '../store/AppContext'
 import {
@@ -22,6 +25,8 @@ export function ChallengeFinaleHost() {
   const { state, dispatch } = useApp()
   const { ctx } = useAppClock()
   const { coinCelebrating, alignDisplayWithAppWallet } = useCoinsDisplay()
+  const navigate = useNavigate()
+  const { path } = useAppBase()
   const storedPending = state.challengeFinalePending
   const challengeDay = challengeDayIndexForDateKey(
     state.startDate,
@@ -60,6 +65,24 @@ export function ChallengeFinaleHost() {
     coinCelebrating,
   ])
 
+  const showSuccess =
+    pending?.outcome === 'success' &&
+    challengeDay >= 28 &&
+    !(storedPending && (state.challengeFinaleAwaitingCoins || coinCelebrating))
+  const prizeCodeRef = useRef<string | null>(null)
+  const cycleStart = state.startDate
+  // O prêmio é registrado assim que a celebração aparece (um por ciclo, idempotente).
+  useEffect(() => {
+    if (!showSuccess) return
+    prizeCodeRef.current ??= makePrizeCode()
+    dispatch({
+      type: 'RECORD_PRIZE',
+      code: prizeCodeRef.current,
+      earnedAt: new Date().toISOString(),
+      cycleStart,
+    })
+  }, [showSuccess, cycleStart, dispatch])
+
   if (!pending || challengeDay < 28) return null
   if (storedPending && (state.challengeFinaleAwaitingCoins || coinCelebrating)) return null
 
@@ -77,7 +100,15 @@ export function ChallengeFinaleHost() {
   }
 
   if (pending.outcome === 'success') {
-    return <Challenge28SuccessCelebration onContinue={finishCycle} />
+    return (
+      <Challenge28SuccessCelebration
+        onContinue={finishCycle}
+        onRedeemPrize={() => {
+          finishCycle()
+          navigate(path('/premio'))
+        }}
+      />
+    )
   }
 
   const failCopy = challengeFinaleFailCopy()

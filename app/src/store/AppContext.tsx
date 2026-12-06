@@ -5,6 +5,7 @@ import {
   useReducer,
   type ReactNode,
 } from 'react'
+import { sanitizePrizes } from '../data/prize'
 import { PendingVerificationHost } from '../components/PendingVerificationHost'
 import { Week1RestartScheduler } from '../components/Week1RestartScheduler'
 import {
@@ -125,6 +126,7 @@ const initialState: AppState = {
   pendingWeek1RestartAfterDateKey: null,
   challengeFinalePending: null,
   challengeFinaleAwaitingCoins: false,
+  prizes: [],
 }
 
 function emptyDay(): DayLog {
@@ -673,6 +675,8 @@ type Action =
   | { type: 'SCHEDULE_WEEK1_RESTART'; anchorDateKey: string }
   | { type: 'APPLY_WEEK1_RESTART'; startDate: string }
   | { type: 'APPLY_CHALLENGE_CYCLE_RESTART'; startDate?: string }
+  | { type: 'RECORD_PRIZE'; code: string; earnedAt: string; cycleStart: string }
+  | { type: 'MARK_PRIZE_REDEEMED'; code: string }
   | { type: 'CHALLENGE_FINALE_COINS_DONE' }
   | { type: 'QUIT_PROGRAM' }
 
@@ -749,6 +753,21 @@ function reduceCore(state: AppState, action: Action): AppState {
               devClockPaused: false,
             }
           : {}),
+      }
+    case 'RECORD_PRIZE': {
+      // Um prêmio por ciclo (idempotente: o aviso do fim do ciclo pode renderizar várias vezes).
+      if (state.prizes.some((p) => p.cycleStart === action.cycleStart)) return state
+      return {
+        ...state,
+        prizes: [...state.prizes, { code: action.code, earnedAt: action.earnedAt, cycleStart: action.cycleStart }],
+      }
+    }
+    case 'MARK_PRIZE_REDEEMED':
+      return {
+        ...state,
+        prizes: state.prizes.map((p) =>
+          p.code === action.code && !p.redeemedAt ? { ...p, redeemedAt: new Date().toISOString() } : p,
+        ),
       }
     case 'APPLY_CHALLENGE_CYCLE_RESTART': {
       return {
@@ -1181,6 +1200,7 @@ function reduceCore(state: AppState, action: Action): AppState {
       const today = toISODate(new Date())
       const yesterday = toISODate(new Date(Date.now() - 86400000))
       return {
+        prizes: state.prizes,
         onboardingComplete: true,
         acceptedRules: true,
         startDate: toISODate(start),
@@ -1253,6 +1273,7 @@ function reduceCore(state: AppState, action: Action): AppState {
         }
       }
       return {
+        prizes: state.prizes,
         onboardingComplete: true,
         acceptedRules: true,
         startDate: toISODate(start),
@@ -1852,6 +1873,7 @@ function migrateState(raw: Partial<AppState> & { challengeProofs?: unknown }): A
         : null,
     challengeFinalePending: null,
     challengeFinaleAwaitingCoins: false,
+    prizes: sanitizePrizes(raw.prizes),
   }
 }
 
