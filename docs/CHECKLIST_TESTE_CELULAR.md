@@ -10,7 +10,8 @@ Teste no **Android** (APK) e, se possível, também no **navegador do celular** 
 - [ ] Internet ligada (Wi‑Fi ou 4G).
 
 ## 1. Conta e backup
-- [ ] Tela inicial → "Já tenho conta" mostra e-mail, senha e "Continuar com o Google".
+- [ ] Ao abrir o app sem estar logado, aparece só a tela "Entre para começar" (e-mail, senha e "Continuar com o Google"); não dá para usar o app sem entrar.
+- [ ] Quem já estava logado abre o app direto, sem pedir login de novo.
 - [ ] Criar conta com e-mail e senha → chega o e-mail **em português** (veja o spam).
 - [ ] Clicar no link do e-mail → voltar ao app → "Já confirmei" → aparece "Seu progresso já está salvo".
 - [ ] "Esqueci a senha" → chega o e-mail de redefinição.

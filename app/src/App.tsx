@@ -3,6 +3,7 @@ import { ChallengeFinaleHost } from './components/ChallengeFinaleHost'
 import { ConsentGate } from './components/ConsentGate'
 import { CoinsDisplayProvider } from './components/CoinsDisplay'
 import { Layout } from './components/Layout'
+import { LoginGate } from './components/LoginGate'
 import { MobileLayout } from './components/MobileLayout'
 import { PhoneShell } from './components/PhoneShell'
 import { Account } from './pages/Account'
@@ -120,9 +121,11 @@ export default function App() {
     <AppProvider>
       <BrowserRouter basename={routerBasename()}>
         <CoinsDisplayProvider>
-          <AppRoutes />
-          <ChallengeFinaleHost />
-          <ConsentGate />
+          <LoginGate>
+            <AppRoutes />
+            <ChallengeFinaleHost />
+            <ConsentGate />
+          </LoginGate>
         </CoinsDisplayProvider>
       </BrowserRouter>
     </AppProvider>

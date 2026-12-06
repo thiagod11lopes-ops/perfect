@@ -96,7 +96,7 @@ for (let i = 1; i <= LIMIT; i++) {
 }
 const first = await last.json()
 check(`${LIMIT} verificações dentro do limite respondem 200`, last.status === 200)
-check('sem chave do Gemini a resposta é "indisponível" (foto fica pendente)', first.unavailable === true, first.message)
+check('com chave inválida do Gemini a resposta é "indisponível" (foto fica pendente)', first.unavailable === true, first.message)
 const over = await verify(anon.token)
 const overBody = await over.json()
 check('acima do limite diário responde 429 "indisponível"', over.status === 429 && overBody.unavailable === true, overBody.message)
@@ -138,3 +138,4 @@ check('depois de apagar, o documento não existe', (await readBackup(alice)) ===
 const failed = results.filter((x) => !x).length
 console.log(`\n${results.length - failed}/${results.length} verificações ok`)
 process.exit(failed ? 1 : 0)
+

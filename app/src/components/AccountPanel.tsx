@@ -26,7 +26,14 @@ function formatWhen(ms: number | null | undefined) {
 type Mode = 'entrar' | 'criar'
 
 /** Login (e-mail e senha ou Google), backup na nuvem e restauração. Usado em /conta e na tela inicial. */
-export function AccountPanel({ onRestored }: { onRestored?: () => void }) {
+export function AccountPanel({
+  onRestored,
+  onDone,
+}: {
+  onRestored?: () => void
+  /** Fim do login: `needsAttention` = há aviso/escolha na tela que a pessoa precisa ler antes de seguir. */
+  onDone?: (needsAttention: boolean) => void
+}) {
   const { state, dispatch } = useApp()
   const cloud = useSyncExternalStore(cloudStore.subscribe, cloudStore.getSnapshot)
   const [mode, setMode] = useState<Mode>('entrar')
@@ -56,6 +63,7 @@ export function AccountPanel({ onRestored }: { onRestored?: () => void }) {
           ? 'Conta criada! Enviamos um link de confirmação para o seu e-mail. Confirme e toque em "Já confirmei" para ativar o backup.'
           : (res.message ?? 'Não foi possível ler o backup.'),
       )
+      onDone?.(true)
       return
     }
     if (!res.backup.exists) {
@@ -63,17 +71,21 @@ export function AccountPanel({ onRestored }: { onRestored?: () => void }) {
       if (state.onboardingComplete) {
         const push = await pushBackup(state)
         setMessage(push.ok ? `${prefix}Seu progresso já está salvo na nuvem.` : (push.message ?? ''))
+        onDone?.(!push.ok)
       } else {
         setMessage(`${prefix}Termine a inscrição: o progresso será salvo automaticamente.`)
+        onDone?.(false)
       }
       return
     }
     if (noLocalProgress) {
       restore(res.backup)
+      onDone?.(false)
       return
     }
     setChoice(res.backup)
     setMessage('Há um backup na nuvem e também progresso neste aparelho. Escolha qual manter.')
+    onDone?.(true)
   }
 
   const run = async (fn: () => Promise<void>) => {

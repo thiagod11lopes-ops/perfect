@@ -22,31 +22,49 @@ const env = {
   CLOUD_URL: URL_,
 }
 
-const vite = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--host', 'localhost'], {
-  cwd: appDir,
-  env,
-  shell: isWin,
-  stdio: ['ignore', 'pipe', 'pipe'],
-})
+// Segundo servidor SEM Firebase (porta 5175): o app logado-obrigatório não deixa usar as telas
+// sem entrar, e a parte "local" dos testes de privacidade precisa do app sem backend.
+const LOCAL_PORT = 5175
+const LOCAL_URL = `http://localhost:${LOCAL_PORT}`
+const localEnv = { ...process.env, PERFECT_URL: LOCAL_URL }
+for (const key of Object.keys(localEnv)) if (key.startsWith('VITE_FIREBASE_')) delete localEnv[key]
+
 let viteLog = ''
-vite.stdout.on('data', (d) => (viteLog += d))
-vite.stderr.on('data', (d) => (viteLog += d))
+function startVite(port, viteEnv) {
+  const child = spawn('npx', ['vite', '--port', String(port), '--strictPort', '--host', 'localhost'], {
+    cwd: appDir,
+    env: viteEnv,
+    shell: isWin,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  child.stdout.on('data', (d) => (viteLog += d))
+  child.stderr.on('data', (d) => (viteLog += d))
+  return child
+}
+const vite = startVite(PORT, env)
+const viteLocal = startVite(LOCAL_PORT, localEnv)
 
 function stopVite() {
-  if (isWin) spawnSync('taskkill', ['/pid', String(vite.pid), '/T', '/F'], { stdio: 'ignore' })
-  else vite.kill('SIGTERM')
+  for (const child of [vite, viteLocal]) {
+    if (isWin) spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
+    else child.kill('SIGTERM')
+  }
 }
 
 async function waitForVite() {
-  for (let i = 0; i < 120; i++) {
-    try {
-      if ((await fetch(URL_)).ok) return true
-    } catch {
-      // ainda subindo
+  for (const url of [URL_, LOCAL_URL]) {
+    let up = false
+    for (let i = 0; i < 120 && !up; i++) {
+      try {
+        up = (await fetch(url)).ok
+      } catch {
+        // ainda subindo
+      }
+      if (!up) await new Promise((r) => setTimeout(r, 500))
     }
-    await new Promise((r) => setTimeout(r, 500))
+    if (!up) return false
   }
-  return false
+  return true
 }
 
 /** Esquenta Functions (carga fria do emulador) e Vite (otimização das dependências do Firebase). */
@@ -78,7 +96,9 @@ try {
   await warmUp()
   for (const script of ['verify-server-clock.mjs', 'verify-account.mjs', 'verify-privacy-data.mjs']) {
     console.log(`\n=== ${script} ===`)
-    const r = spawnSync('npx', ['tsx', `scripts/${script}`], { cwd: appDir, env, shell: isWin, stdio: 'inherit' })
+    // Privacidade: telas locais em :5175 (sem backend) e parte da nuvem em :5174 (CLOUD_URL).
+    const scriptEnv = script === 'verify-privacy-data.mjs' ? { ...env, PERFECT_URL: LOCAL_URL } : env
+    const r = spawnSync('npx', ['tsx', `scripts/${script}`], { cwd: appDir, env: scriptEnv, shell: isWin, stdio: 'inherit' })
     if (r.status !== 0) failed++
   }
 } finally {

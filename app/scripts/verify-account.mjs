@@ -41,6 +41,19 @@ async function signIn(page, mail = email, pass = password) {
   await page.fill('#account-password', pass)
   await page.locator('[data-account-submit]').click()
 }
+/**
+ * O app exige login. Para simular um aparelho que já tinha progresso antes de entrar na conta,
+ * cria uma conta descartável, faz a inscrição e sai (o progresso fica no aparelho).
+ */
+async function onboardLocal(page, name) {
+  await page.goto(`${base}/onboarding`, { waitUntil: 'networkidle' })
+  await createAccount(page, `tmp${Date.now()}${Math.random().toString(36).slice(2, 7)}@example.com`)
+  await page.locator('[data-login-gate-continue]').click()
+  await onboard(page, name)
+  await page.goto(`${base}/conta`, { waitUntil: 'networkidle' })
+  await page.getByRole('button', { name: 'Sair da conta' }).click()
+  await page.locator('[data-login-gate]').waitFor()
+}
 const local = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('zero-ao-topo-mvp-v1')))
 const uidOf = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('zero-ao-topo-auth-v1'))?.uid)
 // "Bearer owner" ignora as regras no emulador: serve só para conferir o que foi gravado.
@@ -57,8 +70,9 @@ async function remote(uid) {
 
 // ── Aparelho A: cria conta e salva ─────────────────────────────
 const A = await newDevice()
-await onboard(A.page, 'Maria Aparelho A')
+await onboardLocal(A.page, 'Maria Aparelho A')
 await A.page.goto(`${base}/conta`, { waitUntil: 'networkidle' })
+check('sem login só aparece a porta de entrada', (await A.page.locator('[data-login-gate]').count()) === 1)
 check('tela de conta pede login', (await A.page.locator('[data-account="login"]').count()) === 1)
 check('mostra o botão "Continuar com o Google"', (await A.page.locator('[data-account-google]').count()) === 1)
 
@@ -83,7 +97,9 @@ await A.page.locator('.account-message', { hasText: 'reenviado' }).waitFor()
 check('reenviar e-mail de confirmação funciona', true)
 check('o e-mail de confirmação foi enviado', await confirmEmail(email))
 await A.page.locator('[data-account-verified]').click()
-await A.page.locator('.account-message', { hasText: 'já está salvo na nuvem' }).waitFor({ timeout: 20000 })
+// Tudo certo: a porta de entrada se abre sozinha e o app aparece.
+await A.page.locator('[data-login-gate]').waitFor({ state: 'detached', timeout: 20000 })
+await A.page.waitForTimeout(500)
 check('depois de confirmar o e-mail o backup é liberado', (await A.page.locator('[data-account="verify"]').count()) === 0)
 check('conta criada mostra o e-mail', (await A.page.locator('body').innerText()).includes(email))
 const uidA = await uidOf(A.page)
@@ -94,7 +110,6 @@ check('backup não é do modo DEV', rb.state?.devMode === false)
 
 // ── Aparelho B: aparelho novo entra pela tela inicial e restaura ──
 const B = await newDevice()
-await B.page.getByRole('button', { name: /Já tenho conta/ }).click()
 await signIn(B.page)
 await B.page.waitForTimeout(2500)
 const sB = await local(B.page)
@@ -103,7 +118,7 @@ check('e entra direto no app', /dia de prepara/i.test(await B.page.locator('body
 
 // ── Aparelho C: já tem progresso próprio → conflito, escolhe manter ─
 const C = await newDevice()
-await onboard(C.page, 'Joao Aparelho C')
+await onboardLocal(C.page, 'Joao Aparelho C')
 await C.page.goto(`${base}/conta`, { waitUntil: 'networkidle' })
 await signIn(C.page)
 await C.page.locator('[data-account="choice"]').waitFor()
@@ -142,7 +157,6 @@ check('a sessão persiste ao recarregar a página', (await A.page.locator('[data
 
 // ── Erros em português ──
 const D = await newDevice()
-await D.page.getByRole('button', { name: /Já tenho conta/ }).click()
 await signIn(D.page, email, 'senha-errada-999')
 await D.page.locator('.account-message').waitFor()
 check('senha errada mostra mensagem em português', /incorretos/i.test(await D.page.locator('.account-message').innerText()))
@@ -159,7 +173,7 @@ const AUTH_LIST = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/proje
 const accountEmails = async () =>
   ((await (await fetch(AUTH_LIST, { headers: { Authorization: 'Bearer owner' } })).json()).users ?? []).map((u) => u.email)
 const E = await newDevice()
-await onboard(E.page, 'Pedro Sem Confirmar')
+await onboardLocal(E.page, 'Pedro Sem Confirmar')
 await E.page.goto(`${base}/conta`, { waitUntil: 'networkidle' })
 const emailE = `semconf${Date.now()}@example.com`
 await createAccount(E.page, emailE, password)
