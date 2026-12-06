@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core'
 import type { ReminderItem } from '../data/calendarExport'
 
 /**
@@ -28,15 +29,33 @@ interface LocalNotificationsPlugin {
   }): Promise<unknown>
 }
 
-function nativePlugin(): LocalNotificationsPlugin | null {
-  const cap = (globalThis as { Capacitor?: { Plugins?: Record<string, unknown>; isNativePlatform?: () => boolean } })
-    .Capacitor
-  const plugin = cap?.Plugins?.LocalNotifications as LocalNotificationsPlugin | undefined
-  return plugin && (cap?.isNativePlatform?.() ?? true) ? plugin : null
+let nativeCache: LocalNotificationsPlugin | null | undefined
+
+/**
+ * Plugin nativo de notificações locais (só dentro do app Capacitor).
+ * `globalThis.__zatNativeNotifications` é um gancho de teste: permite simular o canal nativo no navegador.
+ */
+async function nativePlugin(): Promise<LocalNotificationsPlugin | null> {
+  const injected = (globalThis as { __zatNativeNotifications?: LocalNotificationsPlugin }).__zatNativeNotifications
+  if (injected) return injected
+  if (!Capacitor.isNativePlatform()) return null
+  if (nativeCache === undefined) {
+    try {
+      nativeCache = (await import('@capacitor/local-notifications')).LocalNotifications as unknown as LocalNotificationsPlugin
+    } catch {
+      nativeCache = null
+    }
+  }
+  return nativeCache
 }
 
+function isNative(): boolean {
+  return (
+    !!(globalThis as { __zatNativeNotifications?: unknown }).__zatNativeNotifications || Capacitor.isNativePlatform()
+  )
+}
 export function notifyChannel(): NotifyChannel {
-  if (nativePlugin()) return 'native'
+  if (isNative()) return 'native'
   if (typeof window !== 'undefined' && 'Notification' in window) return 'web'
   return 'none'
 }
@@ -60,7 +79,7 @@ export function setRemindersEnabled(on: boolean) {
 }
 
 export async function reminderPermission(): Promise<ReminderPermission> {
-  const native = nativePlugin()
+  const native = await nativePlugin()
   if (native) {
     const r = await native.checkPermissions().catch(() => null)
     return r?.display === 'granted' ? 'granted' : r?.display === 'denied' ? 'denied' : 'default'
@@ -72,7 +91,7 @@ export async function reminderPermission(): Promise<ReminderPermission> {
 }
 
 export async function requestReminderPermission(): Promise<ReminderPermission> {
-  const native = nativePlugin()
+  const native = await nativePlugin()
   if (native) {
     const r = await native.requestPermissions().catch(() => null)
     return r?.display === 'granted' ? 'granted' : 'denied'
@@ -118,7 +137,7 @@ async function showWeb(item: Pick<ReminderItem, 'id' | 'title' | 'body'>) {
 export async function clearReminders() {
   webTimers.forEach((t) => window.clearTimeout(t))
   webTimers.clear()
-  const native = nativePlugin()
+  const native = await nativePlugin()
   if (native) {
     const pending = await native.getPending().catch(() => ({ notifications: [] }))
     if (pending.notifications.length) await native.cancel({ notifications: pending.notifications }).catch(() => undefined)
@@ -128,7 +147,7 @@ export async function clearReminders() {
 /** Substitui os lembretes agendados pelo plano informado. Devolve quantos ficaram agendados. */
 export async function applyReminders(items: ReminderItem[], now: number = Date.now()): Promise<number> {
   await clearReminders()
-  const native = nativePlugin()
+  const native = await nativePlugin()
   if (native) {
     const list = items.slice(0, MAX_NATIVE).map((i) => ({
       id: i.id,

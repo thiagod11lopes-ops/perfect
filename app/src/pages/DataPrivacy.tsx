@@ -6,6 +6,7 @@ import { useApp } from '../store/AppContext'
 import { cloudStore, deleteRemoteAccount, logout } from '../utils/cloud'
 import { buildDataExport, downloadJson, wipeLocalData } from '../utils/dataTools'
 import {
+  clearReminders,
   notifyChannel,
   reminderPermission,
   REMINDERS_EVENT,
@@ -113,6 +114,7 @@ export function DataPrivacy() {
     } else if (loggedIn) {
       logout()
     }
+    await clearReminders()
     wipeLocalData()
     // Recarrega do zero: a próxima abertura volta ao cadastro.
     window.location.replace(`${import.meta.env.BASE_URL}${base ? 'celular' : ''}`)

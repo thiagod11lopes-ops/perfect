@@ -136,6 +136,54 @@ check('hashes de foto apagados', (await page.evaluate(() => localStorage.getItem
 check('preferência de lembrete apagada', (await page.evaluate(() => localStorage.getItem('zero-ao-topo-notif-v1'))) === null)
 await ctx.close()
 
+// ---- 2b) canal NATIVO (app Capacitor): notificações locais agendadas no sistema ----
+{
+  const ctxN = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  await ctxN.addInitScript(() => {
+    window.__native = { schedule: [], cancel: 0, perms: 0 }
+    window.__zatNativeNotifications = {
+      checkPermissions: async () => ({ display: 'granted' }),
+      requestPermissions: async () => {
+        window.__native.perms++
+        return { display: 'granted' }
+      },
+      getPending: async () => ({ notifications: window.__native.schedule.map((n) => ({ id: n.id })) }),
+      cancel: async () => {
+        window.__native.cancel++
+        window.__native.schedule = []
+      },
+      schedule: async ({ notifications }) => {
+        window.__native.schedule = notifications
+      },
+    }
+  })
+  const pn = await ctxN.newPage()
+  await pn.clock.install({ time: at(0, 15, 0) })
+  await pn.goto(`${base}/onboarding`, { waitUntil: 'domcontentloaded' })
+  await pn.evaluate(() => localStorage.clear())
+  await pn.reload({ waitUntil: 'networkidle' })
+  await fillSignupAndAccept(pn, 'Maria Nativa', '70')
+  await pn.getByRole('button', { name: 'Continuar para a rotina' }).click()
+  await pn.getByRole('button', { name: 'Concluir e entrar' }).click()
+  await pn.getByText('Dia de preparação').waitFor()
+  await pn.clock.setFixedTime(at(2, 5, 50))
+  await pn.goto(`${base}/dados`, { waitUntil: 'networkidle' })
+  check('canal nativo: texto explica que toca com app fechado', /mesmo com o app fechado/i.test(await pn.locator('[data-section="reminders"]').innerText()))
+  await pn.locator('[data-action="toggle-reminders"]').click()
+  await pn.waitForTimeout(1200)
+  const nat = await pn.evaluate(() => window.__native)
+  check('canal nativo: pediu permissão', nat.perms === 1)
+  check('canal nativo: agendou lembretes (≤ 60) no sistema', nat.schedule.length >= 10 && nat.schedule.length <= 60, `n=${nat.schedule.length}`)
+  const pageNow = await pn.evaluate(() => Date.now())
+  const span = Math.max(...nat.schedule.map((n) => new Date(n.schedule.at).getTime())) - pageNow
+  check('canal nativo: horizonte de ~48 h', span > 24 * 3_600_000 && span <= 48 * 3_600_000, `span=${Math.round(span / 3_600_000)}h`)
+  check('canal nativo: ids únicos', new Set(nat.schedule.map((n) => n.id)).size === nat.schedule.length)
+  await pn.locator('[data-action="toggle-reminders"]').click()
+  await pn.waitForTimeout(800)
+  const off = await pn.evaluate(() => window.__native)
+  check('canal nativo: desligar cancela os agendados', off.schedule.length === 0 && off.cancel >= 1)
+  await ctxN.close()
+}
 // ---- 3) apagar também a conta na nuvem (precisa do wrangler dev) ----
 const apiUrl = process.env.API_URL || 'http://127.0.0.1:8798'
 const cloudBase = process.env.CLOUD_URL || 'http://localhost:5174'

@@ -20,7 +20,10 @@ Esta máquina tem JDK 21, mas **não tem Android SDK**, então o APK não foi co
 2. Em *Package for stores* → Android, baixe o pacote e gere o APK/AAB.
 3. Para o app abrir sem barra do navegador (TWA), publique o arquivo `assetlinks.json` em `/.well-known/` do domínio informado pelo PWABuilder. Em GitHub Pages de projeto (`/perfect/`) isso exige domínio próprio; sem isso o app abre com barra de endereço.
 
-### Opção B — Capacitor (app com WebView próprio)
+### Opção B — Capacitor (app com WebView próprio) — **projeto já gerado**
+
+> O projeto pp/android e pp/ios já existe no repositório. Siga **docs/MOBILE_BUILD.md** (o passo a passo abaixo é o histórico de como foi criado).
+
 Com Android Studio instalado (inclui o SDK):
 
 ```bash
