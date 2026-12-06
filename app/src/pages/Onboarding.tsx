@@ -23,7 +23,9 @@ import { ageFromBirthDate, validateProfile, type ProfileField } from '../data/pr
 import { defaultStartDateKey } from '../data/startDate'
 import { StartDatePicker } from '../components/StartDatePicker'
 import type { Profile } from '../data/types'
+import { AccountPanel } from '../components/AccountPanel'
 import { useAppBase } from '../hooks/useAppBase'
+import { hasApi } from '../utils/apiConfig'
 import { useApp } from '../store/AppContext'
 import { DEV_TOOLS_ENABLED } from '../utils/devTools'
 import { scrollPhoneContentToTop } from '../utils/scrollPhoneToTop'
@@ -71,6 +73,7 @@ export function Onboarding() {
   const [activeDay, setActiveDay] = useState<WeekdayIndex>(1)
   const [copyFlash, setCopyFlash] = useState('')
   const [accepted, setAccepted] = useState(false)
+  const [showAccount, setShowAccount] = useState(false)
 
   useLayoutEffect(() => {
     if (step !== 2 && step !== 3) return
@@ -213,6 +216,19 @@ export function Onboarding() {
               <button className="btn btn-primary btn-block" type="button" onClick={() => setStep(1)}>
                 Começar inscrição
               </button>
+              {hasApi() ? (
+                <>
+                  <button
+                    className="btn btn-ghost btn-block"
+                    type="button"
+                    data-action="have-account"
+                    onClick={() => setShowAccount((v) => !v)}
+                  >
+                    {showAccount ? 'Fechar' : 'Já tenho conta — entrar e restaurar'}
+                  </button>
+                  {showAccount ? <AccountPanel onRestored={() => navigate(path('/'))} /> : null}
+                </>
+              ) : null}
             </div>
           )}
 

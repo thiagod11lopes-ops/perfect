@@ -33,6 +33,9 @@ jobs:
           # URL pública do Worker (ex.: https://perfect-gemini-verify.xxx.workers.dev)
           # Sem isso, fotos de dieta/água no Pages não passam pela Gemini.
           VITE_GEMINI_PROXY_URL: ${{ secrets.VITE_GEMINI_PROXY_URL }}
+          # Conta, backup e horário do servidor (Worker perfect-api — docs/BACKEND_SETUP.md).
+          VITE_API_URL: ${{ secrets.VITE_API_URL }}
+          VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
         run: |
           npm ci
           npm run build:ghpages

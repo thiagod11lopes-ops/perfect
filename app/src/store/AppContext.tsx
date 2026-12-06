@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react'
 import { sanitizePrizes } from '../data/prize'
+import { CloudSyncHost } from '../components/CloudSyncHost'
 import { PendingVerificationHost } from '../components/PendingVerificationHost'
 import { Week1RestartScheduler } from '../components/Week1RestartScheduler'
 import {
@@ -676,6 +677,8 @@ type Action =
   | { type: 'APPLY_WEEK1_RESTART'; startDate: string }
   | { type: 'APPLY_CHALLENGE_CYCLE_RESTART'; startDate?: string }
   | { type: 'RECORD_PRIZE'; code: string; earnedAt: string; cycleStart: string }
+  /** Restaura o progresso salvo na nuvem (conta). */
+  | { type: 'RESTORE_STATE'; state: Partial<AppState> }
   | { type: 'MARK_PRIZE_REDEEMED'; code: string }
   | { type: 'CHALLENGE_FINALE_COINS_DONE' }
   | { type: 'QUIT_PROGRAM' }
@@ -754,6 +757,8 @@ function reduceCore(state: AppState, action: Action): AppState {
             }
           : {}),
       }
+    case 'RESTORE_STATE':
+      return migrateState({ ...action.state, devMode: false })
     case 'RECORD_PRIZE': {
       // Um prêmio por ciclo (idempotente: o aviso do fim do ciclo pode renderizar várias vezes).
       if (state.prizes.some((p) => p.cycleStart === action.cycleStart)) return state
@@ -1903,6 +1908,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     <AppContext.Provider value={{ state, dispatch, getDay }}>
       <Week1RestartScheduler />
       <PendingVerificationHost />
+      <CloudSyncHost />
       {children}
     </AppContext.Provider>
   )

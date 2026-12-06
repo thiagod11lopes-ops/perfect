@@ -2,6 +2,8 @@ import { getEffectiveDiet } from '../data/adminContent'
 import { mealKeyFromChallengeId } from '../data/dailyChallenges'
 import type { WeekNum } from '../data/coinEconomy'
 import type { FoodItem, MealKey } from '../data/types'
+import { apiBase } from './apiConfig'
+import { getAuthToken } from './cloud'
 import type { AiVerdict } from './simulateChallengeAi'
 
 type VerifyMode = 'dieta' | 'agua' | 'atividade'
@@ -32,12 +34,19 @@ function proxyBaseUrl(): string {
 }
 
 /** Dev usa middleware Vite; produção (Pages/APK/PWA/iOS) usa o Worker via VITE_GEMINI_PROXY_URL. */
+/** Logado na conta: a verificação passa pela API (limite diário por usuário). */
+function useAccountVerify(): boolean {
+  return apiBase().length > 0 && getAuthToken() != null
+}
+
 export function hasGeminiVerifyConfigured(): boolean {
+  if (useAccountVerify()) return true
   if (import.meta.env.DEV) return true
   return proxyBaseUrl().length > 0
 }
 
 function verifyEndpoint(): string {
+  if (useAccountVerify()) return `${apiBase()}/api/verify-photo`
   const base = proxyBaseUrl()
   if (base) return `${base}/api/verify-photo`
   return '/api/verify-photo'
@@ -75,7 +84,10 @@ async function postVerify(body: Record<string, unknown>): Promise<AiVerdict> {
   try {
     res = await fetch(verifyEndpoint(), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(useAccountVerify() ? { Authorization: `Bearer ${getAuthToken()}` } : {}),
+      },
       body: JSON.stringify(body),
       signal: controller.signal,
     })

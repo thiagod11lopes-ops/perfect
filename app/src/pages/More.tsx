@@ -345,6 +345,11 @@ export function More() {
       </header>
 
       <div className="stack-sm">
+        <Link to={path('/conta')} className="check-row">
+          <span className="check-box">☁</span>
+          <span><strong>Conta e backup</strong><br /><span className="muted">Entrar, salvar na nuvem, trocar de aparelho</span></span>
+          <span className="muted">abrir</span>
+        </Link>
         <Link to={path('/premio')} className="check-row">
           <span className="check-box">🏆</span>
           <span><strong>Meu prêmio</strong><br /><span className="muted">Código e como resgatar</span></span>

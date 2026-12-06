@@ -1,5 +1,6 @@
 import { phases } from '../data/content'
 import { getWorkoutLetterForDate } from '../data/workouts'
+import { trueNow } from './serverClock'
 
 export function toISODate(date: Date) {
   const y = date.getFullYear()
@@ -92,7 +93,7 @@ export function resolveAppDate(opts: {
   devClockAnchoredAt?: number
   devClockPaused?: boolean
 }) {
-  if (!opts.devMode) return new Date()
+  if (!opts.devMode) return trueNow()
   const day = Math.min(28, Math.max(1, opts.devDay ?? 1))
   const date = addDays(parseISODate(opts.startDate), day - 1)
   const parts = (opts.devTime || '08:00').split(':').map(Number)

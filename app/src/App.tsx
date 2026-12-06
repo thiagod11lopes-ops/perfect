@@ -4,6 +4,7 @@ import { CoinsDisplayProvider } from './components/CoinsDisplay'
 import { Layout } from './components/Layout'
 import { MobileLayout } from './components/MobileLayout'
 import { PhoneShell } from './components/PhoneShell'
+import { Account } from './pages/Account'
 import { Admin } from './pages/Admin'
 import { Diet } from './pages/Diet'
 import { Home } from './pages/Home'
@@ -44,6 +45,7 @@ function AppRoutes() {
       <Route path="missao" element={<Mission />} />
       <Route path="progresso" element={<Progress />} />
       <Route path="premio" element={<Prize />} />
+      <Route path="conta" element={<Account />} />
       <Route path="mais" element={<More />} />
     </>
   )
@@ -71,6 +73,7 @@ function AppRoutes() {
         <Route path="/missao" element={<Mission />} />
         <Route path="/progresso" element={<Progress />} />
         <Route path="/premio" element={<Prize />} />
+        <Route path="/conta" element={<Account />} />
         <Route path="/mais" element={<More />} />
       </Route>
 

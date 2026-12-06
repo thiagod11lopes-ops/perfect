@@ -1,0 +1,29 @@
+name = "perfect-api"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+# Passo a passo completo: docs/BACKEND_SETUP.md
+#
+#   npx wrangler d1 create perfect-db          -> copie o database_id para o bloco abaixo
+#   npx wrangler d1 execute perfect-db --remote --file=schema.sql
+#   npx wrangler secret put RESEND_API_KEY     (envio do código por e-mail — resend.com)
+#   npx wrangler deploy
+#
+# Variáveis opcionais (Dashboard ou `wrangler secret put`):
+#   GOOGLE_CLIENT_ID   login com Google (ID de cliente OAuth "Web")
+#   MAIL_FROM          remetente verificado no Resend, ex.: "Desafio <acesso@seudominio.com>"
+#   DAILY_VERIFY_LIMIT limite de fotos verificadas por usuário/dia (padrão 80)
+
+[vars]
+ALLOWED_ORIGINS = "https://thiagod11lopes-ops.github.io,https://localhost,capacitor://localhost,http://localhost:4173,http://localhost:5173"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "perfect-db"
+# Substitua pelo id real gerado em `wrangler d1 create perfect-db`.
+database_id = "00000000-0000-0000-0000-000000000000"
+
+# Worker de verificação de fotos (Gemini). Precisa estar publicado antes deste.
+[[services]]
+binding = "VERIFY"
+service = "perfect-gemini-verify"
