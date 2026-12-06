@@ -63,8 +63,9 @@ import {
 } from '../data/specialCardRoulette'
 import {
   getRoutineForWeekday,
-  POINT_TOLERANCE_MIN,
   resolveRoutineMinutes,
+  toleranceForKind,
+  windowDurationMin,
 } from '../data/routine'
 import type { WordSearchLevel } from '../data/wordSearchLevels'
 import type { DayCard } from '../data/types'
@@ -1569,7 +1570,7 @@ function CardModal({
                           : 'Dentro da janela da rotina'
                       : card.windowKind === 'interval'
                         ? 'Só nesta janela da rotina · fora = Carta Perdida'
-                        : `${POINT_TOLERANCE_MIN} min de tolerância · fora = Carta Perdida`}
+                        : `${windowDurationMin(card.windowStartMinutes, card.windowEndMinutes) || toleranceForKind(card.kind)} min de tolerância · fora = Carta Perdida`}
                 </p>
               </div>
             </div>

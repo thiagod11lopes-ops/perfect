@@ -246,8 +246,15 @@ export function isRoutineComplete(routine: DailyRoutine) {
   return pointsOk && intervalsOk
 }
 
-/** Tolerância (min) para cartas de horário pontual. */
+/** Tolerância (min) para cartas de horário pontual (acordar, dormir, check-out…). */
 export const POINT_TOLERANCE_MIN = 10
+/** Tolerância (min) para refeições e água: a vida real atrasa uns minutos. */
+export const MEAL_WATER_TOLERANCE_MIN = 30
+
+/** Tolerância da carta conforme o tipo. */
+export function toleranceForKind(kind: string | undefined): number {
+  return kind === 'dieta' || kind === 'agua' ? MEAL_WATER_TOLERANCE_MIN : POINT_TOLERANCE_MIN
+}
 
 export function resolveRoutineMinutes(
   routine: DailyRoutine,
@@ -266,6 +273,7 @@ export function resolveRoutineWindow(
   key: RoutineSlot,
   edge: 'start' | 'end' = 'start',
   offsetMin = 0,
+  toleranceMin = POINT_TOLERANCE_MIN,
 ): { start: number; end: number; kind: 'interval' | 'tolerance' } | null {
   // Intervalo completo só quando usa o início sem deslocamento (ex.: treino, sono)
   if (isIntervalSlot(key) && edge === 'start' && offsetMin === 0) {
@@ -279,7 +287,7 @@ export function resolveRoutineWindow(
   const base = resolveRoutineMinutes(routine, key, edge)
   if (base == null) return null
   const start = ((base + offsetMin) % 1440 + 1440) % 1440
-  const end = (start + POINT_TOLERANCE_MIN) % 1440
+  const end = (start + toleranceMin) % 1440
   return { start, end, kind: 'tolerance' }
 }
 

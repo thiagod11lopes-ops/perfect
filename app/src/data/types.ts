@@ -153,7 +153,7 @@ export interface DayCard {
   /** Início/fim da janela ativa (minutos desde 00:00). */
   windowStartMinutes: number
   windowEndMinutes: number
-  /** interval = janela da rotina; tolerance = horário fixo + 10 min. */
+  /** interval = janela da rotina; tolerance = horário fixo + tolerância (10 min; 30 min em refeições e água). */
   windowKind: 'interval' | 'tolerance'
   flexible: boolean
   /** photo = câmera; confirm = só botão (acordar / sono). */

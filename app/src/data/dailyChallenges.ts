@@ -1,11 +1,14 @@
 import { getEffectiveDiet, getEffectiveWorkout } from './adminContent'
 import { getMission } from './missions'
 import {
+  WATER_CARD_COINS,
+  WATER_CARD_ML,
   WATER_CUP_ML,
   formatWaterMl,
   parseWeightKg,
   trimWaterChallenges,
   waterCardCountForWeight,
+  waterLastCardMl,
   waterMissionGoalMl,
   waterMlForChallenge,
 } from './waterMission'
@@ -17,6 +20,7 @@ import {
   parseTimeToMinutes,
   POINT_TOLERANCE_MIN,
   resolveRoutineMinutes,
+  toleranceForKind,
   resolveRoutineWindow,
   windowDurationMin,
   type DailyRoutine,
@@ -128,8 +132,8 @@ function card(
   const windowEndMinutes =
     partial.windowEndMinutes ??
     (windowKind === 'tolerance'
-      ? (unlockMinutes + POINT_TOLERANCE_MIN) % 1440
-      : unlockMinutes + Math.max(partial.durationMin, POINT_TOLERANCE_MIN))
+      ? (unlockMinutes + toleranceForKind(partial.kind)) % 1440
+      : unlockMinutes + Math.max(partial.durationMin, toleranceForKind(partial.kind)))
   return {
     ...partial,
     unlockMinutes,
@@ -644,18 +648,25 @@ export function enrichDayChallenges(
   const jejumStartHours = JEJUM_HOURS_BY_START_WEEKDAY[opts.weekday]
   const jejumEndHours = JEJUM_HOURS_BY_END_WEEKDAY[opts.weekday]
 
+  const waterIds = challenges.filter((c) => waterMlForChallenge(c.id, opts.weightKg) != null).map((c) => c.id)
+  const lastWaterId = waterIds[waterIds.length - 1]
   return challenges.map((c) => {
-    const waterMl = waterMlForChallenge(c.id, opts.weightKg)
+    let waterMl = waterMlForChallenge(c.id, opts.weightKg)
+    if (waterMl != null && opts.weightKg != null && c.id === lastWaterId) {
+      waterMl = waterLastCardMl(opts.weightKg)
+    }
     if (waterMl != null) {
       const goalMl = waterMissionGoalMl(opts.weightKg)
       const goalLabel = goalMl != null ? formatWaterMl(goalMl) : ''
-      const cupCount =
+      const cardCount =
         opts.weightKg != null ? waterCardCountForWeight(opts.weightKg) : 0
+      const cups = waterMl / WATER_CUP_ML
       return {
         ...c,
         waterMl,
+        coins: waterMl >= WATER_CARD_ML ? WATER_CARD_COINS : Math.round(WATER_CARD_COINS / 2),
         title: `Água · ${formatWaterMl(waterMl)}`,
-        description: `Hidratação · fase ${diet.phase}. Beba ${formatWaterMl(waterMl)} nesta janela. Meta do dia: ${goalLabel} · ${cupCount} copo(s) de ${formatWaterMl(WATER_CUP_ML)} (peso × 35 ml).`,
+        description: `Hidratação · fase ${diet.phase}. Beba ${formatWaterMl(waterMl)} (${cups} copo(s) de ${formatWaterMl(WATER_CUP_ML)}) até o fim da janela. Meta do dia: ${goalLabel} em ${cardCount} carta(s) de água (peso × 35 ml).`,
         proofHint: `Foto da garrafa após beber ${formatWaterMl(waterMl)}.`,
         kind: 'agua',
       }
@@ -773,7 +784,8 @@ export function applyRoutineToChallenges(
   return challenges.map((c) => {
     if (!c.scheduleKey) {
       const start = c.unlockMinutes ?? c.unlockHour * 60
-      const end = (start + POINT_TOLERANCE_MIN) % 1440
+      const tolerance = toleranceForKind(c.kind)
+      const end = (start + tolerance) % 1440
       return {
         ...c,
         unlockMinutes: start,
@@ -781,7 +793,7 @@ export function applyRoutineToChallenges(
         windowEndMinutes: end,
         windowKind: 'tolerance' as const,
         flexible: false,
-        durationMin: POINT_TOLERANCE_MIN,
+        durationMin: tolerance,
         band: bandFromMinutes(start),
       }
     }
@@ -856,6 +868,7 @@ export function applyRoutineToChallenges(
       c.scheduleKey,
       c.scheduleEdge ?? 'start',
       c.scheduleOffsetMin ?? 0,
+      toleranceForKind(c.kind),
     )
     if (!window) return c
 

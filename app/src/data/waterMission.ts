@@ -1,7 +1,13 @@
 import type { DayQueue } from './types'
 
-/** Volume fixo por carta de água (copo). */
+/** Volume de um copo. */
 export const WATER_CUP_ML = 300
+/** Copos agrupados em cada carta de água (menos cartas, mesma meta). */
+export const WATER_CARD_CUPS = 2
+/** Volume de uma carta de água completa (2 copos). */
+export const WATER_CARD_ML = WATER_CUP_ML * WATER_CARD_CUPS
+/** Moedas por carta de água de 600 ml (a carta final de 300 ml vale metade). */
+export const WATER_CARD_COINS = 20
 /** Meta diária: peso (kg) × 35 ml. */
 export const WATER_ML_PER_KG = 35
 /** Moedas extras ao completar a meta de água do dia. */
@@ -42,13 +48,23 @@ export function dailyWaterGoalMl(weightKg: number): number {
  * Copos de 300 ml no dia: o mínimo cuja soma ≥ meta e ≤ meta + 300 ml
  * (equivale a ceil(meta / 300)).
  */
-export function waterCardCountForWeight(weightKg: number): number {
+export function waterCupCountForWeight(weightKg: number): number {
   const goal = dailyWaterGoalMl(weightKg)
   return Math.max(1, Math.ceil(goal / WATER_CUP_ML))
 }
 
+/** Cartas de água do dia: 2 copos (600 ml) por carta; a última leva 1 copo se a conta for ímpar. */
+export function waterCardCountForWeight(weightKg: number): number {
+  return Math.ceil(waterCupCountForWeight(weightKg) / WATER_CARD_CUPS)
+}
+
+/** Volume da última carta do dia: 300 ml quando o total de copos é ímpar, senão 600 ml. */
+export function waterLastCardMl(weightKg: number): number {
+  return waterCupCountForWeight(weightKg) % WATER_CARD_CUPS === 1 ? WATER_CUP_ML : WATER_CARD_ML
+}
+
 export function waterPlannedTotalMl(weightKg: number): number {
-  return waterCardCountForWeight(weightKg) * WATER_CUP_ML
+  return waterCupCountForWeight(weightKg) * WATER_CUP_ML
 }
 
 export function waterPortionSuffix(challengeId: string): string | null {
@@ -68,14 +84,14 @@ export function waterMissionGoalMl(weightKg: number | null): number | null {
   return dailyWaterGoalMl(weightKg)
 }
 
-/** Volume da carta de água ativa (sempre 300 ml quando a carta entra no dia). */
+/** Volume padrão da carta de água (600 ml; a última do dia pode ser 300 ml — ver waterLastCardMl). */
 export function waterMlForChallenge(
   challengeId: string,
   weightKg: number | null,
 ): number | undefined {
   if (weightKg == null) return undefined
   if (waterPortionIndex(challengeId) == null) return undefined
-  return WATER_CUP_ML
+  return WATER_CARD_ML
 }
 
 export function formatWaterMl(ml: number): string {
@@ -98,16 +114,23 @@ export function crossedWaterMissionGoal(fromMl: number, toMl: number, goalMl: nu
   return fromMl < goalMl && toMl >= goalMl
 }
 
-/** Mantém só as primeiras N cartas de água do dia (ordem manhã → noite). */
+/** Escolhe N posições distribuídas de forma homogênea entre as posições disponíveis (manhã → noite). */
+export function spreadIndices(total: number, n: number): Set<number> {
+  if (n >= total) return new Set(Array.from({ length: total }, (_, i) => i))
+  if (n <= 1) return new Set([0])
+  return new Set(Array.from({ length: n }, (_, i) => Math.round((i * (total - 1)) / (n - 1))))
+}
+
+/** Mantém N cartas de água do dia, espalhadas da manhã à noite (não só as primeiras). */
 export function trimWaterChallenges<T extends { kind?: string }>(
   challenges: T[],
   waterCardCount: number,
 ): T[] {
-  let kept = 0
+  const total = challenges.filter((c) => c.kind === 'agua').length
+  const keep = spreadIndices(total, waterCardCount)
+  let seen = 0
   return challenges.filter((c) => {
     if (c.kind !== 'agua') return true
-    if (kept >= waterCardCount) return false
-    kept++
-    return true
+    return keep.has(seen++)
   })
 }

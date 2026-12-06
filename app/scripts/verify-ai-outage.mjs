@@ -75,8 +75,8 @@ for (const failMode of ['500', 'abort', '429']) {
     check('modal fecha sozinho', (await page.locator('.deck-modal-scroll').count()) === 0)
     check('aviso amigável visível', (await page.locator('.deck-hold-notice').innerText()).includes('conferida'))
     check('etiqueta "Verificação pendente" na carta', (await page.getByText('Verificação pendente').count()) > 0)
-    // passa a janela de 10 min com a API ainda fora
-    await page.clock.setFixedTime(at(2, 6, 20))
+    // passa a janela de 30 min com a API ainda fora
+    await page.clock.setFixedTime(at(2, 6, 40))
     await page.clock.runFor(35_000)
     await page.waitForTimeout(500)
     const c2 = await card()
@@ -95,7 +95,7 @@ await session('Recusa real depois da janela → carta perdida (sem perdão indev
   api.mode = '500'
   await openAndPhoto()
   await submit()
-  await page.clock.setFixedTime(at(2, 6, 20))
+  await page.clock.setFixedTime(at(2, 6, 40))
   api.mode = 'reject'
   await page.clock.runFor(35_000)
   await page.waitForTimeout(1500)
@@ -104,11 +104,11 @@ await session('Recusa real depois da janela → carta perdida (sem perdão indev
 })
 
 await session('Foto tirada dentro da janela, envio logo depois do prazo (tolerância de 3 min)', async ({ page, at, api, card, openAndPhoto, submit }) => {
-  await page.clock.setFixedTime(at(2, 6, 9, 50))
+  await page.clock.setFixedTime(at(2, 6, 29, 50))
   await page.reload({ waitUntil: 'networkidle' })
   await page.waitForTimeout(700)
   await openAndPhoto()
-  await page.clock.setFixedTime(at(2, 6, 11, 0))
+  await page.clock.setFixedTime(at(2, 6, 31, 0))
   await page.clock.runFor(2000)
   await page.waitForTimeout(500)
   const mid = await card()
@@ -119,7 +119,7 @@ await session('Foto tirada dentro da janela, envio logo depois do prazo (tolerâ
 })
 
 await session('Sem foto tirada, janela passa → expira normalmente', async ({ page, at, card }) => {
-  await page.clock.setFixedTime(at(2, 6, 12))
+  await page.clock.setFixedTime(at(2, 6, 35))
   await page.clock.runFor(3000)
   await page.waitForTimeout(500)
   const c = await card()

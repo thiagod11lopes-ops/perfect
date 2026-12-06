@@ -1,5 +1,5 @@
 import { buildDayChallenges } from './dailyChallenges'
-import { POINT_TOLERANCE_MIN, getRoutineForWeekday, type WeeklyRoutine } from './routine'
+import { getRoutineForWeekday, toleranceForKind, type WeeklyRoutine } from './routine'
 import { getWorkoutLetterForDate } from './workouts'
 import { addDays, parseISODate, toISODate } from '../utils/dates'
 
@@ -82,7 +82,8 @@ function collectOccurrences(
     )
     for (const card of deck) {
       const span = (card.windowEndMinutes - card.windowStartMinutes + 1440) % 1440
-      const durationMin = card.windowKind === 'tolerance' || span === 0 ? POINT_TOLERANCE_MIN : span
+      const tolMin = toleranceForKind(card.kind)
+      const durationMin = card.windowKind === 'tolerance' || span === 0 ? tolMin : span
       result.push({
         weekday,
         startMin: card.windowStartMinutes,
@@ -90,7 +91,7 @@ function collectOccurrences(
         title: card.title,
         description:
           card.windowKind === 'tolerance'
-            ? `A carta fica aberta por ${POINT_TOLERANCE_MIN} minutos (${fmtHm(card.windowStartMinutes)}–${fmtHm(card.windowStartMinutes + POINT_TOLERANCE_MIN)}). Abra o app e conclua agora.`
+            ? `A carta fica aberta por ${tolMin} minutos (${fmtHm(card.windowStartMinutes)}–${fmtHm(card.windowStartMinutes + tolMin)}). Abra o app e conclua agora.`
             : `Janela da carta: ${fmtHm(card.windowStartMinutes)}–${fmtHm(card.windowEndMinutes)}. Abra o app e conclua.`,
         date,
       })

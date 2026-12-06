@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { POINT_TOLERANCE_MIN } from '../data/routine'
+import { MEAL_WATER_TOLERANCE_MIN, POINT_TOLERANCE_MIN } from '../data/routine'
 import { wakeTimeFor } from '../data/startDate'
 import { useAppBase } from '../hooks/useAppBase'
 import { useApp } from '../store/AppContext'
@@ -47,7 +47,8 @@ export function ChallengeNotStarted() {
         <p className="eyebrow">Aproveite para se preparar</p>
         <p style={{ margin: 0 }}>
           • Cada carta de horário abre no horário da sua rotina e fica disponível por{' '}
-          <strong>{POINT_TOLERANCE_MIN} minutos</strong>. Deixe alarmes no celular.
+          <strong>{MEAL_WATER_TOLERANCE_MIN} minutos</strong> (refeições e água) ou{' '}
+          <strong>{POINT_TOLERANCE_MIN} minutos</strong> (acordar, dormir e demais). Deixe alarmes no celular.
         </p>
         <p style={{ margin: 0 }}>• Tenha uma garrafa de água à mão: as cartas de água pedem foto.</p>
         <p style={{ margin: 0 }}>
