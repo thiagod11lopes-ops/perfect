@@ -1,58 +1,38 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { useApp } from '../store/AppContext'
-import { googleClientId, hasApi } from '../utils/apiConfig'
+import { hasApi } from '../utils/apiConfig'
 import {
   adoptRemoteVersion,
   cloudStore,
   fetchBackup,
-  googleLogin,
+  googleLoginSupported,
   logout,
   pushBackup,
-  requestEmailCode,
+  sendPasswordReset,
   setCloudBusy,
-  verifyEmailCode,
+  signInWithEmail,
+  signInWithGoogle,
+  signUpWithEmail,
   type RemoteBackup,
 } from '../utils/cloud'
-
-type GoogleIdentity = {
-  accounts: {
-    id: {
-      initialize: (cfg: { client_id: string; callback: (r: { credential: string }) => void }) => void
-      renderButton: (el: HTMLElement, opts: Record<string, unknown>) => void
-    }
-  }
-}
-
-function loadGoogleScript(): Promise<GoogleIdentity | null> {
-  const w = window as unknown as { google?: GoogleIdentity }
-  if (w.google?.accounts?.id) return Promise.resolve(w.google)
-  return new Promise((resolve) => {
-    const s = document.createElement('script')
-    s.src = 'https://accounts.google.com/gsi/client'
-    s.async = true
-    s.onload = () => resolve(w.google ?? null)
-    s.onerror = () => resolve(null)
-    document.head.appendChild(s)
-  })
-}
 
 function formatWhen(ms: number | null | undefined) {
   if (!ms) return 'ainda não salvo'
   return new Date(ms).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 }
 
-/** Login (e-mail ou Google), backup na nuvem e restauração. Usado em /conta e na tela inicial. */
+type Mode = 'entrar' | 'criar'
+
+/** Login (e-mail e senha ou Google), backup na nuvem e restauração. Usado em /conta e na tela inicial. */
 export function AccountPanel({ onRestored }: { onRestored?: () => void }) {
   const { state, dispatch } = useApp()
   const cloud = useSyncExternalStore(cloudStore.subscribe, cloudStore.getSnapshot)
+  const [mode, setMode] = useState<Mode>('entrar')
   const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
-  const [codeSent, setCodeSent] = useState(false)
-  const [devCode, setDevCode] = useState('')
+  const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
   const [working, setWorking] = useState(false)
   const [choice, setChoice] = useState<RemoteBackup | null>(null)
-  const googleRef = useRef<HTMLDivElement | null>(null)
 
   // Aparelho sem inscrição feita: restaura sozinho. Com inscrição própria: sempre pergunta.
   const noLocalProgress = !state.onboardingComplete
@@ -66,18 +46,19 @@ export function AccountPanel({ onRestored }: { onRestored?: () => void }) {
     onRestored?.()
   }
 
-  const afterLogin = async () => {
+  const afterLogin = async (created: boolean) => {
     const res = await fetchBackup()
     if (!res.ok || !res.backup) {
       setMessage(res.message ?? 'Não foi possível ler o backup.')
       return
     }
     if (!res.backup.exists) {
+      const prefix = created ? 'Conta criada. ' : 'Você entrou. '
       if (state.onboardingComplete) {
         const push = await pushBackup(state)
-        setMessage(push.ok ? 'Conta criada. Seu progresso já está salvo na nuvem.' : (push.message ?? ''))
+        setMessage(push.ok ? `${prefix}Seu progresso já está salvo na nuvem.` : (push.message ?? ''))
       } else {
-        setMessage('Conta criada. Termine a inscrição: o progresso será salvo automaticamente.')
+        setMessage(`${prefix}Termine a inscrição: o progresso será salvo automaticamente.`)
       }
       return
     }
@@ -101,46 +82,31 @@ export function AccountPanel({ onRestored }: { onRestored?: () => void }) {
     }
   }
 
-  const sendCode = () =>
+  const submit = () =>
     run(async () => {
-      const r = await requestEmailCode(email)
-      if (!r.ok) return setMessage(r.message ?? 'Erro ao enviar o código.')
-      setCodeSent(true)
-      setDevCode(r.devCode ?? '')
-      setMessage(r.devCode ? 'Código gerado (ambiente de teste).' : 'Enviamos um código de 6 dígitos para o seu e-mail.')
+      const created = mode === 'criar'
+      const r = created ? await signUpWithEmail(email, password) : await signInWithEmail(email, password)
+      if (!r.ok) return setMessage(r.message ?? 'Não foi possível continuar.')
+      setPassword('')
+      await afterLogin(created)
     })
 
-  const confirmCode = () =>
+  const google = () =>
     run(async () => {
-      const r = await verifyEmailCode(email, code)
-      if (!r.ok) return setMessage(r.message ?? 'Código inválido.')
-      setCodeSent(false)
-      setCode('')
-      await afterLogin()
+      const r = await signInWithGoogle()
+      if (!r.ok) return setMessage(r.message ?? 'Não foi possível entrar com o Google.')
+      await afterLogin(false)
     })
 
-  const clientId = googleClientId()
-  useEffect(() => {
-    if (!hasApi() || !clientId || cloud.auth) return
-    let cancelled = false
-    void loadGoogleScript().then((g) => {
-      if (cancelled || !g || !googleRef.current) return
-      g.accounts.id.initialize({
-        client_id: clientId,
-        callback: (resp) =>
-          void run(async () => {
-            const r = await googleLogin(resp.credential)
-            if (!r.ok) return setMessage(r.message ?? 'Não foi possível entrar com o Google.')
-            await afterLogin()
-          }),
-      })
-      g.accounts.id.renderButton(googleRef.current, { theme: 'outline', size: 'large', text: 'continue_with', locale: 'pt-BR' })
+  const forgot = () =>
+    run(async () => {
+      const r = await sendPasswordReset(email)
+      setMessage(
+        r.ok
+          ? 'Se existir uma conta com este e-mail, enviamos um link para redefinir a senha.'
+          : (r.message ?? 'Não foi possível enviar o e-mail.'),
+      )
     })
-    return () => {
-      cancelled = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clientId, cloud.auth])
 
   if (!hasApi()) {
     return (
@@ -154,56 +120,73 @@ export function AccountPanel({ onRestored }: { onRestored?: () => void }) {
   }
 
   if (!cloud.auth) {
+    const validEmail = email.includes('@')
+    const minLen = mode === 'criar' ? 8 : 1
     return (
       <section className="card stack" data-account="login">
         <p className="eyebrow">Conta e backup</p>
-        <h2 className="display h2" style={{ margin: 0 }}>Entrar</h2>
+        <h2 className="display h2" style={{ margin: 0 }}>{mode === 'criar' ? 'Criar conta' : 'Entrar'}</h2>
         <p className="muted">
           Entre para guardar seu progresso na nuvem, trocar de aparelho sem perder nada e manter o
           horário das cartas protegido.
         </p>
-        {clientId ? <div ref={googleRef} className="account-google" /> : null}
-        {!codeSent ? (
-          <>
-            <label className="field">
-              <span>E-mail</span>
-              <input
-                id="account-email"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="voce@exemplo.com"
-              />
-            </label>
-            <button type="button" className="btn btn-primary btn-block" disabled={working || !email.includes('@')} onClick={sendCode}>
-              {working ? 'Enviando…' : 'Enviar código por e-mail'}
+        {googleLoginSupported() ? (
+          <button type="button" className="btn btn-ghost btn-block" data-account-google disabled={working} onClick={google}>
+            Continuar com o Google
+          </button>
+        ) : null}
+        <label className="field">
+          <span>E-mail</span>
+          <input
+            id="account-email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="voce@exemplo.com"
+          />
+        </label>
+        <label className="field">
+          <span>Senha{mode === 'criar' ? ' (mínimo 8 caracteres)' : ''}</span>
+          <input
+            id="account-password"
+            type="password"
+            autoComplete={mode === 'criar' ? 'new-password' : 'current-password'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && validEmail && password.length >= minLen && !working) void submit()
+            }}
+          />
+        </label>
+        <button
+          type="button"
+          className="btn btn-primary btn-block"
+          data-account-submit
+          disabled={working || !validEmail || password.length < minLen}
+          onClick={submit}
+        >
+          {working ? 'Aguarde…' : mode === 'criar' ? 'Criar conta' : 'Entrar'}
+        </button>
+        <div className="prize-actions">
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            data-account-toggle
+            onClick={() => {
+              setMode(mode === 'criar' ? 'entrar' : 'criar')
+              setMessage('')
+            }}
+          >
+            {mode === 'criar' ? 'Já tenho conta' : 'Criar conta'}
+          </button>
+          {mode === 'entrar' ? (
+            <button type="button" className="btn btn-ghost btn-sm" data-account-forgot disabled={working || !validEmail} onClick={forgot}>
+              Esqueci a senha
             </button>
-          </>
-        ) : (
-          <>
-            <label className="field">
-              <span>Código de 6 dígitos enviado para {email}</span>
-              <input
-                id="account-code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                placeholder="000000"
-              />
-            </label>
-            {devCode ? <p className="muted">Código de teste: <strong data-dev-code>{devCode}</strong></p> : null}
-            <button type="button" className="btn btn-primary btn-block" disabled={working || code.length !== 6} onClick={confirmCode}>
-              {working ? 'Entrando…' : 'Entrar'}
-            </button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setCodeSent(false); setCode('') }}>
-              Usar outro e-mail
-            </button>
-          </>
-        )}
+          ) : null}
+        </div>
         {message ? <p className="account-message" role="status">{message}</p> : null}
       </section>
     )
@@ -276,7 +259,7 @@ export function AccountPanel({ onRestored }: { onRestored?: () => void }) {
         >
           Restaurar da nuvem
         </button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => { logout(); setMessage('') }}>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => { void logout(); setMessage('') }}>
           Sair da conta
         </button>
       </div>

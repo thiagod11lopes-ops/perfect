@@ -15,9 +15,9 @@ Descobrir, com poucas pessoas, antes das lojas:
 ## 2. Pré-requisitos (nada de convidar ninguém antes)
 | # | Item | Quem | Status |
 |---|------|------|--------|
-| 1 | Worker `perfect-gemini-verify` publicado com chave Gemini **nova** (`docs/GEMINI_VERIFY_SETUP.md`) | você | pendente |
-| 2 | Worker `perfect-api` + D1 criados, e-mail (Resend) e Google configurados (`docs/BACKEND_SETUP.md`) | você | pendente |
-| 3 | Segredos do GitHub: `VITE_GEMINI_PROXY_URL`, `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID` | você | pendente |
+| 1 | Plano Blaze + Functions publicadas + chave Gemini **nova** gravada com `functions:secrets:set` (`docs/FIREBASE_SETUP.md`) | você | pendente |
+| 2 | Firebase: Auth (e-mail/senha, Google, anônimo), Firestore e regras publicadas, domínio do Pages autorizado (`docs/FIREBASE_SETUP.md`) | feito pelo agente | ok |
+| 3 | Chaves públicas `VITE_FIREBASE_*` no build do Pages (`deploy-pages.yml`) | feito pelo agente | ok |
 | 4 | Revisão **jurídica** dos Termos e da Política (`data/legal.ts` é minuta) | advogado | pendente |
 | 5 | Revisão do **coach/médico** das 7 perguntas de triagem e das regras de bloqueio (`data/healthScreening.ts`) | coach | pendente |
 | 6 | Contato do coach para resgate do prêmio (`PRIZE_CONFIG.contactUrl`) | coach | pendente |
@@ -66,7 +66,7 @@ Pesquisa rápida (dias 7/14/21), nota 1–5 + texto livre: (1) Entendi o que faz
 **Parar imediatamente** (pausar convites, avisar todos) se: qualquer relato de mal-estar ligado às orientações do app; vazamento/exposição de dados; chave de API exposta ou custo fora do controle (cota diária por usuário `DAILY_VERIFY_LIMIT` estourando em massa).
 
 ## 8. Rotina de acompanhamento
-- Diário (5 min): painel do Cloudflare (erros 5xx dos Workers, quota Gemini), mensagens do grupo.
+- Diário (5 min): Console do Firebase (Functions: erros e logs; Authentication: usuários; Uso e faturamento; quota Gemini), mensagens do grupo.
 - Semanal: lote de correções → CI verde → publicar → avisar o grupo. Nunca publicar na sexta à noite.
 - Todo bug reproduzível vira um script em `app/scripts/verify-*.mjs` e entra na matriz do CI antes da correção.
 

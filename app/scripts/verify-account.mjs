@@ -1,11 +1,11 @@
-// Item 5: conta (e-mail), backup na nuvem, restauração em outro aparelho e conflito.
-// Requer: wrangler dev (workers/perfect-api + gemini-verify) em :8798 e o app em :5174 com
-//   VITE_API_URL=http://127.0.0.1:8798   (ver docs/BACKEND_SETUP.md)
+// Conta (e-mail e senha no Firebase Auth), backup no Firestore, restauração em outro aparelho e conflito.
+// Requer os emuladores Firebase (Auth :9099, Firestore :8085) e o app em :5174 com VITE_FIREBASE_*
+// e VITE_FIREBASE_EMULATOR=1. Use: node scripts/run-firebase-e2e.mjs  (sobe tudo sozinho)
 import { chromium } from 'playwright'
 import { fillSignupAndAccept } from './_onboard.mjs'
 
 const base = process.env.PERFECT_URL || 'http://localhost:5174'
-const api = process.env.API_URL || 'http://127.0.0.1:8798'
+const FS = 'http://127.0.0.1:8085/v1/projects/zero-ao-topo-app/databases/(default)/documents'
 const browser = await chromium.launch()
 const results = []
 const check = (name, ok, extra = '') => {
@@ -13,6 +13,7 @@ const check = (name, ok, extra = '') => {
   console.log(`${ok ? 'OK  ' : 'FALHA'} ${name}${extra ? ` — ${extra}` : ''}`)
 }
 const email = `conta${Date.now()}@example.com`
+const password = 'senha-segura-123'
 
 async function newDevice() {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
@@ -28,38 +29,59 @@ async function onboard(page, name) {
   await page.getByRole('button', { name: 'Concluir e entrar' }).click()
   await page.getByText('Dia de preparação').waitFor()
 }
-async function emailLogin(page) {
-  await page.fill('#account-email', email)
-  await page.getByRole('button', { name: 'Enviar código por e-mail' }).click()
-  await page.locator('[data-dev-code]').waitFor()
-  const code = await page.locator('[data-dev-code]').innerText()
-  await page.fill('#account-code', code)
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+async function createAccount(page, mail = email, pass = password) {
+  await page.locator('[data-account-toggle]').click() // entrar → criar
+  await page.fill('#account-email', mail)
+  await page.fill('#account-password', pass)
+  await page.locator('[data-account-submit]').click()
+}
+async function signIn(page, mail = email, pass = password) {
+  await page.fill('#account-email', mail)
+  await page.fill('#account-password', pass)
+  await page.locator('[data-account-submit]').click()
 }
 const local = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('zero-ao-topo-mvp-v1')))
-const token = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('zero-ao-topo-auth-v1'))?.token)
-const remote = async (tok) =>
-  (await fetch(`${api}/api/backup`, { headers: { Authorization: `Bearer ${tok}`, Origin: 'http://localhost:5174' } })).json()
+const uidOf = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('zero-ao-topo-auth-v1'))?.uid)
+// "Bearer owner" ignora as regras no emulador: serve só para conferir o que foi gravado.
+async function remote(uid) {
+  const r = await fetch(`${FS}/users/${uid}/backup/current`, { headers: { Authorization: 'Bearer owner' } })
+  if (r.status === 404) return { exists: false }
+  const d = await r.json()
+  return {
+    exists: true,
+    version: Number(d.fields.version.integerValue),
+    state: JSON.parse(d.fields.stateJson.stringValue),
+  }
+}
 
 // ── Aparelho A: cria conta e salva ─────────────────────────────
 const A = await newDevice()
 await onboard(A.page, 'Maria Aparelho A')
 await A.page.goto(`${base}/conta`, { waitUntil: 'networkidle' })
 check('tela de conta pede login', (await A.page.locator('[data-account="login"]').count()) === 1)
-await emailLogin(A.page)
+check('mostra o botão "Continuar com o Google"', (await A.page.locator('[data-account-google]').count()) === 1)
+
+// Validações antes de criar
+await A.page.locator('[data-account-toggle]').click()
+await A.page.fill('#account-email', email)
+await A.page.fill('#account-password', '123')
+check('senha curta mantém "Criar conta" desativado', await A.page.locator('[data-account-submit]').isDisabled())
+await A.page.locator('[data-account-toggle]').click() // volta para entrar
+
+await createAccount(A.page)
 await A.page.locator('[data-account="logged"]').waitFor()
-await A.page.waitForTimeout(800)
-check('login mostra o e-mail da conta', (await A.page.locator('body').innerText()).includes(email))
-const tokA = await token(A.page)
-let rb = await remote(tokA)
-check('primeiro login já cria o backup na nuvem', rb.exists === true && rb.state?.profile?.name === 'Maria Aparelho A', `v${rb.version}`)
+await A.page.locator('.account-message', { hasText: 'já está salvo na nuvem' }).waitFor({ timeout: 20000 })
+check('conta criada mostra o e-mail', (await A.page.locator('body').innerText()).includes(email))
+const uidA = await uidOf(A.page)
+let rb = await remote(uidA)
+check('primeiro login já cria o backup na nuvem', rb.exists && rb.state?.profile?.name === 'Maria Aparelho A', `v${rb.version}`)
 check('backup não contém fotos', !JSON.stringify(rb.state).includes('photoDataUrl'))
 check('backup não é do modo DEV', rb.state?.devMode === false)
 
-// ── Aparelho B: aparelho novo restaura pela tela inicial ─────────
+// ── Aparelho B: aparelho novo entra pela tela inicial e restaura ──
 const B = await newDevice()
 await B.page.getByRole('button', { name: /Já tenho conta/ }).click()
-await emailLogin(B.page)
+await signIn(B.page)
 await B.page.waitForTimeout(2500)
 const sB = await local(B.page)
 check('aparelho novo restaura o progresso automaticamente', sB.onboardingComplete === true && sB.profile.name === 'Maria Aparelho A', sB.profile?.name)
@@ -69,12 +91,12 @@ check('e entra direto no app', /dia de prepara/i.test(await B.page.locator('body
 const C = await newDevice()
 await onboard(C.page, 'Joao Aparelho C')
 await C.page.goto(`${base}/conta`, { waitUntil: 'networkidle' })
-await emailLogin(C.page)
+await signIn(C.page)
 await C.page.locator('[data-account="choice"]').waitFor()
 check('com progresso nos dois lados pergunta qual manter', true)
 await C.page.getByRole('button', { name: /Manter este aparelho/ }).click()
 await C.page.waitForTimeout(1500)
-rb = await remote(await token(C.page))
+rb = await remote(uidA)
 check('"manter este aparelho" sobrescreve a nuvem', rb.state?.profile?.name === 'Joao Aparelho C', `v${rb.version}`)
 
 // ── Aparelho A: nuvem mudou em outro aparelho → conflito no envio ──
@@ -88,22 +110,35 @@ await A.page.waitForTimeout(1500)
 const sA = await local(A.page)
 check('restaurar da nuvem troca o progresso do aparelho A', sA.profile.name === 'Joao Aparelho C', sA.profile?.name)
 
-// ── Sair ──
+// ── Sair e voltar a entrar ──
 await A.page.goto(`${base}/conta`, { waitUntil: 'networkidle' })
 await A.page.getByRole('button', { name: 'Sair da conta' }).click()
+await A.page.waitForTimeout(500)
 check('sair da conta volta ao login', (await A.page.locator('[data-account="login"]').count()) === 1)
-check('token removido do aparelho', (await token(A.page)) == null)
+check('dica de sessão removida do aparelho', (await uidOf(A.page)) == null)
+await A.page.reload({ waitUntil: 'networkidle' })
+await A.page.waitForTimeout(1200)
+check('depois de recarregar continua deslogado', (await A.page.locator('[data-account="login"]').count()) === 1)
+await signIn(A.page)
+await A.page.locator('[data-account="logged"]').waitFor()
+check('entrar de novo com e-mail e senha funciona', (await A.page.locator('body').innerText()).includes(email))
+await A.page.reload({ waitUntil: 'networkidle' })
+await A.page.waitForTimeout(1500)
+check('a sessão persiste ao recarregar a página', (await A.page.locator('[data-account="logged"]').count()) === 1)
 
-// ── Código errado ──
+// ── Erros em português ──
 const D = await newDevice()
 await D.page.getByRole('button', { name: /Já tenho conta/ }).click()
-await D.page.fill('#account-email', `erro${Date.now()}@example.com`)
-await D.page.getByRole('button', { name: 'Enviar código por e-mail' }).click()
-await D.page.locator('[data-dev-code]').waitFor()
-await D.page.fill('#account-code', '000000')
-await D.page.getByRole('button', { name: 'Entrar', exact: true }).click()
-await D.page.waitForTimeout(800)
-check('código errado mostra mensagem em português', /incorreto|expirado/i.test(await D.page.locator('.account-message').innerText()))
+await signIn(D.page, email, 'senha-errada-999')
+await D.page.locator('.account-message').waitFor()
+check('senha errada mostra mensagem em português', /incorretos/i.test(await D.page.locator('.account-message').innerText()))
+await createAccount(D.page, email, password)
+await D.page.locator('.account-message').waitFor()
+check('e-mail já cadastrado é avisado', /já existe uma conta/i.test(await D.page.locator('.account-message').innerText()))
+await D.page.locator('[data-account-toggle]').click()
+await D.page.locator('[data-account-forgot]').click()
+await D.page.locator('.account-message').waitFor()
+check('"Esqueci a senha" confirma sem revelar contas', /enviamos um link/i.test(await D.page.locator('.account-message').innerText()))
 
 await browser.close()
 const failed = results.filter((x) => !x).length

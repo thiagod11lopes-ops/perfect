@@ -1,0 +1,39 @@
+rules_version = '2';
+
+// Backup do progresso: um único documento por usuário, só o dono lê/grava, e contas
+// anônimas (usadas apenas para a cota da verificação por IA) não podem gravar.
+// Cotas (`quota/*`) e qualquer outra coleção: só o servidor (Admin SDK) acessa.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn()
+        && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function validShape() {
+      return request.resource.data.keys().hasOnly(['version', 'updatedAt', 'stateJson'])
+        && request.resource.data.version is int
+        && request.resource.data.stateJson is string
+        && request.resource.data.stateJson.size() < 950000
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /users/{uid}/backup/current {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && validShape() && request.resource.data.version == 1;
+      allow update: if isOwner(uid) && validShape()
+        && request.resource.data.version == resource.data.version + 1;
+      allow delete: if isOwner(uid);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

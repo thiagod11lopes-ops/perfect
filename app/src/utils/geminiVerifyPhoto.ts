@@ -3,7 +3,7 @@ import { mealKeyFromChallengeId } from '../data/dailyChallenges'
 import type { WeekNum } from '../data/coinEconomy'
 import type { FoodItem, MealKey } from '../data/types'
 import { apiBase } from './apiConfig'
-import { getAuthToken } from './cloud'
+import { getApiToken } from './cloud'
 import type { AiVerdict } from './simulateChallengeAi'
 
 type VerifyMode = 'dieta' | 'agua' | 'atividade'
@@ -28,28 +28,20 @@ export function activityKindFromChallengeId(challengeId: string): ActivityKind {
   return 'habito'
 }
 
-function proxyBaseUrl(): string {
-  const raw = (import.meta.env.VITE_GEMINI_PROXY_URL as string | undefined)?.trim() || ''
-  return raw.replace(/\/$/, '')
-}
-
-/** Dev usa middleware Vite; produção (Pages/APK/PWA/iOS) usa o Worker via VITE_GEMINI_PROXY_URL. */
-/** Logado na conta: a verificação passa pela API (limite diário por usuário). */
+/**
+ * Com Firebase configurado, a verificação passa pela Cloud Function (limite diário por usuário,
+ * conta ou sessão anônima). Sem Firebase, só o servidor de desenvolvimento (Vite) verifica.
+ */
 function shouldUseAccountVerify(): boolean {
-  return apiBase().length > 0 && getAuthToken() != null
+  return apiBase().length > 0
 }
 
 export function hasGeminiVerifyConfigured(): boolean {
-  if (shouldUseAccountVerify()) return true
-  if (import.meta.env.DEV) return true
-  return proxyBaseUrl().length > 0
+  return shouldUseAccountVerify() || import.meta.env.DEV
 }
 
 function verifyEndpoint(): string {
-  if (shouldUseAccountVerify()) return `${apiBase()}/api/verify-photo`
-  const base = proxyBaseUrl()
-  if (base) return `${base}/api/verify-photo`
-  return '/api/verify-photo'
+  return shouldUseAccountVerify() ? `${apiBase()}/verify-photo` : '/api/verify-photo'
 }
 
 export function getExpectedMealItems(
@@ -82,12 +74,15 @@ async function postVerify(body: Record<string, unknown>): Promise<AiVerdict> {
   const timer = setTimeout(() => controller.abort(), VERIFY_TIMEOUT_MS)
   let res: Response
   try {
+    let authorization: Record<string, string> = {}
+    if (shouldUseAccountVerify()) {
+      const token = await getApiToken()
+      if (!token) throw new Error('sem sessão')
+      authorization = { Authorization: `Bearer ${token}` }
+    }
     res = await fetch(verifyEndpoint(), {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(shouldUseAccountVerify() ? { Authorization: `Bearer ${getAuthToken()}` } : {}),
-      },
+      headers: { 'Content-Type': 'application/json', ...authorization },
       body: JSON.stringify(body),
       signal: controller.signal,
     })

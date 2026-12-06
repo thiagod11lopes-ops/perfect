@@ -1,0 +1,74 @@
+# Backend no Firebase (conta, backup e verificação de fotos)
+
+Todo o backend roda no projeto Firebase **`zero-ao-topo-app`** (sem Cloudflare):
+
+| Parte | Serviço | Plano necessário |
+|-------|---------|------------------|
+| Login com e-mail e senha, Google e "esqueci a senha" | Firebase Authentication | Spark (grátis) |
+| Backup/restauração do progresso, conflito entre aparelhos | Firestore (`users/{uid}/backup/current`) | Spark (grátis) |
+| Apagar conta (LGPD) | Auth + Firestore, direto do app | Spark (grátis) |
+| Verificação de fotos com Gemini, cota diária, horário do servidor | Cloud Functions (`firebase/functions`) | **Blaze** (pago por uso; há cota grátis) |
+
+Sem as Functions o app continua funcionando: login e backup funcionam, e as fotos ficam
+**pendentes** (são conferidas depois) em vez de reprovadas.
+
+## O que já está configurado
+
+- Projeto, app Web, Firestore (`southamerica-east1`, regras publicadas) e os provedores
+  **E-mail/senha**, **Google** e **Anônimo** (só para contar cota; nunca aparece como "logado").
+- Domínio `thiagod11lopes-ops.github.io` autorizado para login com Google.
+- `deploy-pages.yml` já injeta as chaves públicas `VITE_FIREBASE_*` no build do GitHub Pages.
+
+## O que só você pode fazer
+
+1. **Trocar para o plano Blaze** (Console → Uso e faturamento). Exige cartão. Defina um alerta de orçamento.
+2. **Gravar a chave do Gemini** (nunca no chat nem no Git):
+   ```bash
+   cd firebase
+   npx firebase-tools functions:secrets:set GEMINI_API_KEY --project zero-ao-topo-app
+   ```
+3. **Publicar as Functions**:
+   ```bash
+   cd firebase/functions && npm ci && cd ..
+   npx firebase-tools deploy --only functions --project zero-ao-topo-app
+   ```
+4. Se publicar o app em outro domínio: adicione-o em Authentication → Configurações → Domínios
+   autorizados e em `ALLOWED_ORIGINS` (parâmetro da Function; padrão já inclui Pages, localhost e Capacitor).
+
+## Regras de segurança (`firebase/firestore.rules`)
+
+- Só o dono (login real, **não anônimo**) lê/grava/apaga o próprio `backup/current`.
+- Cada gravação precisa subir a versão em exatamente 1 (evita sobrescrever outro aparelho sem querer).
+- Formato fixo (`version`, `updatedAt` do servidor, `stateJson` < 950 KB). Todo o resto é negado.
+- As cotas diárias (`quota/*`) só são acessadas pelas Functions (Admin SDK).
+
+## Cota de verificações
+
+Por usuário: `DAILY_VERIFY_LIMIT` (padrão 80/dia). Global: `DAILY_GLOBAL_LIMIT` (padrão 3000/dia).
+Dia contado em horário de Brasília. Acima do limite a foto fica pendente até o dia seguinte.
+
+## Rodar tudo localmente (emuladores)
+
+Precisa de Java 21+ e Node 22+.
+
+```bash
+cd firebase
+./run-e2e.ps1          # Windows: testa Functions, regras e as telas de conta/backup/apagar conta
+```
+
+Para usar o app com os emuladores: em `app/.env.local`
+```
+VITE_FIREBASE_API_KEY=emulador
+VITE_FIREBASE_PROJECT_ID=zero-ao-topo-app
+VITE_FIREBASE_APP_ID=emulador
+VITE_FIREBASE_EMULATOR=1
+```
+e `npx firebase-tools emulators:start --only auth,firestore,functions` na pasta `firebase/`.
+(A porta do Firestore é 8085 porque a 8080 costuma estar ocupada pelo Docker.)
+
+## Limitações conhecidas
+
+- **Login com Google no app nativo (Capacitor/APK/iOS)**: a janela do Google (popup) não funciona
+  no WebView; o botão fica oculto e o app nativo usa e-mail e senha. Para habilitar seria preciso
+  o plugin nativo de login Google e a impressão digital SHA-1 do app no Firebase.
+- Fotos não vão para a nuvem: o backup guarda só progresso, textos e configurações.

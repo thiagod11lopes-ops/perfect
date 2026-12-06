@@ -10,6 +10,14 @@
 !.env.example
 **/*.local
 
+# Firebase (emuladores, segredos locais)
+.firebase/
+firebase-debug.log*
+firestore-debug.log
+ui-debug.log
+**/.secret.local
+.wrangler/
+
 # Logs & caches
 logs/
 *.log

@@ -30,8 +30,8 @@ Com Android Studio instalado (inclui o SDK):
 cd app
 npm i @capacitor/core @capacitor/cli @capacitor/android
 npx cap init "Desafio do Zero ao Topo" br.com.zeroaotopo --web-dir dist
-# build SEM o modo ghpages (base "/"), apontando para o Worker:
-VITE_GEMINI_PROXY_URL=https://perfect-gemini-verify.thiagod11lopes.workers.dev npm run build
+# build SEM o modo ghpages (base "/"), com as VITE_FIREBASE_* em app/.env.production.local (docs/FIREBASE_SETUP.md):
+npm run build
 npx cap add android
 npx cap sync
 npx cap open android   # Build > Build APK(s)

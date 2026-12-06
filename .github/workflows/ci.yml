@@ -99,8 +99,9 @@ jobs:
         if: failure()
         run: tail -n 60 ../vite.log || true
 
-  # API (Cloudflare Worker + D1 local): login, backup, cota, apagar conta, relógio do servidor e telas de conta.
-  api:
+  # Backend Firebase nos emuladores (Auth, Firestore, Functions): regras, cota, login por e-mail,
+  # backup, restauração, conflito, apagar conta e relógio do servidor.
+  firebase:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -110,37 +111,29 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
       - name: Dependências do app
         working-directory: app
         run: npm ci
       - run: npx playwright install --with-deps chromium
         working-directory: app
-      - name: Workers locais (wrangler dev)
-        working-directory: workers
+      - name: Dependências das Functions
+        working-directory: firebase/functions
+        run: npm ci
+      - name: Cache dos emuladores
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-v1
+      - name: Backend (Functions, cota e regras do Firestore)
+        working-directory: firebase
         run: |
-          npx --yes wrangler@4 d1 execute perfect-db --local --persist-to .wrangler/state -c perfect-api/wrangler.toml --file=perfect-api/schema.sql
-          npx --yes wrangler@4 dev -c perfect-api/wrangler.toml -c gemini-verify/wrangler.toml --local --persist-to .wrangler/state --port 8798 \
-            --var DEV_ECHO_CODE:1 --var GOOGLE_CLIENT_ID:test-client \
-            --var GOOGLE_TOKENINFO_URL:http://127.0.0.1:8797/tokeninfo --var DAILY_VERIFY_LIMIT:3 \
-            --var ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5174 > ../wrangler.log 2>&1 &
-          for i in $(seq 1 90); do curl -sf http://127.0.0.1:8798/api/time -H 'Origin: http://localhost:5173' >/dev/null && break; sleep 1; done
-      - name: Testes da API (30 verificações)
-        working-directory: workers
-        run: node perfect-api/verify-api.mjs
-      - name: Apps de teste (:5173 sem API, :5174 com API)
-        working-directory: app
-        run: |
-          npx vite --port 5173 --strictPort > ../vite5173.log 2>&1 &
-          VITE_API_URL=http://127.0.0.1:8798 npx vite --port 5174 --strictPort > ../vite5174.log 2>&1 &
-          for p in 5173 5174; do for i in $(seq 1 60); do curl -sf http://localhost:$p/ >/dev/null && break; sleep 1; done; done
-      - name: Relógio do servidor, conta e backup, apagar conta
-        working-directory: app
-        run: |
-          npx tsx scripts/verify-server-clock.mjs
-          npx tsx scripts/verify-account.mjs
-          npx tsx scripts/verify-privacy-data.mjs
-      - name: Logs (em caso de falha)
-        if: failure()
-        run: |
-          tail -n 60 wrangler.log || true
-          tail -n 40 vite5174.log || true
+          echo "DAILY_VERIFY_LIMIT=3" > functions/.env.local
+          npx --yes firebase-tools@15 emulators:exec --only auth,firestore,functions --project zero-ao-topo-app "node test/backend.mjs"
+          rm -f functions/.env.local
+      - name: App com Firebase (relógio, conta, backup, apagar conta)
+        working-directory: firebase
+        run: npx --yes firebase-tools@15 emulators:exec --only auth,firestore,functions --project zero-ao-topo-app "node ../app/scripts/run-firebase-e2e.mjs"

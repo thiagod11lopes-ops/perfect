@@ -17,15 +17,17 @@ O app abre o mesmo site (build de `dist`, base `/`) dentro de um WebView e ganha
 ## Android (Windows/Mac/Linux)
 1. Instale o [Android Studio](https://developer.android.com/studio) (traz o SDK).
 2. Em `app/`: `npm ci` e depois `npm run mobile:android` (faz o build web, `cap sync` e abre o Android Studio).
-3. Para apontar o app para o seu backend, crie `app/.env.production.local` **antes** do build:
+3. Para ligar o app ao Firebase (conta, backup, verificação), crie `app/.env.production.local` **antes** do build (valores públicos; veja `docs/FIREBASE_SETUP.md`):
    ```
-   VITE_GEMINI_PROXY_URL=https://perfect-gemini-verify.<sua-conta>.workers.dev
-   VITE_API_URL=https://perfect-api.<sua-conta>.workers.dev
-   VITE_GOOGLE_CLIENT_ID=<id-do-google>
+   VITE_FIREBASE_API_KEY=AIzaSyDf0blYAZVUeE2hoCMgk-n20xE-OTPV0qE
+   VITE_FIREBASE_AUTH_DOMAIN=zero-ao-topo-app.firebaseapp.com
+   VITE_FIREBASE_PROJECT_ID=zero-ao-topo-app
+   VITE_FIREBASE_APP_ID=1:898488524362:web:19b1a1933a81c355a710b3
+   VITE_FIREBASE_MESSAGING_SENDER_ID=898488524362
    ```
 4. No Android Studio: *Build → Generate Signed Bundle / APK* (para a Play Store use **AAB** e uma chave de assinatura sua; guarde o `.jks`).
-5. Teste em um aparelho real: foto (câmera), lembretes (permissão de notificação no Android 13+), login por e-mail/Google.
-6. O Worker precisa aceitar as origens do app: `https://localhost` e `capacitor://localhost` (já estão em `ALLOWED_ORIGINS`).
+5. Teste em um aparelho real: foto (câmera), lembretes (permissão de notificação no Android 13+), login por e-mail e senha (o botão do Google fica oculto no app nativo).
+6. As Functions já aceitam as origens do app: `https://localhost` e `capacitor://localhost` (`ALLOWED_ORIGINS`).
 
 Ícones: `node scripts/generate-android-icons.mjs` (em `app/`) refaz os ícones a partir de `public/icons/`.
 

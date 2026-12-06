@@ -112,7 +112,7 @@ export function DataPrivacy() {
         return
       }
     } else if (loggedIn) {
-      logout()
+      await logout()
     }
     await clearReminders()
     wipeLocalData()

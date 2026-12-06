@@ -36,7 +36,7 @@ export async function syncServerClock(): Promise<number | null> {
   const timer = setTimeout(() => controller.abort(), 6000)
   try {
     const t0 = Date.now()
-    const res = await fetch(`${base}/api/time`, { signal: controller.signal })
+    const res = await fetch(`${base}/time`, { signal: controller.signal })
     const t1 = Date.now()
     if (!res.ok) return null
     const data = (await res.json()) as { now?: number }

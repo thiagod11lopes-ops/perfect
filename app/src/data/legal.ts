@@ -84,7 +84,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'Dados de saúde (sensíveis): respostas da triagem, problemas de saúde, medicamentos e alergias que você informar.',
       'Uso do app: rotina e horários, cartas concluídas, moedas, registros de água, refeições e treinos, notas.',
       'Fotos: imagens que você tira para comprovar as cartas. Elas são reduzidas e enviadas para análise; no aparelho guardamos apenas miniaturas por até 7 dias.',
-      'Conta (opcional): e-mail ou conta Google, para backup na nuvem.',
+      'Conta (opcional): e-mail e senha (guardada de forma protegida pelo Firebase) ou conta Google, para backup na nuvem.',
     ],
   },
   {
@@ -103,15 +103,14 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     title: '5. Com quem compartilhamos',
     paragraphs: [
       'Google (Gemini): recebe as fotos das cartas para análise por IA, sem seu nome ou e-mail.',
-      'Cloudflare: hospeda o servidor que faz a ponte com a IA, guarda a conta e o backup (dados em nuvem, possivelmente fora do Brasil).',
-      'Resend: envia o e-mail com o código de acesso, se você usar login por e-mail.',
+      'Google (Firebase): autentica a conta (e-mail e senha ou Google), guarda o backup do progresso e hospeda o servidor que faz a ponte com a IA (dados em nuvem, possivelmente fora do Brasil).',
       'Não compartilhamos com terceiros além desses operadores, salvo obrigação legal.',
     ],
   },
   {
     title: '6. Por quanto tempo guardamos',
     paragraphs: [
-      'No aparelho: enquanto você usar o app ou até apagar os dados. Na nuvem: enquanto a conta existir; ao excluir a conta, apagamos conta, sessões e backup. Fotos não são armazenadas no servidor depois da análise.',
+      'No aparelho: enquanto você usar o app ou até apagar os dados. Na nuvem: enquanto a conta existir; ao excluir a conta, apagamos o login e o backup. Fotos não são armazenadas no servidor depois da análise.',
     ],
   },
   {

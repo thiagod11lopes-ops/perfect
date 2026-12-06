@@ -1,5 +1,5 @@
 // Item 5: relógio do servidor corrige aparelho com hora errada (e ignora desvios pequenos).
-// Executar: npx tsx scripts/verify-server-clock.mjs   (com wrangler dev em :8798)
+// Executar: npx tsx scripts/verify-server-clock.mjs   (com o Functions Emulator em :5001; ver run-firebase-e2e.mjs)
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { join, dirname } from 'node:path'
 
@@ -9,7 +9,12 @@ globalThis.localStorage = {
   setItem: (k, v) => store.set(k, String(v)),
   removeItem: (k) => store.delete(k),
 }
-globalThis.PERFECT_API_URL = process.env.API_URL || 'http://127.0.0.1:8798'
+globalThis.PERFECT_ENV = {
+  VITE_FIREBASE_API_KEY: 'emulador',
+  VITE_FIREBASE_PROJECT_ID: 'zero-ao-topo-app',
+  VITE_FIREBASE_APP_ID: 'emulador',
+  VITE_FIREBASE_EMULATOR: '1',
+}
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const load = (rel) => import(pathToFileURL(join(root, rel)).href)
 
@@ -34,12 +39,9 @@ check('desvio de 30 s é ignorado', clock.serverOffsetMs() === 0, String(clock.s
 
 // Cenário 3: sincroniza de verdade com o servidor local.
 store.clear()
-// Node não envia Origin como um navegador: simulamos a origem permitida do app.
-const realFetch = globalThis.fetch
-globalThis.fetch = (url, init = {}) => realFetch(url, { ...init, headers: { ...(init.headers ?? {}), Origin: 'http://localhost:5174' } })
 const proc = await import(pathToFileURL(join(root, 'src/utils/serverClock.ts')).href + '?live')
 const measured = await proc.syncServerClock()
-check('sincroniza com /api/time quando a API está configurada', measured !== null && Math.abs(measured) < 5000, `medido=${measured}`)
+check('sincroniza com a função /time quando o Firebase está configurado', measured !== null && Math.abs(measured) < 5000, `medido=${measured}`)
 
 const failed = results.filter((x) => !x).length
 console.log(`\n${results.length - failed}/${results.length} verificações ok`)

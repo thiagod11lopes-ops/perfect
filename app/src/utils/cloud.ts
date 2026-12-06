@@ -1,13 +1,17 @@
+import type { User } from 'firebase/auth'
 import type { AppState } from '../data/types'
-import { apiBase } from './apiConfig'
+import { hasApi } from './apiConfig'
+import { getFirebase, type Firebase } from './firebase'
 
-/** Sessão e backup na nuvem (Worker perfect-api). */
+/** Conta (Firebase Auth) e backup do progresso (Firestore). */
 
 const AUTH_KEY = 'zero-ao-topo-auth-v1'
 const SYNC_KEY = 'zero-ao-topo-sync-v1'
 const REQUEST_TIMEOUT_MS = 15_000
+const MAX_STATE_CHARS = 900_000
 
-export type CloudAuth = { token: string; email: string; expiresAt: number }
+/** Dados mínimos da conta logada (sem senha, sem token: o SDK guarda a sessão). */
+export type CloudAuth = { uid: string; email: string }
 export type CloudSync = {
   /** Versão do backup na nuvem que este aparelho conhece. */
   version: number
@@ -38,14 +42,15 @@ function writeJson(key: string, value: unknown) {
 
 const emptySync: CloudSync = { version: 0, lastSyncAt: null, conflict: false, error: null }
 
-function loadAuth(): CloudAuth | null {
+/** Dica da última conta logada, para a tela não piscar "Entrar" enquanto o SDK confirma a sessão. */
+function loadAuthHint(): CloudAuth | null {
+  if (!hasApi()) return null
   const auth = readJson<CloudAuth>(AUTH_KEY)
-  if (!auth || typeof auth.token !== 'string' || auth.expiresAt <= Date.now()) return null
-  return auth
+  return auth && typeof auth.uid === 'string' && typeof auth.email === 'string' ? auth : null
 }
 
 let snapshot: Snapshot = {
-  auth: loadAuth(),
+  auth: loadAuthHint(),
   sync: { ...emptySync, ...(readJson<CloudSync>(SYNC_KEY) ?? {}), error: null },
   busy: false,
 }
@@ -67,14 +72,14 @@ export const cloudStore = {
   getSnapshot: () => snapshot,
 }
 
-export function getAuthToken(): string | null {
-  return snapshot.auth?.token ?? null
-}
-
 function setAuth(auth: CloudAuth | null) {
+  const prev = snapshot.auth
+  if (prev?.uid === auth?.uid && prev?.email === auth?.email) return
   if (auth) writeJson(AUTH_KEY, auth)
   else localStorage.removeItem(AUTH_KEY)
-  set({ auth })
+  // Outra conta neste aparelho: a versão conhecida da nuvem não vale mais.
+  if (auth && prev && prev.uid !== auth.uid) set({ auth, sync: { ...emptySync } })
+  else set({ auth })
 }
 
 export function setSync(patch: Partial<CloudSync>) {
@@ -86,71 +91,178 @@ export function setCloudBusy(busy: boolean) {
   listeners.forEach((l) => l())
 }
 
-type ApiResult<T> = { status: number; data: (T & { ok?: boolean; error?: string }) | null; networkError?: boolean }
+// ───────────────────────── sessão (Firebase Auth) ─────────────────────────
 
-async function api<T = Record<string, unknown>>(
-  method: string,
-  path: string,
-  body?: unknown,
-  authed = false,
-): Promise<ApiResult<T>> {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
-  try {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-    if (authed && snapshot.auth) headers.Authorization = `Bearer ${snapshot.auth.token}`
-    const res = await fetch(`${apiBase()}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal: controller.signal,
+let firstAuthEvent: Promise<void> | null = null
+
+function watchAuth(): Promise<void> {
+  if (firstAuthEvent) return firstAuthEvent
+  firstAuthEvent = new Promise<void>((resolve) => {
+    if (!hasApi()) return resolve()
+    void getFirebase().then((fb) => {
+      if (!fb) {
+        firstAuthEvent = null
+        return resolve()
+      }
+      fb.authMod.onAuthStateChanged(fb.auth, (user) => {
+        if (user && !user.isAnonymous) setAuth({ uid: user.uid, email: user.email ?? '' })
+        else setAuth(null)
+        resolve()
+      })
     })
-    const data = (await res.json().catch(() => null)) as ApiResult<T>['data']
-    if (authed && res.status === 401) setAuth(null)
-    return { status: res.status, data }
-  } catch {
-    return { status: 0, data: null, networkError: true }
-  } finally {
-    clearTimeout(timer)
-  }
+  })
+  return firstAuthEvent
 }
+
+if (hasApi()) void watchAuth()
 
 const NETWORK_MESSAGE = 'Sem conexão com o servidor. Verifique a internet e tente de novo.'
 
-function messageOf(r: ApiResult<unknown>, fallback: string) {
-  if (r.networkError) return NETWORK_MESSAGE
-  return r.data?.error || fallback
+function withTimeout<T>(p: Promise<T>, ms = REQUEST_TIMEOUT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(Object.assign(new Error('timeout'), { code: 'timeout' })), ms)
+    p.then(
+      (v) => {
+        clearTimeout(timer)
+        resolve(v)
+      },
+      (e) => {
+        clearTimeout(timer)
+        reject(e)
+      },
+    )
+  })
 }
 
-export async function requestEmailCode(email: string): Promise<{ ok: boolean; message?: string; devCode?: string }> {
-  const r = await api<{ devCode?: string }>('POST', '/api/auth/email/request', { email })
-  if (r.status === 200 && r.data?.ok) return { ok: true, devCode: r.data.devCode }
-  return { ok: false, message: messageOf(r, 'Não foi possível enviar o código.') }
+/** SDK pronto e primeira checagem de sessão concluída (no máximo ~8 s). */
+async function ready(): Promise<Firebase | null> {
+  const fb = await getFirebase()
+  if (!fb) return null
+  await Promise.race([watchAuth(), new Promise<void>((r) => setTimeout(r, 8000))])
+  return fb
 }
 
-type LoginData = { token: string; email: string; expiresAt: number }
+function realUser(fb: Firebase): User | null {
+  const user = fb.auth.currentUser
+  return user && !user.isAnonymous ? user : null
+}
 
-async function finishLogin(r: ApiResult<LoginData>): Promise<{ ok: boolean; message?: string }> {
-  if (r.status === 200 && r.data?.ok && r.data.token) {
-    setSync({ ...emptySync })
-    setAuth({ token: r.data.token, email: r.data.email, expiresAt: r.data.expiresAt })
-    return { ok: true }
+const AUTH_MESSAGES: Record<string, string> = {
+  'auth/invalid-email': 'E-mail inválido.',
+  'auth/missing-email': 'Informe o e-mail.',
+  'auth/missing-password': 'Informe a senha.',
+  'auth/weak-password': 'Senha fraca. Use pelo menos 8 caracteres.',
+  'auth/email-already-in-use': 'Já existe uma conta com este e-mail. Use "Entrar" ou "Esqueci a senha".',
+  'auth/invalid-credential': 'E-mail ou senha incorretos.',
+  'auth/wrong-password': 'E-mail ou senha incorretos.',
+  'auth/user-not-found': 'E-mail ou senha incorretos.',
+  'auth/user-disabled': 'Esta conta foi desativada.',
+  'auth/too-many-requests': 'Muitas tentativas. Aguarde alguns minutos e tente de novo.',
+  'auth/network-request-failed': NETWORK_MESSAGE,
+  'auth/popup-closed-by-user': 'Login com o Google cancelado.',
+  'auth/cancelled-popup-request': 'Login com o Google cancelado.',
+  'auth/popup-blocked': 'O navegador bloqueou a janela do Google. Libere pop-ups e tente de novo.',
+  'auth/operation-not-allowed': 'Este tipo de login ainda não foi ativado no servidor.',
+  'auth/requires-recent-login': 'Por segurança, saia da conta, entre de novo e repita a operação.',
+  'auth/unauthorized-domain': 'Este endereço do app não está autorizado para login com o Google.',
+}
+
+function errorCode(err: unknown): string {
+  return typeof err === 'object' && err && 'code' in err ? String((err as { code: unknown }).code) : ''
+}
+
+function authMessage(err: unknown, fallback: string): string {
+  const code = errorCode(err)
+  if (code === 'timeout') return NETWORK_MESSAGE
+  return AUTH_MESSAGES[code] ?? fallback
+}
+
+type Result = { ok: boolean; message?: string }
+
+async function finishLogin(): Promise<Result> {
+  setSync({ ...emptySync })
+  return { ok: true }
+}
+
+const NO_BACKEND: Result = { ok: false, message: 'O backup na nuvem ainda não está ativado nesta versão do app.' }
+
+export async function signInWithEmail(email: string, password: string): Promise<Result> {
+  const fb = await ready()
+  if (!fb) return NO_BACKEND
+  try {
+    await withTimeout(fb.authMod.signInWithEmailAndPassword(fb.auth, email.trim(), password))
+    return await finishLogin()
+  } catch (err) {
+    return { ok: false, message: authMessage(err, 'Não foi possível entrar.') }
   }
-  return { ok: false, message: messageOf(r, 'Não foi possível entrar.') }
 }
 
-export async function verifyEmailCode(email: string, code: string) {
-  return finishLogin(await api<LoginData>('POST', '/api/auth/email/verify', { email, code }))
+export async function signUpWithEmail(email: string, password: string): Promise<Result> {
+  const fb = await ready()
+  if (!fb) return NO_BACKEND
+  try {
+    await withTimeout(fb.authMod.createUserWithEmailAndPassword(fb.auth, email.trim(), password))
+    return await finishLogin()
+  } catch (err) {
+    return { ok: false, message: authMessage(err, 'Não foi possível criar a conta.') }
+  }
 }
 
-export async function googleLogin(idToken: string) {
-  return finishLogin(await api<LoginData>('POST', '/api/auth/google', { idToken }))
+export async function sendPasswordReset(email: string): Promise<Result> {
+  const fb = await ready()
+  if (!fb) return NO_BACKEND
+  try {
+    await withTimeout(fb.authMod.sendPasswordResetEmail(fb.auth, email.trim()))
+    return { ok: true }
+  } catch (err) {
+    // E-mail inexistente também vira "ok": não revelamos quais e-mails têm conta.
+    if (errorCode(err) === 'auth/user-not-found') return { ok: true }
+    return { ok: false, message: authMessage(err, 'Não foi possível enviar o e-mail de redefinição.') }
+  }
 }
 
-export function logout() {
+/** Login com o Google por janela (web/PWA). No app nativo (Capacitor) use e-mail e senha. */
+export function googleLoginSupported(): boolean {
+  const cap = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
+  return hasApi() && !cap?.isNativePlatform?.()
+}
+
+export async function signInWithGoogle(): Promise<Result> {
+  const fb = await ready()
+  if (!fb) return NO_BACKEND
+  try {
+    const provider = new fb.authMod.GoogleAuthProvider()
+    provider.setCustomParameters({ prompt: 'select_account' })
+    await fb.authMod.signInWithPopup(fb.auth, provider)
+    return await finishLogin()
+  } catch (err) {
+    return { ok: false, message: authMessage(err, 'Não foi possível entrar com o Google.') }
+  }
+}
+
+export async function logout(): Promise<void> {
   setAuth(null)
   setSync({ ...emptySync })
+  const fb = await getFirebase()
+  if (fb) await fb.authMod.signOut(fb.auth).catch(() => undefined)
 }
+
+/**
+ * Token para as Cloud Functions (verificação de foto). Sem conta, usa uma sessão anônima só
+ * para contar a cota diária; nunca vira "conta logada" na interface.
+ */
+export async function getApiToken(): Promise<string | null> {
+  const fb = await ready()
+  if (!fb) return null
+  try {
+    if (!fb.auth.currentUser) await withTimeout(fb.authMod.signInAnonymously(fb.auth), 8000)
+    return (await fb.auth.currentUser?.getIdToken()) ?? null
+  } catch {
+    return null
+  }
+}
+
+// ───────────────────────── backup (Firestore) ─────────────────────────
 
 /** Estado sem fotos (a nuvem guarda só progresso, textos e configurações). */
 export function backupPayload(state: AppState): Partial<AppState> {
@@ -174,37 +286,80 @@ export function backupPayload(state: AppState): Partial<AppState> {
 
 export type RemoteBackup = { exists: boolean; version: number; updatedAt?: number; state?: Partial<AppState> }
 
-export async function fetchBackup(): Promise<{ ok: boolean; backup?: RemoteBackup; message?: string }> {
-  const r = await api<RemoteBackup>('GET', '/api/backup', undefined, true)
-  if (r.status === 200 && r.data?.ok) {
-    const { exists, version, updatedAt, state } = r.data
-    return { ok: true, backup: { exists: !!exists, version: version ?? 0, updatedAt, state } }
-  }
-  return { ok: false, message: messageOf(r, 'Não foi possível ler o backup.') }
+function backupRef(fb: Firebase, uid: string) {
+  return fb.fsMod.doc(fb.db, 'users', uid, 'backup', 'current')
 }
+
+function firestoreMessage(err: unknown, fallback: string): string {
+  const code = errorCode(err)
+  if (code === 'timeout' || code === 'unavailable' || code === 'deadline-exceeded') return NETWORK_MESSAGE
+  if (code === 'permission-denied') return 'Sem permissão para acessar o backup. Entre na conta de novo.'
+  return fallback
+}
+
+export async function fetchBackup(): Promise<{ ok: boolean; backup?: RemoteBackup; message?: string }> {
+  const fb = await ready()
+  const user = fb ? realUser(fb) : null
+  if (!fb || !user) return { ok: false, message: 'Entre na sua conta primeiro.' }
+  try {
+    const snap = await withTimeout(fb.fsMod.getDoc(backupRef(fb, user.uid)))
+    if (!snap.exists()) return { ok: true, backup: { exists: false, version: 0 } }
+    const data = snap.data() as { version?: number; updatedAt?: { toMillis?: () => number }; stateJson?: string }
+    const state = JSON.parse(data.stateJson ?? '{}') as Partial<AppState>
+    return {
+      ok: true,
+      backup: {
+        exists: true,
+        version: Number(data.version) || 0,
+        updatedAt: data.updatedAt?.toMillis?.(),
+        state,
+      },
+    }
+  } catch (err) {
+    return { ok: false, message: firestoreMessage(err, 'Não foi possível ler o backup.') }
+  }
+}
+
+class ConflictError extends Error {}
 
 export async function pushBackup(
   state: AppState,
   opts: { force?: boolean } = {},
 ): Promise<{ ok: boolean; conflict?: boolean; message?: string }> {
-  if (!snapshot.auth) return { ok: false, message: 'Entre na sua conta primeiro.' }
-  const r = await api<{ version: number; updatedAt: number }>(
-    'PUT',
-    '/api/backup',
-    { state: backupPayload(state), baseVersion: snapshot.sync.version, force: opts.force === true },
-    true,
-  )
-  if (r.status === 200 && r.data?.ok) {
-    setSync({ version: r.data.version, lastSyncAt: r.data.updatedAt, conflict: false, error: null })
+  const fb = await ready()
+  const user = fb ? realUser(fb) : null
+  if (!fb || !user) return { ok: false, message: 'Entre na sua conta primeiro.' }
+  const stateJson = JSON.stringify(backupPayload(state))
+  if (stateJson.length > MAX_STATE_CHARS) {
+    const message = 'Backup grande demais para a nuvem.'
+    setSync({ error: message })
+    return { ok: false, message }
+  }
+  const baseVersion = snapshot.sync.version
+  const ref = backupRef(fb, user.uid)
+  try {
+    const nextVersion = await withTimeout(
+      fb.fsMod.runTransaction(fb.db, async (tx) => {
+        const cur = await tx.get(ref)
+        const remote = cur.exists() ? Number((cur.data() as { version?: number }).version) || 0 : 0
+        if (remote !== baseVersion && opts.force !== true) throw new ConflictError()
+        const version = remote + 1
+        tx.set(ref, { version, updatedAt: fb.fsMod.serverTimestamp(), stateJson })
+        return version
+      }),
+    )
+    const now = Date.now()
+    setSync({ version: nextVersion, lastSyncAt: now, conflict: false, error: null })
     return { ok: true }
+  } catch (err) {
+    if (err instanceof ConflictError) {
+      setSync({ conflict: true })
+      return { ok: false, conflict: true, message: 'O backup na nuvem mudou em outro aparelho.' }
+    }
+    const message = firestoreMessage(err, 'Não foi possível salvar o backup.')
+    setSync({ error: message })
+    return { ok: false, message }
   }
-  if (r.status === 409) {
-    setSync({ conflict: true })
-    return { ok: false, conflict: true, message: messageOf(r, 'O backup mudou em outro aparelho.') }
-  }
-  const message = messageOf(r, 'Não foi possível salvar o backup.')
-  setSync({ error: message })
-  return { ok: false, message }
 }
 
 /** Marca a versão da nuvem como conhecida (após restaurar). */
@@ -212,12 +367,21 @@ export function adoptRemoteVersion(version: number, updatedAt?: number) {
   setSync({ version, lastSyncAt: updatedAt ?? Date.now(), conflict: false, error: null })
 }
 
-export async function deleteRemoteAccount(): Promise<{ ok: boolean; message?: string }> {
-  if (!snapshot.auth) return { ok: true }
-  const r = await api('DELETE', '/api/account', undefined, true)
-  if (r.status === 200 && r.data?.ok) {
-    logout()
+/** Apaga o backup e a conta de login (LGPD). Pode pedir novo login por segurança do Firebase. */
+export async function deleteRemoteAccount(): Promise<Result> {
+  const fb = await ready()
+  const user = fb ? realUser(fb) : null
+  if (!fb || !user) {
+    if (snapshot.auth) await logout()
     return { ok: true }
   }
-  return { ok: false, message: messageOf(r, 'Não foi possível apagar a conta.') }
+  try {
+    await withTimeout(fb.fsMod.deleteDoc(backupRef(fb, user.uid)))
+    await withTimeout(fb.authMod.deleteUser(user))
+    setAuth(null)
+    setSync({ ...emptySync })
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, message: authMessage(err, firestoreMessage(err, 'Não foi possível apagar a conta.')) }
+  }
 }

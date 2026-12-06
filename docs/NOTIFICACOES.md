@@ -22,7 +22,7 @@ O service worker (`public/sw.js`) já trata `push` e `notificationclick`. Falta 
 
 1. Gerar chaves VAPID (`npx web-push generate-vapid-keys`).
 2. Guardar a inscrição (`PushSubscription`) de cada usuário no Worker `perfect-api` (nova tabela no D1).
-3. Enviar o push no horário de cada carta (Cron Trigger do Cloudflare) assinando com a chave privada VAPID.
+3. Enviar o push no horário de cada carta (Cloud Function agendada do Firebase) assinando com a chave privada VAPID.
 4. No app, chamar `registration.pushManager.subscribe({ applicationServerKey })` ao ligar os lembretes.
 
 Nada disso foi implementado porque exige as suas chaves e um deploy; no celular, o caminho recomendado é o

@@ -1,5 +1,5 @@
 // Item 10: lembretes (notificações), revogar consentimento de IA, exportar e apagar dados.
-// Executar: npx tsx scripts/verify-privacy-data.mjs   (app em :5173; a parte da nuvem usa :5174 + wrangler :8798)
+// Executar: npx tsx scripts/verify-privacy-data.mjs   (app em :5173; a parte da nuvem usa :5174 + emuladores Firebase)
 import { chromium } from 'playwright'
 import { fillSignupAndAccept } from './_onboard.mjs'
 import { readFileSync } from 'node:fs'
@@ -184,12 +184,13 @@ await ctx.close()
   check('canal nativo: desligar cancela os agendados', off.schedule.length === 0 && off.cancel >= 1)
   await ctxN.close()
 }
-// ---- 3) apagar também a conta na nuvem (precisa do wrangler dev) ----
-const apiUrl = process.env.API_URL || 'http://127.0.0.1:8798'
+// ---- 3) apagar também a conta na nuvem (precisa dos emuladores Firebase) ----
+const AUTH_ADMIN = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/zero-ao-topo-app/accounts:batchGet?maxResults=500'
+const FS = 'http://127.0.0.1:8085/v1/projects/zero-ao-topo-app/databases/(default)/documents'
 const cloudBase = process.env.CLOUD_URL || 'http://localhost:5174'
-const apiUp = await fetch(`${apiUrl}/api/time`, { headers: { Origin: 'http://localhost:5174' } }).then((r) => r.ok, () => false)
+const apiUp = await fetch(AUTH_ADMIN, { headers: { Authorization: 'Bearer owner' } }).then((r) => r.ok, () => false)
 if (!apiUp) {
-  console.log('(parte da nuvem ignorada: wrangler dev não está em :8798)')
+  console.log('(parte da nuvem ignorada: emuladores Firebase não estão ativos)')
 } else {
   const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } })
   const p2 = await ctx2.newPage()
@@ -202,22 +203,25 @@ if (!apiUp) {
   await p2.getByText('Dia de preparação').waitFor()
   await p2.goto(`${cloudBase}/conta`, { waitUntil: 'networkidle' })
   const email = `apagar${Date.now()}@example.com`
+  await p2.locator('[data-account-toggle]').click()
   await p2.fill('#account-email', email)
-  await p2.getByRole('button', { name: 'Enviar código por e-mail' }).click()
-  await p2.locator('[data-dev-code]').waitFor()
-  await p2.fill('#account-code', await p2.locator('[data-dev-code]').innerText())
-  await p2.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await p2.fill('#account-password', 'senha-segura-123')
+  await p2.locator('[data-account-submit]').click()
   await p2.locator('[data-account="logged"]').waitFor()
-  await p2.waitForTimeout(800)
-  const token = await p2.evaluate(() => JSON.parse(localStorage.getItem('zero-ao-topo-auth-v1'))?.token)
-  const me = () => fetch(`${apiUrl}/api/me`, { headers: { Authorization: `Bearer ${token}`, Origin: 'http://localhost:5174' } })
-  check('conta existe antes de apagar', (await me()).status === 200)
+  await p2.locator('.account-message', { hasText: 'já está salvo na nuvem' }).waitFor({ timeout: 20000 })
+  const uid = await p2.evaluate(() => JSON.parse(localStorage.getItem('zero-ao-topo-auth-v1'))?.uid)
+  const accounts = async () => (await (await fetch(AUTH_ADMIN, { headers: { Authorization: 'Bearer owner' } })).json()).users ?? []
+  const backupStatus = async () => (await fetch(`${FS}/users/${uid}/backup/current`, { headers: { Authorization: 'Bearer owner' } })).status
+  check('conta existe antes de apagar', (await accounts()).some((u) => u.email === email))
+  check('backup existe antes de apagar', (await backupStatus()) === 200)
   await p2.goto(`${cloudBase}/dados`, { waitUntil: 'networkidle' })
   check('opção de apagar a nuvem aparece logado', (await p2.locator('[data-field="erase-cloud"]').count()) === 1)
   await p2.fill('#erase-confirm', 'APAGAR')
   await Promise.all([p2.waitForURL((u) => !u.pathname.endsWith('/dados')), p2.locator('[data-action="erase-data"]').click()])
   await p2.waitForLoadState('networkidle')
-  check('conta apagada no servidor (token não vale mais)', (await me()).status === 401)
+  await p2.waitForTimeout(500)
+  check('conta apagada no servidor (e-mail não existe mais)', !(await accounts()).some((u) => u.email === email))
+  check('backup apagado no servidor', (await backupStatus()) === 404)
   check('sessão local removida', (await p2.evaluate(() => localStorage.getItem('zero-ao-topo-auth-v1'))) === null)
   await ctx2.close()
 }

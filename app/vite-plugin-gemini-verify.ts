@@ -20,7 +20,7 @@ type Core = {
 
 async function loadCore(): Promise<Core> {
   const href = pathToFileURL(
-    path.resolve(process.cwd(), 'scripts/gemini-verify-core.mjs'),
+    path.resolve(process.cwd(), '../firebase/functions/src/gemini-core.js'),
   ).href
   return (await import(href)) as Core
 }

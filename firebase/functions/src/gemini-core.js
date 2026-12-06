@@ -1,4 +1,4 @@
-/** Núcleo compartilhado: Vite middleware e referência para o Worker. */
+/** Núcleo da verificação por IA: usado pela Cloud Function `api` e pelo middleware do Vite (dev). */
 
 export const GEMINI_MODEL = 'gemini-3.5-flash-lite'
 

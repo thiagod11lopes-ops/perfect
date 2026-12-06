@@ -30,12 +30,13 @@ jobs:
       - name: Install and build
         working-directory: app
         env:
-          # URL pública do Worker (ex.: https://perfect-gemini-verify.xxx.workers.dev)
-          # Sem isso, fotos de dieta/água no Pages não passam pela Gemini.
-          VITE_GEMINI_PROXY_URL: ${{ secrets.VITE_GEMINI_PROXY_URL }}
-          # Conta, backup e horário do servidor (Worker perfect-api — docs/BACKEND_SETUP.md).
-          VITE_API_URL: ${{ secrets.VITE_API_URL }}
-          VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
+          # Firebase (conta, backup e verificação de fotos). Valores PÚBLICOS por desenho do Firebase:
+          # a segurança está nas regras do Firestore e na autenticação (firebase/firestore.rules).
+          VITE_FIREBASE_API_KEY: AIzaSyDf0blYAZVUeE2hoCMgk-n20xE-OTPV0qE
+          VITE_FIREBASE_AUTH_DOMAIN: zero-ao-topo-app.firebaseapp.com
+          VITE_FIREBASE_PROJECT_ID: zero-ao-topo-app
+          VITE_FIREBASE_APP_ID: 1:898488524362:web:19b1a1933a81c355a710b3
+          VITE_FIREBASE_MESSAGING_SENDER_ID: '898488524362'
         run: |
           npm ci
           npm run build:ghpages
