@@ -190,3 +190,47 @@ export function buildChallengeIcs(opts: {
     occurrenceCount: occurrences.length,
   }
 }
+
+export interface ReminderItem {
+  /** Id numérico estável (cabe em int32), exigido pelas notificações locais nativas. */
+  id: number
+  at: Date
+  title: string
+  body: string
+}
+
+function stableId(text: string): number {
+  let h = 0
+  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0
+  return Math.abs(h) % 2_000_000_000
+}
+
+/**
+ * Próximos lembretes (abertura de cada carta de horário) entre `from` e `from + hours`.
+ * Função pura: serve tanto às notificações locais nativas quanto às do navegador.
+ */
+export function buildReminderPlan(opts: {
+  startDate: string
+  routine: WeeklyRoutine
+  profileWeight?: string
+  from: Date
+  hours: number
+}): ReminderItem[] {
+  const fromKey = toISODate(opts.from)
+  const until = opts.from.getTime() + opts.hours * 3_600_000
+  const items: ReminderItem[] = []
+  for (const occ of collectOccurrences(opts.startDate, opts.routine, opts.profileWeight, fromKey)) {
+    const at = new Date(occ.date)
+    at.setHours(0, occ.startMin, 0, 0)
+    const ms = at.getTime()
+    if (ms <= opts.from.getTime() || ms > until) continue
+    const endMin = occ.startMin + occ.durationMin
+    items.push({
+      id: stableId(`${toISODate(at)}|${occ.startMin}|${occ.title}`),
+      at,
+      title: `Zero ao Topo · ${occ.title}`,
+      body: `Carta aberta até ${fmtHm(endMin)}. Abra o app e conclua agora.`,
+    })
+  }
+  return items.sort((a, b) => a.at.getTime() - b.at.getTime())
+}

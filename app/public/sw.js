@@ -4,7 +4,7 @@
  * - Nunca intercepta POST (verificação Gemini), outros domínios nem requisições com Range (vídeos).
  * Para forçar atualização do cache em todos os aparelhos, aumente CACHE_VERSION.
  */
-const CACHE_VERSION = 'v1'
+const CACHE_VERSION = 'v2'
 const CACHE_NAME = `zero-ao-topo-${CACHE_VERSION}`
 const SCOPE = self.registration.scope
 const PRECACHE = [SCOPE, `${SCOPE}manifest.webmanifest`, `${SCOPE}icons/icon-192.png`, `${SCOPE}icons/icon-512.png`]
@@ -78,4 +78,37 @@ self.addEventListener('fetch', (event) => {
     return
   }
   event.respondWith(staleWhileRevalidate(request))
+})
+
+/* Push (preparado para Web Push com VAPID; só recebe se o backend enviar — ver docs/NOTIFICACOES.md)
+ * e clique em qualquer notificação do app: foca/abre o app. */
+self.addEventListener('push', (event) => {
+  let data = {}
+  try {
+    data = event.data ? event.data.json() : {}
+  } catch {
+    data = { body: event.data ? event.data.text() : '' }
+  }
+  const title = data.title || 'Zero ao Topo'
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || 'Tem uma carta esperando por você.',
+      icon: `${SCOPE}icons/icon-192.png`,
+      tag: data.tag || 'zat-push',
+      data: { url: data.url || SCOPE },
+    }),
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const target = (event.notification.data && event.notification.data.url) || SCOPE
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if (client.url.startsWith(SCOPE) && 'focus' in client) return client.focus()
+      }
+      return self.clients.openWindow ? self.clients.openWindow(target) : undefined
+    }),
+  )
 })

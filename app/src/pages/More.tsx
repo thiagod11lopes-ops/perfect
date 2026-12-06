@@ -350,6 +350,11 @@ export function More() {
           <span><strong>Privacidade e termos</strong><br /><span className="muted">Política de Privacidade e Termos de Uso</span></span>
           <span className="muted">abrir</span>
         </Link>
+        <Link to={path('/dados')} className="check-row">
+          <span className="check-box">🛡</span>
+          <span><strong>Privacidade e dados</strong><br /><span className="muted">Lembretes, exportar e apagar meus dados</span></span>
+          <span className="muted">abrir</span>
+        </Link>
         <Link to={path('/conta')} className="check-row">
           <span className="check-box">☁</span>
           <span><strong>Conta e backup</strong><br /><span className="muted">Entrar, salvar na nuvem, trocar de aparelho</span></span>

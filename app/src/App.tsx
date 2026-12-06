@@ -6,6 +6,7 @@ import { Layout } from './components/Layout'
 import { MobileLayout } from './components/MobileLayout'
 import { PhoneShell } from './components/PhoneShell'
 import { Account } from './pages/Account'
+import { DataPrivacy } from './pages/DataPrivacy'
 import { Admin } from './pages/Admin'
 import { Diet } from './pages/Diet'
 import { Home } from './pages/Home'
@@ -48,6 +49,7 @@ function AppRoutes() {
       <Route path="progresso" element={<Progress />} />
       <Route path="premio" element={<Prize />} />
       <Route path="conta" element={<Account />} />
+      <Route path="dados" element={<DataPrivacy />} />
       <Route path="mais" element={<More />} />
     </>
   )
@@ -80,6 +82,7 @@ function AppRoutes() {
         <Route path="/progresso" element={<Progress />} />
         <Route path="/premio" element={<Prize />} />
         <Route path="/conta" element={<Account />} />
+        <Route path="/dados" element={<DataPrivacy />} />
         <Route path="/mais" element={<More />} />
       </Route>
 

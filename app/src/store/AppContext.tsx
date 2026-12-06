@@ -7,6 +7,7 @@ import {
 } from 'react'
 import { sanitizePrizes } from '../data/prize'
 import { CloudSyncHost } from '../components/CloudSyncHost'
+import { ReminderHost } from '../components/ReminderHost'
 import { PendingVerificationHost } from '../components/PendingVerificationHost'
 import { Week1RestartScheduler } from '../components/Week1RestartScheduler'
 import {
@@ -1931,6 +1932,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       <Week1RestartScheduler />
       <PendingVerificationHost />
       <CloudSyncHost />
+      <ReminderHost />
       {children}
     </AppContext.Provider>
   )
