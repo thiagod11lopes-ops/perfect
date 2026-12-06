@@ -55,20 +55,35 @@ export function getExpectedMealItems(
   return { mealKey, title: meal.title, items: meal.items }
 }
 
+/** O verificador não respondeu (rede, limite de uso, servidor): não é rejeição da foto. */
+export class VerifyUnavailableError extends Error {
+  constructor(detail: string) {
+    super(detail)
+    this.name = 'VerifyUnavailableError'
+  }
+}
+
+const UNAVAILABLE_MESSAGE = /^(Falha na verificação Gemini|Servidor sem GEMINI)/
+
 async function postVerify(body: Record<string, unknown>): Promise<AiVerdict> {
   const res = await fetch(verifyEndpoint(), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
+  if (res.status === 429 || res.status >= 500) {
+    throw new VerifyUnavailableError(`HTTP ${res.status}`)
+  }
   const data = (await res.json().catch(() => null)) as AiVerdict | null
   if (!data || typeof data.approved !== 'boolean') {
-    throw new Error(`Proxy ${res.status}: resposta inválida`)
+    throw new VerifyUnavailableError(`resposta inválida (HTTP ${res.status})`)
   }
+  const unavailable = Boolean(data.unavailable) || UNAVAILABLE_MESSAGE.test(data.message || '')
   return {
     approved: data.approved,
     confidence: Number(data.confidence) || 0,
     message: data.message || (data.approved ? 'Evidência aceita.' : 'Evidência rejeitada.'),
+    ...(unavailable ? { unavailable: true } : {}),
   }
 }
 

@@ -299,6 +299,7 @@ export async function handleVerifyPhoto(apiKey, body) {
     return {
       approved: false,
       confidence: 0,
+      unavailable: true,
       message: 'Servidor sem GEMINI_API_KEY configurada.',
     }
   }

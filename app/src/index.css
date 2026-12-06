@@ -12422,3 +12422,25 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   grid-area: btn;
   width: 100%;
 }
+.deck-hold-notice {
+  margin: 0 0 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 12px;
+  background: rgba(255, 196, 61, 0.12);
+  border: 1px solid rgba(255, 196, 61, 0.45);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.deck-hold-notice-close {
+  flex: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 0.3rem 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}

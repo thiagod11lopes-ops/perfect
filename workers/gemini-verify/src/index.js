@@ -298,6 +298,7 @@ async function handleVerifyPhoto(apiKey, body) {
     return {
       approved: false,
       confidence: 0,
+      unavailable: true,
       message: 'Servidor sem GEMINI_API_KEY configurada.',
     }
   }
@@ -364,7 +365,13 @@ function jsonResponse(allowedOrigin, status, payload) {
 }
 
 function rejected(origin, status, message) {
-  return jsonResponse(origin, status, { approved: false, confidence: 0, message })
+  return jsonResponse(origin, status, {
+    approved: false,
+    confidence: 0,
+    message,
+    // 429 = limite de uso: o app deve tentar de novo mais tarde, sem punir o usuário.
+    ...(status === 429 ? { unavailable: true } : {}),
+  })
 }
 
 function clientKey(req) {
@@ -428,6 +435,7 @@ export default {
       return jsonResponse(origin, 200, {
         approved: false,
         confidence: 0.1,
+        unavailable: true,
         message: `Falha na verificação Gemini: ${detail}`,
       })
     }

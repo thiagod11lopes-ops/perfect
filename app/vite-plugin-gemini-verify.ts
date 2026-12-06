@@ -71,6 +71,7 @@ export function geminiVerifyPlugin(): Plugin {
             JSON.stringify({
               approved: false,
               confidence: 0.1,
+              unavailable: true,
               message: `Falha na verificação Gemini: ${detail}`,
             }),
           )

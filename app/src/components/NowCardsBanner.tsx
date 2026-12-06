@@ -40,7 +40,7 @@ interface Props {
 /** "Carta do momento": o que fazer agora, sem precisar rolar pelas cartas já perdidas. */
 export function NowCardsBanner({ cards, nowMs, clockMinutes, onOpen }: Props) {
   const openNow = cards
-    .filter((c) => c.status === 'active' || c.status === 'analyzing')
+    .filter((c) => (c.status === 'active' || c.status === 'analyzing') && !c.pendingVerification)
     .sort((a, b) => (a.deadlineAt ?? Infinity) - (b.deadlineAt ?? Infinity))
   const next =
     openNow.length === 0

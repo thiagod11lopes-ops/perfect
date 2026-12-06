@@ -72,6 +72,7 @@ import { useAppBase } from '../hooks/useAppBase'
 import { useAppClock } from '../hooks/useAppClock'
 import { useApp } from '../store/AppContext'
 import { verifyChallengePhoto } from '../utils/verifyChallengePhoto'
+import { pendingPhotoKey, savePendingPhoto } from '../utils/pendingPhotos'
 import {
   challengeDayIndexForDateKey,
   isSonoRoutineChallengeId,
@@ -198,6 +199,7 @@ export function DailyChallenges({
   const [capturedAt, setCapturedAt] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [holdNotice, setHoldNotice] = useState('')
   const [rouletteCelebrating, setRouletteCelebrating] = useState(false)
   const [wordSearchStartLevel, setWordSearchStartLevel] = useState<WordSearchLevel | null>(null)
   const [celebration, setCelebration] = useState<{
@@ -407,6 +409,11 @@ export function DailyChallenges({
     } else if (card.status === 'completed' || card.status === 'expired') {
       return
     }
+    // Foto já enviada, aguardando o verificador voltar: nada a fazer na carta por enquanto.
+    if (card.pendingVerification) {
+      setHoldNotice('Essa foto já foi enviada e será conferida assim que o verificador voltar.')
+      return
+    }
     // Análise antiga sem request em voo (ex.: reload) não pode travar o modal
     if (card.status === 'analyzing' && !busy) {
       dispatch({
@@ -452,6 +459,15 @@ export function DailyChallenges({
     setError('')
     setPreview(dataUrl)
     setCapturedAt(shotAt)
+    // Foto tirada dentro da janela garante alguns minutos para concluir.
+    if (activeCard) {
+      dispatch({
+        type: 'MARK_CARD_CAPTURED',
+        dateKey: ctx.dateKey,
+        challengeId: activeCard.challengeId,
+        at: shotAt,
+      })
+    }
   }
 
   const workoutTimingFor = (card: DayCard): WorkoutTiming | null => {
@@ -786,7 +802,7 @@ export function DailyChallenges({
     if (
       !isMainWorkoutCard(activeCard) &&
       activeCard.deadlineAt &&
-      nowMs >= activeCard.deadlineAt
+      (capturedAt ?? nowMs) >= activeCard.deadlineAt
     ) {
       dispatch({ type: 'EXPIRE_OVERDUE_CARDS', dateKey: ctx.dateKey, minutes: clockMinutes })
       finishCloseModal()
@@ -807,7 +823,7 @@ export function DailyChallenges({
     if (
       !isMainWorkoutCard(activeCard) &&
       activeCard.deadlineAt &&
-      nowMs >= activeCard.deadlineAt
+      (capturedAt ?? nowMs) >= activeCard.deadlineAt
     ) {
       dispatch({ type: 'EXPIRE_OVERDUE_CARDS', dateKey: ctx.dateKey, minutes: clockMinutes })
       finishCloseModal()
@@ -837,6 +853,20 @@ export function DailyChallenges({
         fileName: `foto-${capturedAt ?? Date.now()}.jpg`,
         capturedAt: capturedAt ?? undefined,
       })
+      if (verdict.unavailable) {
+        // O verificador não respondeu: a foto fica guardada e a carta não expira.
+        savePendingPhoto(pendingPhotoKey(ctx.dateKey, challengeId), preview)
+        dispatch({
+          type: 'HOLD_CARD_VERIFICATION',
+          dateKey: ctx.dateKey,
+          challengeId,
+          capturedAt: capturedAt ?? nowMs,
+          aiMessage: verdict.message,
+        })
+        setHoldNotice(verdict.message)
+        finishCloseModal()
+        return
+      }
       if (verdict.approved) {
         // Guarda só uma miniatura no aparelho (a foto cheia já foi usada na verificação).
         const thumbnail = await dataUrlToThumbnail(preview).catch(() => '')
@@ -985,6 +1015,15 @@ export function DailyChallenges({
           <strong>Baralho finalizado</strong>
           <span className="muted">+{formatCoins(earned)} moedinhas hoje</span>
         </div>
+      ) : null}
+
+      {holdNotice ? (
+        <p className="deck-hold-notice" role="status">
+          {holdNotice}
+          <button type="button" className="deck-hold-notice-close" onClick={() => setHoldNotice('')}>
+            OK
+          </button>
+        </p>
       ) : null}
 
       <div className="deck-grid" role="list" aria-label="Rotina do dia">
@@ -1138,6 +1177,14 @@ export function DailyChallenges({
               onRetake={() => {
                 setPreview(null)
                 setCapturedAt(null)
+                if (activeCard) {
+                  dispatch({
+                    type: 'MARK_CARD_CAPTURED',
+                    dateKey: ctx.dateKey,
+                    challengeId: activeCard.challengeId,
+                    at: null,
+                  })
+                }
               }}
               onSubmit={submit}
               onConfirm={submitConfirm}
@@ -1284,8 +1331,9 @@ function DeckTile({
     gameId === 'quiz'
   const entertainmentChallenge = roletaChallenge || skillChallenge
   const gameStarBack = dayChallenge || entertainmentChallenge
-  const timeLabel =
-    card.windowKind === 'interval'
+  const timeLabel = card.pendingVerification
+    ? 'Verificação pendente'
+    : card.windowKind === 'interval'
       ? formatWindowRange(card.windowStartMinutes, card.windowEndMinutes)
       : formatUnlockTime(card.windowStartMinutes)
   const showSchedule = !hideSchedule && !gameStarBack

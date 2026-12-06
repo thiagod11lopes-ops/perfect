@@ -2,6 +2,8 @@ export type AiVerdict = {
   approved: boolean
   confidence: number
   message: string
+  /** true = o verificador não respondeu (rede, limite, servidor); não é rejeição da foto. */
+  unavailable?: boolean
 }
 
 /**

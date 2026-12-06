@@ -162,6 +162,10 @@ export interface DayCard {
   gamePlayEpoch?: number
   /** Líquido da roleta (±moedas) — usado para desfazer saldo ao reiniciar a carta. */
   gameSettleNet?: number
+  /** Foto enviada dentro da janela, mas o verificador estava indisponível: valida depois. */
+  pendingVerification?: { capturedAt: number; since: number }
+  /** Foto tirada dentro da janela: a carta não expira até este instante (tempo p/ concluir). */
+  captureGraceUntil?: number
 }
 
 export interface DayQueue {

@@ -5,6 +5,7 @@ import {
   useReducer,
   type ReactNode,
 } from 'react'
+import { PendingVerificationHost } from '../components/PendingVerificationHost'
 import { Week1RestartScheduler } from '../components/Week1RestartScheduler'
 import {
   type DailyChallenge,
@@ -196,6 +197,9 @@ function lockCard(card: DayCard): DayCard {
   }
 }
 
+/** Tempo para tocar em concluir depois de tirar a foto dentro da janela. */
+const CAPTURE_GRACE_MS = 3 * 60_000
+
 type WindowStateOpts = {
   devMode?: boolean
   devGameCardReplayEpoch?: number
@@ -276,6 +280,13 @@ function applyWindowState(
     }
   }
 
+  // Foto já enviada dentro da janela: a análise (ou a espera pelo verificador) não pode perder a carta.
+  if (card.status === 'analyzing') return card
+  // Foto tirada dentro da janela: dá alguns minutos para tocar em concluir.
+  if (card.status === 'active' && card.captureGraceUntil != null && nowMs < card.captureGraceUntil) {
+    return card
+  }
+
   // Concluída: estável; carta de jogo no DEV pode voltar a jogar após mudar o relógio.
   if (card.status === 'completed') {
     if (isGameCard(card) && opts?.devMode) {
@@ -307,7 +318,7 @@ function applyWindowState(
 
   // Timer zerou (deadlineAt) ou janela já passou → Carta Perdida
   const deadlinePassed =
-    (card.status === 'active' || card.status === 'analyzing') &&
+    card.status === 'active' &&
     card.deadlineAt != null &&
     nowMs >= card.deadlineAt
   if (deadlinePassed || past) {
@@ -315,7 +326,7 @@ function applyWindowState(
   }
 
   if (inWindow) {
-    if (card.status === 'active' || card.status === 'analyzing') {
+    if (card.status === 'active') {
       if (card.deadlineAt === windowDeadline) return card
       return { ...card, deadlineAt: windowDeadline }
     }
@@ -397,6 +408,18 @@ function mergePreservedCard(base: DayCard, prev: DayCard | undefined): DayCard {
       aiMessage: prev.aiMessage,
       coinsAwarded: prev.coinsAwarded,
       deadlineAt: prev.deadlineAt,
+      captureGraceUntil: prev.captureGraceUntil,
+    }
+  }
+  if (prev.status === 'analyzing' && prev.pendingVerification) {
+    return {
+      ...base,
+      status: 'analyzing',
+      photoDataUrl: prev.photoDataUrl,
+      aiMessage: prev.aiMessage,
+      coinsAwarded: prev.coinsAwarded,
+      deadlineAt: prev.deadlineAt,
+      pendingVerification: prev.pendingVerification,
     }
   }
   if (prev.status === 'analyzing') {
@@ -599,6 +622,16 @@ type Action =
       coinsAwarded?: number
     }
   | { type: 'FINISH_CARD_REJECT'; dateKey: string; challengeId: string; aiMessage: string }
+  /** Foto tirada (at) ou descartada (null): segura a carta ativa por alguns minutos. */
+  | { type: 'MARK_CARD_CAPTURED'; dateKey: string; challengeId: string; at: number | null }
+  /** Verificador fora do ar: guarda a carta como pendente (não expira) até validar. */
+  | {
+      type: 'HOLD_CARD_VERIFICATION'
+      dateKey: string
+      challengeId: string
+      capturedAt: number
+      aiMessage: string
+    }
   | {
       type: 'APPLY_COIN_PENALTY'
       amount: number
@@ -984,6 +1017,8 @@ function reduceCore(state: AppState, action: Action): AppState {
                   : action.aiMessage,
               coinsAwarded: earned,
               deadlineAt: null,
+              pendingVerification: undefined,
+              captureGraceUntil: undefined,
             }
           : c,
       )
@@ -1073,6 +1108,49 @@ function reduceCore(state: AppState, action: Action): AppState {
         dayQueues,
       }
     }
+    case 'MARK_CARD_CAPTURED': {
+      const queue = state.dayQueues[action.dateKey]
+      if (!queue) return state
+      const i = queue.cards.findIndex((c) => c.challengeId === action.challengeId)
+      if (i < 0) return state
+      const card = queue.cards[i]
+      if (card.status !== 'active') return state
+      const until =
+        action.at != null && (card.deadlineAt == null || action.at < card.deadlineAt)
+          ? action.at + CAPTURE_GRACE_MS
+          : undefined
+      if (card.captureGraceUntil === until) return state
+      const cards = queue.cards.map((c, idx) =>
+        idx === i ? { ...c, captureGraceUntil: until } : c,
+      )
+      return {
+        ...state,
+        dayQueues: { ...state.dayQueues, [action.dateKey]: { ...queue, cards } },
+      }
+    }
+    case 'HOLD_CARD_VERIFICATION': {
+      const queue = state.dayQueues[action.dateKey]
+      if (!queue) return state
+      const i = queue.cards.findIndex((c) => c.challengeId === action.challengeId)
+      if (i < 0) return state
+      const card = queue.cards[i]
+      if (card.status !== 'analyzing' && card.status !== 'active') return state
+      const cards = queue.cards.map((c, idx) =>
+        idx === i
+          ? {
+              ...c,
+              status: 'analyzing' as const,
+              aiMessage: action.aiMessage,
+              pendingVerification: { capturedAt: action.capturedAt, since: appNowMs(state) },
+              captureGraceUntil: undefined,
+            }
+          : c,
+      )
+      return {
+        ...state,
+        dayQueues: { ...state.dayQueues, [action.dateKey]: { ...queue, cards } },
+      }
+    }
     case 'FINISH_CARD_REJECT': {
       const queue = state.dayQueues[action.dateKey]
       if (!queue) return state
@@ -1087,6 +1165,8 @@ function reduceCore(state: AppState, action: Action): AppState {
               status: 'active' as const,
               aiMessage: action.aiMessage || undefined,
               photoDataUrl: action.aiMessage ? c.photoDataUrl : undefined,
+              pendingVerification: undefined,
+              captureGraceUntil: undefined,
             }
           : c,
       )
@@ -1614,7 +1694,8 @@ function migrateState(raw: Partial<AppState> & { challengeProofs?: unknown }): A
             : (unlockMinutes + 10) % 1440
         const windowKind = c.windowKind ?? (c.flexible ? 'interval' : 'tolerance')
         // Análise é efêmera (promise em memória). Persistido = travado → volta a active.
-        const status = c.status === 'analyzing' ? ('active' as const) : c.status
+        const status =
+          c.status === 'analyzing' && !c.pendingVerification ? ('active' as const) : c.status
         const aiMessage =
           status === 'active' && c.aiMessage === 'Analisando…' ? undefined : c.aiMessage
         const id = c.challengeId ?? ''
@@ -1799,6 +1880,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <AppContext.Provider value={{ state, dispatch, getDay }}>
       <Week1RestartScheduler />
+      <PendingVerificationHost />
       {children}
     </AppContext.Provider>
   )
