@@ -639,7 +639,7 @@ type Action =
   | { type: 'EXIT_DEV_MODE' }
   | { type: 'SCHEDULE_WEEK1_RESTART'; anchorDateKey: string }
   | { type: 'APPLY_WEEK1_RESTART'; startDate: string }
-  | { type: 'APPLY_CHALLENGE_CYCLE_RESTART' }
+  | { type: 'APPLY_CHALLENGE_CYCLE_RESTART'; startDate?: string }
   | { type: 'CHALLENGE_FINALE_COINS_DONE' }
   | { type: 'QUIT_PROGRAM' }
 
@@ -723,7 +723,7 @@ function reduceCore(state: AppState, action: Action): AppState {
         challengeFinalePending: null,
         challengeFinaleAwaitingCoins: false,
         pendingWeek1RestartAfterDateKey: null,
-        startDate: state.startDate,
+        startDate: action.startDate ?? state.startDate,
         coins: 0,
         dayQueues: {},
         starCardsRevealed: {},

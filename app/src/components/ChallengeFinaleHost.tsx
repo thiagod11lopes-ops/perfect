@@ -4,9 +4,11 @@ import { useApp } from '../store/AppContext'
 import {
   challengeDayIndexForDateKey,
   challengeFinaleFailCopy,
+  finaleResult,
 } from '../data/challengeFinale'
 import { useAppClock } from '../hooks/useAppClock'
 import { resetWeekUnlockCelebrationState } from '../data/weekUnlockCelebrate'
+import { addDays, parseISODate, toISODate } from '../utils/dates'
 import { useCoinsDisplay } from './CoinsDisplay'
 import { Week1FailModal } from './Week1FailModal'
 import { Challenge28SuccessCelebration } from './Challenge28SuccessCelebration'
@@ -20,13 +22,25 @@ export function ChallengeFinaleHost() {
   const { state, dispatch } = useApp()
   const { ctx } = useAppClock()
   const { coinCelebrating, alignDisplayWithAppWallet } = useCoinsDisplay()
-  const pending = state.challengeFinalePending
+  const storedPending = state.challengeFinalePending
   const challengeDay = challengeDayIndexForDateKey(
     state.startDate,
     ctx.dateKey,
     state.devMode,
     state.devDay,
   )
+
+  // Usuário que não abriu o app no dia 28: o resultado sai na primeira abertura depois dele.
+  const pending =
+    storedPending ??
+    (!state.devMode && ctx.started && challengeDay >= 29
+      ? finaleResult({
+          totalCoins: state.coins,
+          dayQueues: state.dayQueues,
+          startDate: state.startDate,
+          devMode: state.devMode,
+        })
+      : null)
 
   useEffect(() => {
     if (!import.meta.env.DEV) return
@@ -46,12 +60,16 @@ export function ChallengeFinaleHost() {
     coinCelebrating,
   ])
 
-  if (!pending || challengeDay !== 28) return null
-  if (state.challengeFinaleAwaitingCoins || coinCelebrating) return null
+  if (!pending || challengeDay < 28) return null
+  if (storedPending && (state.challengeFinaleAwaitingCoins || coinCelebrating)) return null
 
   const finishCycle = () => {
     resetWeekUnlockCelebrationState(0)
-    dispatch({ type: 'APPLY_CHALLENGE_CYCLE_RESTART' })
+    // Novo ciclo começa amanhã (dia de preparação hoje); no DEV mantém a data simulada.
+    dispatch({
+      type: 'APPLY_CHALLENGE_CYCLE_RESTART',
+      startDate: state.devMode ? undefined : toISODate(addDays(parseISODate(toISODate(new Date())), 1)),
+    })
     alignDisplayWithAppWallet(0)
     if (import.meta.env.DEV) {
       console.info('[challenge-finale] APPLY_CHALLENGE_CYCLE_RESTART → dia 1/28')

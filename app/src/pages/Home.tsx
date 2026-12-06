@@ -17,9 +17,8 @@ import { weekdayLabel } from '../utils/dates'
 import { formatCoins } from '../utils/format'
 import { scrollPhoneContentToTop } from '../utils/scrollPhoneToTop'
 import {
-  activeWeekGateFail,
   challengeGateDayIndex,
-  gateWeekForDay,
+  pendingWeekGate,
 } from '../data/week1Fail'
 import { weekEssentials } from '../data/weekEssentials'
 import { resetWeekUnlockCelebrationState } from '../data/weekUnlockCelebrate'
@@ -100,12 +99,13 @@ export function Home() {
     state.devMode,
     state.devDay,
   )
-  const gateWeek = gateWeekForDay(gateDayIndex)
-  const gateEssentials =
-    gateWeek != null && !state.devMode
-      ? weekEssentials(state.dayQueues, state.startDate, gateWeek)
-      : null
-  const weekGateFail = activeWeekGateFail(gateDayIndex, state.coins, gateEssentials)
+  const weekGateFail = pendingWeekGate({
+    gateDayIndex,
+    totalCoins: state.coins,
+    exactDayOnly: state.devMode,
+    essentialsForWeek: (week) =>
+      state.devMode ? null : weekEssentials(state.dayQueues, state.startDate, week),
+  })
   const showWeek1FailModal = weekGateFail != null && !state.pendingWeek1RestartAfterDateKey
 
   if (!ctx.started) return <ChallengeNotStarted />

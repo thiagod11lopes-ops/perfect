@@ -110,6 +110,27 @@ export function activeWeekGateFail(
   return evaluateWeekGate(gate, totalCoins, essentials)
 }
 
+/**
+ * Portão pendente do usuário: avalia todos os portões já vencidos
+ * (8, 15 e 22), em ordem, e devolve o primeiro reprovado — assim pular o dia do portão não
+ * escapa da checagem. O fim do ciclo (dia 29+) é tratado pelo ChallengeFinaleHost.
+ * No DEV só vale o dia exato (os dias são pulados pelo simulador).
+ */
+export function pendingWeekGate(opts: {
+  gateDayIndex: number
+  totalCoins: number
+  essentialsForWeek: (week: 1 | 2 | 3 | 4) => WeekEssentials | null
+  exactDayOnly?: boolean
+}): ActiveWeekGateFail | null {
+  for (const gate of WEEK_GATE_CHECKPOINTS) {
+    if (gate.day === 29) continue
+    if (opts.exactDayOnly ? gate.day !== opts.gateDayIndex : gate.day > opts.gateDayIndex) continue
+    const fail = evaluateWeekGate(gate, opts.totalCoins, opts.essentialsForWeek(gate.week))
+    if (fail) return fail
+  }
+  return null
+}
+
 /** Semana avaliada se `gateDayIndex` for dia de portão; senão null. */
 export function gateWeekForDay(gateDayIndex: number): 1 | 2 | 3 | 4 | null {
   return WEEK_GATE_CHECKPOINTS.find((g) => g.day === gateDayIndex)?.week ?? null
