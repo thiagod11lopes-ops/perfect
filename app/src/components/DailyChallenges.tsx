@@ -68,6 +68,13 @@ import {
   windowDurationMin,
 } from '../data/routine'
 import type { WordSearchLevel } from '../data/wordSearchLevels'
+import {
+  DUPLICATE_PHOTO_MESSAGE,
+  findDuplicatePhoto,
+  photoHashFromDataUrl,
+  photoHashKey,
+  recordPhotoHash,
+} from '../utils/photoHash'
 import type { DayCard } from '../data/types'
 import { useAppBase } from '../hooks/useAppBase'
 import { useAppClock } from '../hooks/useAppClock'
@@ -846,6 +853,17 @@ export function DailyChallenges({
     setBusy(true)
     setError('')
     const challengeId = activeCard.challengeId
+    // Foto repetida (reaproveitada de outra carta/dia): barra antes de gastar a verificação da IA.
+    const hashKey = photoHashKey(ctx.dateKey, challengeId)
+    let photoHash: string | null = null
+    if (!state.devMode) {
+      photoHash = await photoHashFromDataUrl(preview)
+      if (photoHash && findDuplicatePhoto(photoHash, hashKey)) {
+        setError(DUPLICATE_PHOTO_MESSAGE)
+        setBusy(false)
+        return
+      }
+    }
     inflightRef.current.add(challengeId)
     dispatch({
       type: 'START_CARD_ANALYSIS',
@@ -870,6 +888,7 @@ export function DailyChallenges({
       if (verdict.unavailable) {
         // O verificador não respondeu: a foto fica guardada e a carta não expira.
         savePendingPhoto(pendingPhotoKey(ctx.dateKey, challengeId), preview)
+        if (photoHash) recordPhotoHash(hashKey, photoHash)
         dispatch({
           type: 'HOLD_CARD_VERIFICATION',
           dateKey: ctx.dateKey,
@@ -882,6 +901,7 @@ export function DailyChallenges({
         return
       }
       if (verdict.approved) {
+        if (photoHash) recordPhotoHash(hashKey, photoHash)
         // Guarda só uma miniatura no aparelho (a foto cheia já foi usada na verificação).
         const thumbnail = await dataUrlToThumbnail(preview).catch(() => '')
         completeCard(activeCard, verdict.message, thumbnail)
