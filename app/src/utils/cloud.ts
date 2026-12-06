@@ -11,7 +11,7 @@ const REQUEST_TIMEOUT_MS = 15_000
 const MAX_STATE_CHARS = 900_000
 
 /** Dados mínimos da conta logada (sem senha, sem token: o SDK guarda a sessão). */
-export type CloudAuth = { uid: string; email: string }
+export type CloudAuth = { uid: string; email: string; verified: boolean }
 export type CloudSync = {
   /** Versão do backup na nuvem que este aparelho conhece. */
   version: number
@@ -46,7 +46,9 @@ const emptySync: CloudSync = { version: 0, lastSyncAt: null, conflict: false, er
 function loadAuthHint(): CloudAuth | null {
   if (!hasApi()) return null
   const auth = readJson<CloudAuth>(AUTH_KEY)
-  return auth && typeof auth.uid === 'string' && typeof auth.email === 'string' ? auth : null
+  return auth && typeof auth.uid === 'string' && typeof auth.email === 'string'
+    ? { uid: auth.uid, email: auth.email, verified: auth.verified === true }
+    : null
 }
 
 let snapshot: Snapshot = {
@@ -74,7 +76,7 @@ export const cloudStore = {
 
 function setAuth(auth: CloudAuth | null) {
   const prev = snapshot.auth
-  if (prev?.uid === auth?.uid && prev?.email === auth?.email) return
+  if (prev?.uid === auth?.uid && prev?.email === auth?.email && prev?.verified === auth?.verified) return
   if (auth) writeJson(AUTH_KEY, auth)
   else localStorage.removeItem(AUTH_KEY)
   // Outra conta neste aparelho: a versão conhecida da nuvem não vale mais.
@@ -105,7 +107,7 @@ function watchAuth(): Promise<void> {
         return resolve()
       }
       fb.authMod.onAuthStateChanged(fb.auth, (user) => {
-        if (user && !user.isAnonymous) setAuth({ uid: user.uid, email: user.email ?? '' })
+        if (user && !user.isAnonymous) setAuth({ uid: user.uid, email: user.email ?? '', verified: user.emailVerified })
         else setAuth(null)
         resolve()
       })
@@ -201,11 +203,49 @@ export async function signUpWithEmail(email: string, password: string): Promise<
   const fb = await ready()
   if (!fb) return NO_BACKEND
   try {
-    await withTimeout(fb.authMod.createUserWithEmailAndPassword(fb.auth, email.trim(), password))
+    const cred = await withTimeout(fb.authMod.createUserWithEmailAndPassword(fb.auth, email.trim(), password))
+    // Link de confirmação: o backup só é liberado depois que o e-mail é confirmado.
+    await withTimeout(fb.authMod.sendEmailVerification(cred.user)).catch(() => undefined)
     return await finishLogin()
   } catch (err) {
     return { ok: false, message: authMessage(err, 'Não foi possível criar a conta.') }
   }
+}
+
+/** Reenvia o e-mail de confirmação da conta logada. */
+export async function resendVerification(): Promise<Result> {
+  const fb = await ready()
+  const user = fb ? realUser(fb) : null
+  if (!fb || !user) return { ok: false, message: 'Entre na sua conta primeiro.' }
+  try {
+    await withTimeout(fb.authMod.sendEmailVerification(user))
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, message: authMessage(err, 'Não foi possível reenviar o e-mail de confirmação.') }
+  }
+}
+
+/** Confere de novo se o e-mail já foi confirmado (depois de clicar no link do e-mail). */
+export async function refreshVerification(): Promise<boolean> {
+  const fb = await ready()
+  const user = fb ? realUser(fb) : null
+  if (!fb || !user) return false
+  try {
+    await withTimeout(user.reload())
+    if (user.emailVerified) await withTimeout(user.getIdToken(true))
+  } catch {
+    return false
+  }
+  setAuth({ uid: user.uid, email: user.email ?? '', verified: user.emailVerified })
+  return user.emailVerified
+}
+
+const UNVERIFIED_MESSAGE =
+  'Confirme seu e-mail para ativar o backup: abra o link que enviamos e toque em "Já confirmei".'
+
+/** Conta de e-mail e senha ainda sem confirmação (Google já vem confirmado). */
+export function isEmailUnverified(): boolean {
+  return snapshot.auth != null && !snapshot.auth.verified
 }
 
 export async function sendPasswordReset(email: string): Promise<Result> {
@@ -301,6 +341,7 @@ export async function fetchBackup(): Promise<{ ok: boolean; backup?: RemoteBacku
   const fb = await ready()
   const user = fb ? realUser(fb) : null
   if (!fb || !user) return { ok: false, message: 'Entre na sua conta primeiro.' }
+  if (!user.emailVerified) return { ok: false, message: UNVERIFIED_MESSAGE }
   try {
     const snap = await withTimeout(fb.fsMod.getDoc(backupRef(fb, user.uid)))
     if (!snap.exists()) return { ok: true, backup: { exists: false, version: 0 } }
@@ -329,6 +370,7 @@ export async function pushBackup(
   const fb = await ready()
   const user = fb ? realUser(fb) : null
   if (!fb || !user) return { ok: false, message: 'Entre na sua conta primeiro.' }
+  if (!user.emailVerified) return { ok: false, message: UNVERIFIED_MESSAGE }
   const stateJson = JSON.stringify(backupPayload(state))
   if (stateJson.length > MAX_STATE_CHARS) {
     const message = 'Backup grande demais para a nuvem.'

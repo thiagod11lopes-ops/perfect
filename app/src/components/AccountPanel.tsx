@@ -8,6 +8,8 @@ import {
   googleLoginSupported,
   logout,
   pushBackup,
+  refreshVerification,
+  resendVerification,
   sendPasswordReset,
   setCloudBusy,
   signInWithEmail,
@@ -49,7 +51,11 @@ export function AccountPanel({ onRestored }: { onRestored?: () => void }) {
   const afterLogin = async (created: boolean) => {
     const res = await fetchBackup()
     if (!res.ok || !res.backup) {
-      setMessage(res.message ?? 'Não foi possível ler o backup.')
+      setMessage(
+        created
+          ? 'Conta criada! Enviamos um link de confirmação para o seu e-mail. Confirme e toque em "Já confirmei" para ativar o backup.'
+          : (res.message ?? 'Não foi possível ler o backup.'),
+      )
       return
     }
     if (!res.backup.exists) {
@@ -200,6 +206,41 @@ export function AccountPanel({ onRestored }: { onRestored?: () => void }) {
         Último backup: {formatWhen(cloud.sync.lastSyncAt)}
         {cloud.busy ? ' · salvando…' : ''}
       </p>
+      {!cloud.auth.verified ? (
+        <div className="card soft stack-sm" data-account="verify">
+          <strong>Confirme seu e-mail para ativar o backup.</strong>
+          <p className="muted" style={{ margin: 0 }}>
+            Enviamos um link para {cloud.auth.email}. Abra o link e depois toque em "Já confirmei".
+          </p>
+          <div className="prize-actions">
+            <button
+              type="button"
+              className="btn btn-primary"
+              data-account-verified
+              disabled={working}
+              onClick={() => run(async () => {
+                const ok = await refreshVerification()
+                if (!ok) return setMessage('Ainda não encontramos a confirmação. Abra o link do e-mail e tente de novo.')
+                await afterLogin(false)
+              })}
+            >
+              Já confirmei
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              data-account-resend
+              disabled={working}
+              onClick={() => run(async () => {
+                const r = await resendVerification()
+                setMessage(r.ok ? 'E-mail de confirmação reenviado. Veja também a caixa de spam.' : (r.message ?? ''))
+              })}
+            >
+              Reenviar e-mail
+            </button>
+          </div>
+        </div>
+      ) : null}
       {cloud.sync.conflict && !choice ? (
         <div className="card soft stack-sm" data-account="conflict">
           <strong>O backup mudou em outro aparelho.</strong>
@@ -238,7 +279,7 @@ export function AccountPanel({ onRestored }: { onRestored?: () => void }) {
         <button
           type="button"
           className="btn btn-ghost"
-          disabled={working || cloud.sync.conflict}
+          disabled={working || cloud.sync.conflict || !cloud.auth.verified}
           onClick={() => run(async () => {
             const r = await pushBackup(state)
             setMessage(r.ok ? 'Backup salvo.' : (r.message ?? ''))
@@ -249,7 +290,7 @@ export function AccountPanel({ onRestored }: { onRestored?: () => void }) {
         <button
           type="button"
           className="btn btn-ghost"
-          disabled={working}
+          disabled={working || !cloud.auth.verified}
           onClick={() => run(async () => {
             const res = await fetchBackup()
             if (!res.ok || !res.backup) return setMessage(res.message ?? 'Não foi possível ler o backup.')

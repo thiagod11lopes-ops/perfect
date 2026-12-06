@@ -2,6 +2,7 @@
 // Executar: npx tsx scripts/verify-privacy-data.mjs   (app em :5173; a parte da nuvem usa :5174 + emuladores Firebase)
 import { chromium } from 'playwright'
 import { fillSignupAndAccept } from './_onboard.mjs'
+import { confirmEmail } from './_firebase-emu.mjs'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { join, dirname } from 'node:path'
@@ -208,6 +209,9 @@ if (!apiUp) {
   await p2.fill('#account-password', 'senha-segura-123')
   await p2.locator('[data-account-submit]').click()
   await p2.locator('[data-account="logged"]').waitFor()
+  await p2.locator('[data-account="verify"]').waitFor()
+  await confirmEmail(email)
+  await p2.locator('[data-account-verified]').click()
   await p2.locator('.account-message', { hasText: 'já está salvo na nuvem' }).waitFor({ timeout: 20000 })
   const uid = await p2.evaluate(() => JSON.parse(localStorage.getItem('zero-ao-topo-auth-v1'))?.uid)
   const accounts = async () => (await (await fetch(AUTH_ADMIN, { headers: { Authorization: 'Bearer owner' } })).json()).users ?? []

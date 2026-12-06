@@ -37,7 +37,10 @@ Sem as Functions o app continua funcionando: login e backup funcionam, e as foto
 
 ## Regras de segurança (`firebase/firestore.rules`)
 
-- Só o dono (login real, **não anônimo**) lê/grava/apaga o próprio `backup/current`.
+- Só o dono (login real, **não anônimo**, com **e-mail confirmado**) lê/grava o próprio `backup/current`.
+  Contas novas de e-mail e senha recebem um link de confirmação (em português) e o app mostra
+  "Já confirmei" / "Reenviar e-mail". Contas do Google já vêm confirmadas. Apagar a conta funciona
+  mesmo sem confirmar.
 - Cada gravação precisa subir a versão em exatamente 1 (evita sobrescrever outro aparelho sem querer).
 - Formato fixo (`version`, `updatedAt` do servidor, `stateJson` < 950 KB). Todo o resto é negado.
 - As cotas diárias (`quota/*`) só são acessadas pelas Functions (Admin SDK).

@@ -26,6 +26,21 @@ async function signUp(email, password) {
   return { uid: d.localId, token: d.idToken, status: r.status }
 }
 
+/** Confirma o e-mail no emulador (como se o usuário tivesse clicado no link) e renova o token. */
+async function verifyEmail(user, email, password) {
+  await fetch(`${AUTH}/projects/${PROJECT}/accounts:update`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+    body: JSON.stringify({ localId: user.uid, emailVerified: true }),
+  })
+  const r = await fetch(`${AUTH}/accounts:signInWithPassword?key=fake-key`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, returnSecureToken: true }),
+  })
+  return { ...user, token: (await r.json()).idToken }
+}
+
 const docUrl = (uid) => `${FS}/users/${uid}/backup/current`
 const authz = (token) => (token ? { Authorization: `Bearer ${token}` } : {})
 
@@ -92,9 +107,15 @@ const huge = await verify(other.token, { mode: 'agua', photoDataUrl: `data:image
 check('corpo acima de 2 MB responde 413', huge.status === 413)
 
 // ───────────── Regras do Firestore ─────────────
-const alice = await signUp('alice@example.com', 'senha-segura-1')
-const bob = await signUp('bob@example.com', 'senha-segura-2')
+let alice = await signUp('alice@example.com', 'senha-segura-1')
+let bob = await signUp('bob@example.com', 'senha-segura-2')
 check('contas e-mail/senha criadas no emulador', Boolean(alice.token && bob.token))
+
+// E-mail ainda não confirmado: nada de backup (mas apagar a conta continua permitido).
+check('e-mail NÃO confirmado não grava backup', (await writeBackup(alice, 1)) === 403)
+check('e-mail NÃO confirmado não lê backup', (await readBackup(alice)) === 403)
+alice = await verifyEmail(alice, 'alice@example.com', 'senha-segura-1')
+bob = await verifyEmail(bob, 'bob@example.com', 'senha-segura-2')
 
 check('dono cria o backup (versão 1)', (await writeBackup(alice, 1)) === 200)
 check('dono lê o próprio backup', (await readBackup(alice)) === 200)

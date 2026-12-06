@@ -10,10 +10,15 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isOwner(uid) {
+    function isUser(uid) {
       return signedIn()
         && request.auth.uid == uid
         && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    // Ler/gravar o backup exige e-mail confirmado (contas do Google já vêm confirmadas).
+    function isOwner(uid) {
+      return isUser(uid) && request.auth.token.email_verified == true;
     }
 
     function validShape() {
@@ -29,7 +34,7 @@ service cloud.firestore {
       allow create: if isOwner(uid) && validShape() && request.resource.data.version == 1;
       allow update: if isOwner(uid) && validShape()
         && request.resource.data.version == resource.data.version + 1;
-      allow delete: if isOwner(uid);
+      allow delete: if isUser(uid); // apagar conta funciona mesmo sem confirmar o e-mail
     }
 
     match /{document=**} {
