@@ -23,12 +23,15 @@ export function PendingVerificationHost() {
   const stateRef = useRef(state)
   stateRef.current = state
   const busyRef = useRef(false)
+  const bootRef = useRef(true)
 
   const hasPending = Object.values(state.dayQueues).some((q) =>
     q.cards.some((c) => c.pendingVerification),
   )
 
   useEffect(() => {
+    const atBoot = bootRef.current
+    bootRef.current = false
     if (!hasPending) return
 
     const run = async () => {
@@ -102,7 +105,8 @@ export function PendingVerificationHost() {
       }
     }
 
-    void run()
+    // Ao abrir o app tenta na hora; depois de uma falha nova, espera o próximo ciclo.
+    if (atBoot) void run()
     const id = window.setInterval(() => void run(), RETRY_MS)
     const onWake = () => {
       if (document.visibilityState !== 'hidden') void run()

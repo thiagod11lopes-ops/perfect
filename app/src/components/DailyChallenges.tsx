@@ -200,6 +200,9 @@ export function DailyChallenges({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [holdNotice, setHoldNotice] = useState('')
+  /** Cartas com verificação em andamento (o modal pode ser fechado enquanto espera). */
+  const inflightRef = useRef<Set<string>>(new Set())
+  const modalOpenForRef = useRef<string | null>(null)
   const [rouletteCelebrating, setRouletteCelebrating] = useState(false)
   const [wordSearchStartLevel, setWordSearchStartLevel] = useState<WordSearchLevel | null>(null)
   const [celebration, setCelebration] = useState<{
@@ -309,6 +312,7 @@ export function DailyChallenges({
   const nowMs = devMode ? clockDate.getTime() : Date.now()
 
   const activeCard = queue?.cards.find((c) => c.challengeId === activeId) ?? null
+  modalOpenForRef.current = modalOpen ? activeId : null
   const activeGameId = activeCard ? gameIdFromChallengeId(activeCard.challengeId) : null
 
   const workoutVisionMission = useMemo(() => {
@@ -407,6 +411,10 @@ export function DailyChallenges({
         })
       }
     } else if (card.status === 'completed' || card.status === 'expired') {
+      return
+    }
+    if (inflightRef.current.has(card.challengeId)) {
+      setHoldNotice('Essa foto ainda está sendo verificada. Aguarde um instante.')
       return
     }
     // Foto já enviada, aguardando o verificador voltar: nada a fazer na carta por enquanto.
@@ -833,6 +841,7 @@ export function DailyChallenges({
     setBusy(true)
     setError('')
     const challengeId = activeCard.challengeId
+    inflightRef.current.add(challengeId)
     dispatch({
       type: 'START_CARD_ANALYSIS',
       dateKey: ctx.dateKey,
@@ -879,6 +888,8 @@ export function DailyChallenges({
           aiMessage: verdict.message,
         })
         setError(verdict.message)
+        // Modal já fechado durante a espera: avisa na tela do baralho.
+        if (modalOpenForRef.current !== challengeId) setHoldNotice(verdict.message)
       }
     } catch {
       dispatch({
@@ -889,6 +900,7 @@ export function DailyChallenges({
       })
       setError('Falha ao verificar. Tente de novo.')
     } finally {
+      inflightRef.current.delete(challengeId)
       setBusy(false)
     }
   }
@@ -1477,7 +1489,6 @@ function CardModal({
     <ExpandFlipShell
       origin={origin}
       label={card.title}
-      busy={busy}
       frontClassName={`${urgent ? 'is-urgent' : ''} ${locked ? 'is-locked-view' : ''} ${late ? 'is-late-view' : ''}`.trim()}
       onExited={onExited}
     >
@@ -1508,7 +1519,7 @@ function CardModal({
               </p>
               <h2 className="display h2 deck-modal-title">{card.title}</h2>
             </div>
-            <button type="button" className="deck-modal-close" onClick={requestClose} disabled={busy}>
+            <button type="button" className="deck-modal-close" onClick={requestClose}>
               ✕
             </button>
           </header>
@@ -1602,7 +1613,7 @@ function CardModal({
             {busy ? (
               <div className="ai-result analyzing">
                 <span className="ai-spinner" />
-                Verificando…
+                Verificando… pode fechar: a conferência continua em segundo plano.
               </div>
             ) : null}
             {!locked ? (

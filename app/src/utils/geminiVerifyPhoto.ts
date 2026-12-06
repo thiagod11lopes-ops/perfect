@@ -65,12 +65,27 @@ export class VerifyUnavailableError extends Error {
 
 const UNAVAILABLE_MESSAGE = /^(Falha na verificação Gemini|Servidor sem GEMINI)/
 
+/** Tempo máximo esperando o verificador; depois disso a foto fica pendente (não trava o app). */
+export const VERIFY_TIMEOUT_MS = 20_000
+
 async function postVerify(body: Record<string, unknown>): Promise<AiVerdict> {
-  const res = await fetch(verifyEndpoint(), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), VERIFY_TIMEOUT_MS)
+  let res: Response
+  try {
+    res = await fetch(verifyEndpoint(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    })
+  } catch (err) {
+    throw new VerifyUnavailableError(
+      controller.signal.aborted ? 'tempo esgotado' : err instanceof Error ? err.message : 'rede',
+    )
+  } finally {
+    clearTimeout(timer)
+  }
   if (res.status === 429 || res.status >= 500) {
     throw new VerifyUnavailableError(`HTTP ${res.status}`)
   }
