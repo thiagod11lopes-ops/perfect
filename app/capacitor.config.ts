@@ -9,8 +9,14 @@ const config: CapacitorConfig = {
   appName: 'Desafio do Zero ao Topo',
   webDir: 'dist',
   server: {
-    // Origem https://localhost (já permitida no Worker em ALLOWED_ORIGINS).
     androidScheme: 'https',
+  },
+  plugins: {
+    // Login com o Google nativo (Android). O app autentica pelo SDK web (skipNativeAuth).
+    FirebaseAuthentication: {
+      skipNativeAuth: true,
+      providers: ['google.com'],
+    },
   },
 }
 

@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "898488524362",
+    "project_id": "zero-ao-topo-app",
+    "storage_bucket": "zero-ao-topo-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:898488524362:android:09d8edb57bb25078a710b3",
+        "android_client_info": {
+          "package_name": "br.com.zeroaotopo"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "898488524362-7nvt6kt98g8eppnp5555cptd6s4hk3l0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "br.com.zeroaotopo",
+            "certificate_hash": "ba8e1ba9410cd711237c735f073c6d2268b37508"
+          }
+        },
+        {
+          "client_id": "898488524362-m83o2bq2f8nufc1kp2e8pfb6tq3gqcke.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBG4ZgW3oD5rxfZ7dv9LQ-6sux2pe_gh5g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "898488524362-m83o2bq2f8nufc1kp2e8pfb6tq3gqcke.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

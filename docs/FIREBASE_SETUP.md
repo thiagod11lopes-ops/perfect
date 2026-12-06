@@ -71,7 +71,14 @@ e `npx firebase-tools emulators:start --only auth,firestore,functions` na pasta 
 
 ## Limitações conhecidas
 
-- **Login com Google no app nativo (Capacitor/APK/iOS)**: a janela do Google (popup) não funciona
-  no WebView; o botão fica oculto e o app nativo usa e-mail e senha. Para habilitar seria preciso
-  o plugin nativo de login Google e a impressão digital SHA-1 do app no Firebase.
+- **Login com Google no app nativo**: no **Android** usa o seletor de contas nativo
+  (`@capacitor-firebase/authentication`, `skipNativeAuth`). O app Android está registrado no Firebase
+  (`br.com.zeroaotopo`, ID `1:898488524362:android:09d8edb57bb25078a710b3`) com a SHA-1 do keystore
+  **debug**; `app/android/app/google-services.json` é gerado por
+  `firebase apps:sdkconfig ANDROID <appId> --out app/android/app/google-services.json`
+  (só tem identificadores públicos, não é segredo, e fica versionado). Para um APK/AAB **de release** (Play Store), cadastre também
+  a SHA-1 da chave de release (e a SHA-1 do "App signing" da Play Console):
+  `firebase apps:android:sha:create <appId> <SHA1>` e baixe o `google-services.json` de novo.
+  No **iOS** o botão do Google fica oculto (precisa do `GoogleService-Info.plist`, feito num Mac); use e-mail e senha.
+  O seletor abre no emulador, mas o login completo só foi validado no navegador; teste num celular com conta Google.
 - Fotos não vão para a nuvem: o backup guarda só progresso, textos e configurações.

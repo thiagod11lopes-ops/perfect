@@ -26,7 +26,7 @@ O app abre o mesmo site (build de `dist`, base `/`) dentro de um WebView e ganha
    VITE_FIREBASE_MESSAGING_SENDER_ID=898488524362
    ```
 4. No Android Studio: *Build → Generate Signed Bundle / APK* (para a Play Store use **AAB** e uma chave de assinatura sua; guarde o `.jks`).
-5. Teste em um aparelho real: foto (câmera), lembretes (permissão de notificação no Android 13+), login por e-mail e senha (o botão do Google fica oculto no app nativo).
+5. Teste em um aparelho real: foto (câmera), lembretes (permissão de notificação no Android 13+), login por e-mail e senha e pelo Google (Android; no iOS o botão do Google fica oculto até configurar o `GoogleService-Info.plist`).
 6. As Functions já aceitam as origens do app: `https://localhost` e `capacitor://localhost` (`ALLOWED_ORIGINS`).
 
 Ícones: `node scripts/generate-android-icons.mjs` (em `app/`) refaz os ícones a partir de `public/icons/`.

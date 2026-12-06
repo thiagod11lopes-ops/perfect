@@ -261,21 +261,52 @@ export async function sendPasswordReset(email: string): Promise<Result> {
   }
 }
 
-/** Login com o Google por janela (web/PWA). No app nativo (Capacitor) use e-mail e senha. */
+type CapacitorGlobal = { isNativePlatform?: () => boolean; getPlatform?: () => string }
+
+function nativePlatform(): string | null {
+  const cap = (globalThis as { Capacitor?: CapacitorGlobal }).Capacitor
+  return cap?.isNativePlatform?.() ? (cap.getPlatform?.() ?? 'native') : null
+}
+
+/**
+ * Login com o Google: janela no navegador/PWA e seletor de contas nativo no Android.
+ * No iOS ainda depende do GoogleService-Info.plist (feito num Mac), então fica só e-mail e senha.
+ */
 export function googleLoginSupported(): boolean {
-  const cap = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
-  return hasApi() && !cap?.isNativePlatform?.()
+  if (!hasApi()) return false
+  const native = nativePlatform()
+  return native == null || native === 'android'
+}
+
+async function signInWithGoogleNative(fb: Firebase): Promise<void> {
+  const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication')
+  // skipNativeAuth: o login nativo só entrega o token; quem autentica é o SDK web (único usado no app).
+  const result = await FirebaseAuthentication.signInWithGoogle({ skipNativeAuth: true })
+  const idToken = result.credential?.idToken
+  if (!idToken) throw new Error('google-no-token')
+  const credential = fb.authMod.GoogleAuthProvider.credential(idToken, result.credential?.accessToken)
+  await fb.authMod.signInWithCredential(fb.auth, credential)
+}
+
+function googleCancelled(err: unknown): boolean {
+  const text = `${errorCode(err)} ${err instanceof Error ? err.message : String(err ?? '')}`.toLowerCase()
+  return /cancel|popup-closed|12501|user.?canceled/.test(text)
 }
 
 export async function signInWithGoogle(): Promise<Result> {
   const fb = await ready()
   if (!fb) return NO_BACKEND
   try {
-    const provider = new fb.authMod.GoogleAuthProvider()
-    provider.setCustomParameters({ prompt: 'select_account' })
-    await fb.authMod.signInWithPopup(fb.auth, provider)
+    if (nativePlatform()) {
+      await signInWithGoogleNative(fb)
+    } else {
+      const provider = new fb.authMod.GoogleAuthProvider()
+      provider.setCustomParameters({ prompt: 'select_account' })
+      await fb.authMod.signInWithPopup(fb.auth, provider)
+    }
     return await finishLogin()
   } catch (err) {
+    if (googleCancelled(err)) return { ok: false, message: 'Login com o Google cancelado.' }
     return { ok: false, message: authMessage(err, 'Não foi possível entrar com o Google.') }
   }
 }
