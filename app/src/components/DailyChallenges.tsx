@@ -828,6 +828,10 @@ export function DailyChallenges({
   const submit = async () => {
     if (!activeCard || !preview || busy) return
     if (!canCompleteCard(activeCard)) return
+    if (state.consents?.aiPhotos !== true) {
+      setError('Autorize o envio de fotos para a IA em Mais → Privacidade e termos para concluir cartas com foto.')
+      return
+    }
     if (
       !isMainWorkoutCard(activeCard) &&
       activeCard.deadlineAt &&

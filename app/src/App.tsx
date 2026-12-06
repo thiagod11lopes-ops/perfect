@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { ChallengeFinaleHost } from './components/ChallengeFinaleHost'
+import { ConsentGate } from './components/ConsentGate'
 import { CoinsDisplayProvider } from './components/CoinsDisplay'
 import { Layout } from './components/Layout'
 import { MobileLayout } from './components/MobileLayout'
@@ -8,6 +9,7 @@ import { Account } from './pages/Account'
 import { Admin } from './pages/Admin'
 import { Diet } from './pages/Diet'
 import { Home } from './pages/Home'
+import { Privacy, Terms } from './pages/Legal'
 import { Mission } from './pages/Mission'
 import { More } from './pages/More'
 import { Onboarding } from './pages/Onboarding'
@@ -55,6 +57,10 @@ function AppRoutes() {
       {/* Painel admin — só em desenvolvimento; em produção cai no "*" */}
       {DEV_TOOLS_ENABLED ? <Route path="/adm" element={<Admin />} /> : null}
 
+      {/* Documentos legais (públicos) */}
+      <Route path="/termos" element={<Terms />} />
+      <Route path="/privacidade" element={<Privacy />} />
+
       {/* Desktop */}
       <Route
         path="/onboarding"
@@ -79,6 +85,8 @@ function AppRoutes() {
 
       {/* Celular (URL separada + moldura no desktop) */}
       <Route path="/celular" element={<PhoneShell />}>
+        <Route path="termos" element={<Terms />} />
+        <Route path="privacidade" element={<Privacy />} />
         <Route
           path="onboarding"
           element={
@@ -111,6 +119,7 @@ export default function App() {
         <CoinsDisplayProvider>
           <AppRoutes />
           <ChallengeFinaleHost />
+          <ConsentGate />
         </CoinsDisplayProvider>
       </BrowserRouter>
     </AppProvider>

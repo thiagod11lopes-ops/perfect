@@ -2,6 +2,7 @@
 // Requer: wrangler dev (workers/perfect-api + gemini-verify) em :8798 e o app em :5174 com
 //   VITE_API_URL=http://127.0.0.1:8798   (ver docs/BACKEND_SETUP.md)
 import { chromium } from 'playwright'
+import { fillSignupAndAccept } from './_onboard.mjs'
 
 const base = process.env.PERFECT_URL || 'http://localhost:5174'
 const api = process.env.API_URL || 'http://127.0.0.1:8798'
@@ -22,11 +23,7 @@ async function newDevice() {
   return { ctx, page }
 }
 async function onboard(page, name) {
-  await page.getByRole('button', { name: 'Começar inscrição' }).click()
-  await page.fill('#profile-name', name)
-  await page.fill('#profile-weight', '70')
-  await page.getByRole('button', { name: 'Continuar para as regras' }).click()
-  await page.locator('input[type="checkbox"]').check()
+  await fillSignupAndAccept(page, name, '70')
   await page.getByRole('button', { name: 'Continuar para a rotina' }).click()
   await page.getByRole('button', { name: 'Concluir e entrar' }).click()
   await page.getByText('Dia de preparação').waitFor()

@@ -1,70 +1,131 @@
-// Verifica no dev server: validação do cadastro, idade automática e rotina pré-preenchida.
+// Cadastro (item 6): campos obrigatórios, 18+, triagem de saúde, termos, privacidade e consentimento da IA.
 import { chromium } from 'playwright'
 
 const base = process.env.PERFECT_URL || 'http://localhost:5173'
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 420, height: 900 } })
-const fail = (m) => {
-  console.error('FALHOU:', m)
-  process.exit(1)
+const results = []
+const check = (name, ok, extra = '') => {
+  results.push(ok)
+  console.log(`${ok ? 'OK  ' : 'FALHA'} ${name}${extra ? ` — ${extra}` : ''}`)
 }
+const text = async () => (await page.locator('body').innerText()).replace(/\s+/g, ' ')
+const has = async (re) => re.test(await text())
+const KEY = 'zero-ao-topo-mvp-v1'
 
 await page.goto(`${base}/onboarding`, { waitUntil: 'domcontentloaded' })
 await page.evaluate(() => localStorage.clear())
 await page.reload({ waitUntil: 'networkidle' })
-
 await page.getByRole('button', { name: 'Começar inscrição' }).click()
 
-// 1) continuar vazio mostra erros e não avança
 const next = page.getByRole('button', { name: 'Continuar para as regras' })
-await next.click()
-if ((await page.getByText('Informe seu nome.').count()) === 0) fail('erro de nome não apareceu')
-if ((await page.getByText('Informe seu peso em kg.').count()) === 0) fail('erro de peso não apareceu')
-if ((await page.getByText('10 regras de ouro').count()) > 0) fail('avançou com cadastro vazio')
+const onRules = () => page.getByText('10 regras de ouro').first().isVisible().catch(() => false)
 
-// 2) valores absurdos
+// 1) vazio: todos os obrigatórios acusam erro e não avança
+await next.click()
+check('nome obrigatório', await has(/Informe seu nome\./))
+check('nascimento obrigatório', await has(/Informe sua data de nascimento\./))
+check('sexo obrigatório', await has(/Informe o sexo\./))
+check('peso obrigatório', await has(/Informe seu peso em kg\./))
+check('altura obrigatória', await has(/Altura em cm, entre/))
+check('triagem obrigatória', await has(/Responda todas as perguntas de saúde\./))
+check('não avança com cadastro vazio', !(await onRules()))
+
+// 2) menor de 18 anos
 await page.fill('#profile-name', 'Maria Teste')
+const year = new Date().getFullYear()
+await page.fill('#profile-birth', `${year - 17}-01-01`)
+check('menor de 18 é barrado', await has(/apenas para maiores de 18 anos/))
+await page.fill('#profile-birth', `${year - 30}-01-01`)
+check('idade automática', (await has(/Idade: 30 anos/)) || (await has(/Idade: 31 anos/)))
+check('mensagem de menor some com data válida', !(await has(/apenas para maiores de 18 anos/)))
+
+// 3) valores absurdos
+await page.selectOption('#profile-sex', 'F')
 await page.fill('#profile-weight', '5')
 await page.fill('#profile-height', '20')
 await page.fill('#profile-goal', '90')
-if ((await page.getByText(/Peso deve ficar entre/).count()) === 0) fail('peso absurdo aceito')
-if ((await page.getByText(/Altura em cm/).count()) === 0) fail('altura absurda aceita')
-if ((await page.getByText(/Meta em kg/).count()) === 0) fail('meta absurda aceita')
-await next.click()
-if ((await page.getByText('10 regras de ouro').count()) > 0) fail('avançou com dados inválidos')
-
-// 3) nascimento futuro / idade automática
-await page.fill('#profile-birth', '2999-01-01')
-if ((await page.getByText('Data de nascimento inválida.').count()) === 0) fail('nascimento futuro aceito')
-const year = new Date().getFullYear() - 30
-await page.fill('#profile-birth', `${year}-01-01`)
-if ((await page.getByText('Idade: 30 anos').count()) === 0 && (await page.getByText('Idade: 31 anos').count()) === 0) {
-  fail('idade automática não apareceu')
-}
-
-// 4) dados válidos (vírgula decimal aceita)
+check('peso absurdo recusado', await has(/Peso deve ficar entre/))
+check('altura absurda recusada', await has(/Altura em cm/))
+check('meta absurda recusada', await has(/Meta em kg/))
 await page.fill('#profile-weight', '78,5')
-await page.fill('#profile-height', '175')
+await page.fill('#profile-height', '165')
 await page.fill('#profile-goal', '6')
+
+// 4) triagem: gestante bloqueia
+const radio = (id, v) => page.locator(`input[name="screening-${id}"][value="${v}"]`)
+for (const r of await page.locator('input[type="radio"][value="nao"]').all()) await r.check()
+await radio('pregnant', 'sim').check()
+check('gestante/lactante: mensagem de bloqueio', (await page.locator('[data-screening-result="blocked"]').count()) === 1)
 await next.click()
-await page.getByText('10 regras de ouro').first().waitFor({ timeout: 5000 }).catch(() => fail('não avançou com dados válidos'))
+check('gestante/lactante não avança', !(await onRules()))
+await radio('pregnant', 'nao').check()
 
-await page.locator('input[type="checkbox"]').check()
-await page.getByRole('button', { name: 'Continuar para a rotina' }).click()
+// 5) triagem: problema de coração exige liberação médica
+await radio('heart', 'sim').check()
+check('problema de coração pede liberação médica', (await page.locator('[data-screening-result="clearance"]').count()) === 1)
+await next.click()
+check('sem liberação médica não avança', !(await onRules()))
+await page.locator('#medical-clearance').check()
 
-// 5) rotina já pronta: 7/7 e botão habilitado sem digitar nada
-await page.getByText('7/7 dias prontos').waitFor({ timeout: 5000 }).catch(() => fail('rotina não veio pré-preenchida'))
-const finish = page.getByRole('button', { name: 'Concluir e entrar' })
-if (await finish.isDisabled()) fail('Concluir está desabilitado')
-await finish.click()
+// 6) avança com liberação; termos exigem 3 aceites
+await next.click()
+await page.getByText('10 regras de ouro').first().waitFor({ timeout: 5000 }).catch(() => {})
+check('avança com liberação médica marcada', await onRules())
+const toRoutine = page.getByRole('button', { name: 'Continuar para a rotina' })
+check('botão desabilitado sem nenhum aceite', await toRoutine.isDisabled())
+await page.locator('#accept-rules').check()
+await page.locator('#accept-legal').check()
+check('ainda desabilitado sem o consentimento da IA', await toRoutine.isDisabled())
+await page.locator('#accept-ai').check()
+check('habilita com os 3 aceites', await toRoutine.isEnabled())
+const legalHref = await page.locator('a', { hasText: 'Termos de Uso' }).first().getAttribute('href')
+const privHref = await page.locator('a', { hasText: 'Política de Privacidade' }).first().getAttribute('href')
+check('links dos documentos legais', legalHref?.endsWith('/termos') && privHref?.endsWith('/privacidade'), `${legalHref} ${privHref}`)
+await toRoutine.click()
 
-await page.waitForFunction(() => {
-  const raw = localStorage.getItem('zero-ao-topo-mvp-v1')
+// 7) rotina pré-preenchida e conclusão
+await page.getByText('7/7 dias prontos').waitFor({ timeout: 5000 }).catch(() => {})
+check('rotina pré-preenchida (7/7)', await has(/7\/7 dias prontos/))
+await page.getByRole('button', { name: 'Concluir e entrar' }).click()
+await page.waitForFunction((k) => {
+  const raw = localStorage.getItem(k)
   return raw && JSON.parse(raw).onboardingComplete === true
-})
-const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('zero-ao-topo-mvp-v1')).profile)
-if (saved.weight !== '78,5') fail(`peso salvo inesperado: ${saved.weight}`)
-if (!/^3[01]$/.test(saved.age)) fail(`idade salva inesperada: ${saved.age}`)
+}, KEY)
+const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY)
+check('peso com vírgula salvo', saved.profile.weight === '78,5')
+check('triagem e liberação médica salvas', saved.profile.screening.heart === 'sim' && saved.profile.medicalClearance === true)
+check('consentimentos salvos (versão, data, IA)', !!saved.consents?.version && !!saved.consents?.acceptedAt && saved.consents.aiPhotos === true, JSON.stringify(saved.consents))
+
+// 8) páginas legais públicas
+const legal = await browser.newPage({ viewport: { width: 420, height: 900 } })
+await legal.goto(`${base}/termos`, { waitUntil: 'networkidle' })
+let body = (await legal.locator('body').innerText()).replace(/\s+/g, ' ')
+check('página de Termos de Uso', /Termos de Uso/.test(body) && /Não é atendimento médico/.test(body) && /Minuta em revisão/.test(body))
+await legal.goto(`${base}/privacidade`, { waitUntil: 'networkidle' })
+body = (await legal.locator('body').innerText()).replace(/\s+/g, ' ')
+check('página de Política de Privacidade', /Política de Privacidade/.test(body) && /Google \(Gemini\)/.test(body) && /LGPD/.test(body))
+
+// 9) quem já tinha cadastro sem aceite vê a trava e precisa aceitar
+await page.evaluate((k) => {
+  const s = JSON.parse(localStorage.getItem(k))
+  s.consents = null
+  localStorage.setItem(k, JSON.stringify(s))
+}, KEY)
+await page.goto(base, { waitUntil: 'networkidle' })
+await page.waitForTimeout(600)
+check('cadastro antigo sem aceite vê a trava de termos', (await page.locator('.consent-gate').count()) === 1)
+const accept = page.getByRole('button', { name: 'Aceitar e continuar' })
+check('botão da trava começa desabilitado', await accept.isDisabled())
+await page.locator('#gate-legal').check()
+await page.locator('#gate-ai').check()
+await accept.click()
+await page.waitForTimeout(400)
+check('trava some após aceitar', (await page.locator('.consent-gate').count()) === 0)
+const after = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).consents, KEY)
+check('aceite gravado', after?.aiPhotos === true && !!after?.version)
 
 await browser.close()
-console.log('OK')
+const failed = results.filter((x) => !x).length
+console.log(`\n${results.length - failed}/${results.length} verificações ok`)
+process.exit(failed ? 1 : 0)

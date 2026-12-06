@@ -1,12 +1,13 @@
+import { MIN_AGE_YEARS } from './healthScreening'
 import type { Profile } from './types'
 
-export type ProfileField = 'name' | 'birthDate' | 'weight' | 'height' | 'goalKg'
+export type ProfileField = 'name' | 'birthDate' | 'sex' | 'weight' | 'height' | 'goalKg'
 export type ProfileErrors = Partial<Record<ProfileField, string>>
 
 export const WEIGHT_RANGE_KG = { min: 30, max: 300 } as const
 export const HEIGHT_RANGE_CM = { min: 100, max: 250 } as const
 export const MAX_GOAL_KG = 60
-export const AGE_RANGE_YEARS = { min: 12, max: 100 } as const
+export const AGE_RANGE_YEARS = { min: MIN_AGE_YEARS, max: 100 } as const
 
 /** Aceita "78", "78.5" e "78,5". Retorna null se vazio ou inválido. */
 export function parseDecimal(raw: string | undefined): number | null {
@@ -38,13 +39,19 @@ export function validateProfile(profile: Profile, today: Date = new Date()): Pro
 
   if (profile.name.trim().length < 2) errors.name = 'Informe seu nome.'
 
-  if (profile.birthDate) {
+  if (!profile.birthDate) {
+    errors.birthDate = 'Informe sua data de nascimento.'
+  } else {
     const age = ageFromBirthDate(profile.birthDate, today)
     if (age == null) errors.birthDate = 'Data de nascimento inválida.'
-    else if (age < AGE_RANGE_YEARS.min || age > AGE_RANGE_YEARS.max) {
-      errors.birthDate = `Idade fora do esperado (${AGE_RANGE_YEARS.min} a ${AGE_RANGE_YEARS.max} anos).`
+    else if (age < AGE_RANGE_YEARS.min) {
+      errors.birthDate = `O desafio é apenas para maiores de ${AGE_RANGE_YEARS.min} anos.`
+    } else if (age > AGE_RANGE_YEARS.max) {
+      errors.birthDate = 'Idade fora do esperado. Confira a data de nascimento.'
     }
   }
+
+  if (!profile.sex) errors.sex = 'Informe o sexo.'
 
   const weight = parseDecimal(profile.weight)
   if (weight == null) errors.weight = 'Informe seu peso em kg.'
@@ -52,11 +59,9 @@ export function validateProfile(profile: Profile, today: Date = new Date()): Pro
     errors.weight = `Peso deve ficar entre ${WEIGHT_RANGE_KG.min} e ${WEIGHT_RANGE_KG.max} kg.`
   }
 
-  if (profile.height.trim()) {
-    const height = parseDecimal(profile.height)
-    if (height == null || height < HEIGHT_RANGE_CM.min || height > HEIGHT_RANGE_CM.max) {
-      errors.height = `Altura em cm, entre ${HEIGHT_RANGE_CM.min} e ${HEIGHT_RANGE_CM.max}.`
-    }
+  const height = parseDecimal(profile.height)
+  if (height == null || height < HEIGHT_RANGE_CM.min || height > HEIGHT_RANGE_CM.max) {
+    errors.height = `Altura em cm, entre ${HEIGHT_RANGE_CM.min} e ${HEIGHT_RANGE_CM.max}.`
   }
 
   if (profile.goalKg.trim()) {

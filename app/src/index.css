@@ -12486,3 +12486,44 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   display: flex;
   justify-content: center;
 }
+
+.screening-q {
+  border: 0;
+  margin: 0;
+  padding: 0.5rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.screening-q legend {
+  padding: 0;
+  margin-bottom: 0.3rem;
+  font-size: 0.9rem;
+  float: left;
+  width: 100%;
+}
+
+.screening-q label {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.consent-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.78);
+}
+
+.consent-gate-card {
+  width: min(100%, 440px);
+  max-height: 92vh;
+  overflow: auto;
+}

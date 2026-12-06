@@ -1,5 +1,6 @@
 // Verifica no dev server (relógio simulado): escolha do dia de início e tela "Desafio agendado".
 import { chromium } from 'playwright'
+import { fillSignupAndAccept } from './_onboard.mjs'
 
 const base = process.env.PERFECT_URL || 'http://localhost:5173'
 const KEY = 'zero-ao-topo-mvp-v1'
@@ -18,11 +19,7 @@ async function signup(page, start) {
   await page.goto(`${base}/onboarding`, { waitUntil: 'domcontentloaded' })
   await page.evaluate((k) => localStorage.clear(), KEY)
   await page.reload({ waitUntil: 'networkidle' })
-  await page.getByRole('button', { name: 'Começar inscrição' }).click()
-  await page.fill('#profile-name', 'Maria Teste')
-  await page.fill('#profile-weight', '70')
-  await page.getByRole('button', { name: 'Continuar para as regras' }).click()
-  await page.locator('input[type="checkbox"]').check()
+  await fillSignupAndAccept(page, 'Maria Teste', '70')
   await page.getByRole('button', { name: 'Continuar para a rotina' }).click()
   await page.getByText('7/7 dias prontos').waitFor()
 }

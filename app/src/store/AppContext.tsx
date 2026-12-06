@@ -46,6 +46,7 @@ import { persistState } from '../data/persistState'
 import { DEV_TOOLS_ENABLED } from '../utils/devTools'
 import type {
   AppState,
+  Consents,
   DayCard,
   DayLog,
   DayQueue,
@@ -128,6 +129,7 @@ const initialState: AppState = {
   challengeFinalePending: null,
   challengeFinaleAwaitingCoins: false,
   prizes: [],
+  consents: null,
 }
 
 function emptyDay(): DayLog {
@@ -602,7 +604,15 @@ function clockMinutes(state: AppState) {
 
 type Action =
   | { type: 'RESET' }
-  | { type: 'COMPLETE_ONBOARDING'; profile: Profile; routine: WeeklyRoutine; startDate: string }
+  | {
+      type: 'COMPLETE_ONBOARDING'
+      profile: Profile
+      routine: WeeklyRoutine
+      startDate: string
+      consents: Consents
+    }
+  | { type: 'ACCEPT_CONSENTS'; version: string; aiPhotos: boolean }
+  | { type: 'SET_AI_CONSENT'; aiPhotos: boolean }
   | { type: 'PATCH_PROFILE'; patch: Partial<Profile> }
   | { type: 'SET_START_DATE'; startDate: string }
   | { type: 'SET_ROUTINE'; routine: WeeklyRoutine }
@@ -810,11 +820,19 @@ function reduceCore(state: AppState, action: Action): AppState {
       // O dia atual é de preparação: o desafio só começa do dia seguinte em diante.
       if (action.startDate <= toISODate(new Date())) return state
       return { ...state, startDate: action.startDate }
+    case 'ACCEPT_CONSENTS':
+      return {
+        ...state,
+        consents: { version: action.version, aiPhotos: action.aiPhotos, acceptedAt: new Date().toISOString() },
+      }
+    case 'SET_AI_CONSENT':
+      return state.consents ? { ...state, consents: { ...state.consents, aiPhotos: action.aiPhotos } } : state
     case 'COMPLETE_ONBOARDING':
       return {
         ...state,
         onboardingComplete: true,
         acceptedRules: true,
+        consents: action.consents,
         profile: action.profile,
         routine: action.routine,
         startDate: action.startDate,
@@ -1206,6 +1224,7 @@ function reduceCore(state: AppState, action: Action): AppState {
       const yesterday = toISODate(new Date(Date.now() - 86400000))
       return {
         prizes: state.prizes,
+        consents: state.consents,
         onboardingComplete: true,
         acceptedRules: true,
         startDate: toISODate(start),
@@ -1279,6 +1298,7 @@ function reduceCore(state: AppState, action: Action): AppState {
       }
       return {
         prizes: state.prizes,
+        consents: state.consents,
         onboardingComplete: true,
         acceptedRules: true,
         startDate: toISODate(start),
@@ -1879,6 +1899,8 @@ function migrateState(raw: Partial<AppState> & { challengeProofs?: unknown }): A
     challengeFinalePending: null,
     challengeFinaleAwaitingCoins: false,
     prizes: sanitizePrizes(raw.prizes),
+    consents:
+      raw.consents && typeof raw.consents.version === 'string' ? { ...raw.consents, aiPhotos: raw.consents.aiPhotos === true } : null,
   }
 }
 

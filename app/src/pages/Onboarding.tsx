@@ -26,6 +26,13 @@ import type { Profile } from '../data/types'
 import { AccountPanel } from '../components/AccountPanel'
 import { useAppBase } from '../hooks/useAppBase'
 import { hasApi } from '../utils/apiConfig'
+import {
+  SCREENING_BLOCKED_MESSAGE,
+  SCREENING_CLEARANCE_MESSAGE,
+  SCREENING_QUESTIONS,
+  screeningOutcome,
+} from '../data/healthScreening'
+import { AI_CONSENT_TEXT, LEGAL_CONFIG } from '../data/legal'
 import { useApp } from '../store/AppContext'
 import { DEV_TOOLS_ENABLED } from '../utils/devTools'
 import { scrollPhoneContentToTop } from '../utils/scrollPhoneToTop'
@@ -54,6 +61,7 @@ const exampleProfile: Profile = {
   health: 'Nenhum',
   meds: 'Não',
   allergies: 'Nenhuma',
+  screening: Object.fromEntries(SCREENING_QUESTIONS.map((q) => [q.id, 'nao' as const])),
 }
 
 const stepLabels = ['Visão geral', 'Inscrição', 'Regras', 'Rotina']
@@ -73,6 +81,8 @@ export function Onboarding() {
   const [activeDay, setActiveDay] = useState<WeekdayIndex>(1)
   const [copyFlash, setCopyFlash] = useState('')
   const [accepted, setAccepted] = useState(false)
+  const [acceptedLegal, setAcceptedLegal] = useState(false)
+  const [acceptedAi, setAcceptedAi] = useState(false)
   const [showAccount, setShowAccount] = useState(false)
 
   useLayoutEffect(() => {
@@ -97,7 +107,16 @@ export function Onboarding() {
   const dayRoutine = weekly[activeDay]
   const doneDays = completedWeekdayCount(weekly)
   const profileErrors = validateProfile(profile)
-  const profileValid = Object.keys(profileErrors).length === 0
+  const outcome = screeningOutcome(profile.screening)
+  const screeningProblem =
+    outcome === 'incomplete'
+      ? 'Responda todas as perguntas de saúde.'
+      : outcome === 'blocked'
+        ? SCREENING_BLOCKED_MESSAGE
+        : outcome === 'clearance' && !profile.medicalClearance
+          ? 'Confirme que você tem liberação médica para continuar.'
+          : null
+  const profileValid = Object.keys(profileErrors).length === 0 && screeningProblem == null
   const profileAge = profile.birthDate ? ageFromBirthDate(profile.birthDate) : null
   /** Erro de campo: obrigatórios só após tentar continuar; os já digitados, na hora. */
   const fieldError = (field: ProfileField): string | undefined => {
@@ -115,6 +134,10 @@ export function Onboarding() {
     if (key === 'weight') {
       dispatch({ type: 'PATCH_PROFILE', patch: { weight: value } })
     }
+  }
+
+  const answerScreening = (id: string, value: 'sim' | 'nao') => {
+    setProfile((p) => ({ ...p, screening: { ...(p.screening ?? {}), [id]: value } }))
   }
 
   const updatePoint = (key: RoutinePointSlot, value: string) => {
@@ -162,6 +185,7 @@ export function Onboarding() {
       profile,
       routine: weekly,
       startDate,
+      consents: { version: LEGAL_CONFIG.version, acceptedAt: new Date().toISOString(), aiPhotos: acceptedAi },
     })
     navigate(path('/'))
   }
@@ -237,7 +261,7 @@ export function Onboarding() {
               <div className="form-header">
                 <div>
                   <h2 className="display h2">Formulário de inscrição</h2>
-                  <p className="muted form-hint">Dados de saúde ficam privados neste dispositivo.</p>
+                  <p className="muted form-hint">Dados de saúde são sensíveis: usamos só para a sua segurança no desafio (veja a Política de Privacidade).</p>
                 </div>
                 {DEV_TOOLS_ENABLED ? (
                   <button
@@ -258,7 +282,7 @@ export function Onboarding() {
                   {fieldError('name') ? <p className="field-error" role="alert">{fieldError('name')}</p> : null}
                 </div>
                 <div className={`field${fieldError('birthDate') ? ' has-error' : ''}`}>
-                  <label htmlFor="profile-birth">Nascimento</label>
+                  <label htmlFor="profile-birth">Nascimento (18 anos ou mais)</label>
                   <input id="profile-birth" type="date" value={profile.birthDate} onChange={(e) => update('birthDate', e.target.value)} />
                   {fieldError('birthDate') ? (
                     <p className="field-error" role="alert">{fieldError('birthDate')}</p>
@@ -266,14 +290,15 @@ export function Onboarding() {
                     <p className="muted" style={{ margin: '0.3rem 0 0', fontSize: '0.8rem' }}>Idade: {profileAge} anos</p>
                   ) : null}
                 </div>
-                <div className="field">
-                  <label>Sexo</label>
-                  <select value={profile.sex} onChange={(e) => update('sex', e.target.value)}>
+                <div className={`field${fieldError('sex') ? ' has-error' : ''}`}>
+                  <label htmlFor="profile-sex">Sexo</label>
+                  <select id="profile-sex" value={profile.sex} onChange={(e) => update('sex', e.target.value)}>
                     <option value="">Selecione</option>
                     <option value="F">Feminino</option>
                     <option value="M">Masculino</option>
                     <option value="Outro">Outro</option>
                   </select>
+                  {fieldError('sex') ? <p className="field-error" role="alert">{fieldError('sex')}</p> : null}
                 </div>
               </div>
 
@@ -286,7 +311,7 @@ export function Onboarding() {
                     {fieldError('weight') ? <p className="field-error" role="alert">{fieldError('weight')}</p> : null}
                   </div>
                   <div className={`field${fieldError('height') ? ' has-error' : ''}`}>
-                    <label htmlFor="profile-height">Altura (cm) · opcional</label>
+                    <label htmlFor="profile-height">Altura (cm)</label>
                     <input id="profile-height" value={profile.height} onChange={(e) => update('height', e.target.value)} inputMode="numeric" placeholder="175" />
                     {fieldError('height') ? <p className="field-error" role="alert">{fieldError('height')}</p> : null}
                   </div>
@@ -300,16 +325,46 @@ export function Onboarding() {
 
               <div className="form-section">
                 <p className="form-section-title">Saúde</p>
+                <div className="stack-sm" data-screening-block>
+                  {SCREENING_QUESTIONS.map((q) => (
+                    <fieldset key={q.id} className="screening-q">
+                      <legend>{q.text}</legend>
+                      <label>
+                        <input type="radio" name={`screening-${q.id}`} value="nao" checked={profile.screening?.[q.id] === 'nao'} onChange={() => answerScreening(q.id, 'nao')} />
+                        Não
+                      </label>
+                      <label>
+                        <input type="radio" name={`screening-${q.id}`} value="sim" checked={profile.screening?.[q.id] === 'sim'} onChange={() => answerScreening(q.id, 'sim')} />
+                        Sim
+                      </label>
+                    </fieldset>
+                  ))}
+                  {outcome === 'blocked' ? (
+                    <p className="form-error" role="alert" data-screening-result="blocked">{SCREENING_BLOCKED_MESSAGE}</p>
+                  ) : null}
+                  {outcome === 'clearance' ? (
+                    <div className="card soft stack-sm" data-screening-result="clearance">
+                      <p style={{ margin: 0 }}>{SCREENING_CLEARANCE_MESSAGE}</p>
+                      <label className="row" style={{ alignItems: 'flex-start' }}>
+                        <input type="checkbox" id="medical-clearance" checked={profile.medicalClearance === true} onChange={(e) => setProfile((p) => ({ ...p, medicalClearance: e.target.checked }))} />
+                        <span>Tenho liberação médica para dieta e exercícios.</span>
+                      </label>
+                    </div>
+                  ) : null}
+                  {showProfileErrors && screeningProblem && outcome !== 'blocked' ? (
+                    <p className="field-error" role="alert">{screeningProblem}</p>
+                  ) : null}
+                </div>
                 <div className="field">
-                  <label>Problema de saúde?</label>
+                  <label>Detalhes de problemas de saúde (opcional)</label>
                   <textarea rows={2} value={profile.health} onChange={(e) => update('health', e.target.value)} placeholder="Nenhum" />
                 </div>
                 <div className="field">
-                  <label>Medicamentos?</label>
+                  <label>Medicamentos de uso contínuo (opcional)</label>
                   <textarea rows={2} value={profile.meds} onChange={(e) => update('meds', e.target.value)} placeholder="Não" />
                 </div>
                 <div className="field">
-                  <label>Alergia alimentar?</label>
+                  <label>Alergia alimentar (opcional)</label>
                   <textarea rows={2} value={profile.allergies} onChange={(e) => update('allergies', e.target.value)} placeholder="Nenhuma" />
                 </div>
               </div>
@@ -351,11 +406,24 @@ export function Onboarding() {
                 ))}
               </div>
               <label className="row" style={{ alignItems: 'flex-start' }}>
-                <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+                <input type="checkbox" id="accept-rules" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
                 <span className="muted">
                   Li e aceito as orientações do desafio. Entendo que o cardápio é coletivo e não substitui
                   atendimento individual.
                 </span>
+              </label>
+              <label className="row" style={{ alignItems: 'flex-start' }}>
+                <input type="checkbox" id="accept-legal" checked={acceptedLegal} onChange={(e) => setAcceptedLegal(e.target.checked)} />
+                <span className="muted">
+                  Li e aceito os{' '}
+                  <a href={path('/termos')} target="_blank" rel="noopener noreferrer">Termos de Uso</a> e a{' '}
+                  <a href={path('/privacidade')} target="_blank" rel="noopener noreferrer">Política de Privacidade</a>,
+                  inclusive o tratamento dos meus dados de saúde para a minha segurança no desafio.
+                </span>
+              </label>
+              <label className="row" style={{ alignItems: 'flex-start' }}>
+                <input type="checkbox" id="accept-ai" checked={acceptedAi} onChange={(e) => setAcceptedAi(e.target.checked)} />
+                <span className="muted">{AI_CONSENT_TEXT}</span>
               </label>
               <div className="row" style={{ gap: '0.55rem', flexWrap: 'wrap' }}>
                 <button className="btn btn-ghost" type="button" onClick={() => setStep(1)}>
@@ -364,7 +432,7 @@ export function Onboarding() {
                 <button
                   className="btn btn-primary"
                   type="button"
-                  disabled={!accepted}
+                  disabled={!accepted || !acceptedLegal || !acceptedAi}
                   onClick={() => {
                     setStep(3)
                     scrollPhoneContentToTop()

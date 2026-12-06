@@ -116,6 +116,17 @@ export interface Profile {
   health: string
   meds: string
   allergies: string
+  /** Triagem de saúde (respostas sim/não por pergunta). */
+  screening?: Record<string, 'sim' | 'nao'>
+  /** Marcou que tem liberação médica (obrigatório se a triagem indicar). */
+  medicalClearance?: boolean
+}
+
+/** Aceite dos termos/privacidade e consentimento para enviar fotos à IA. */
+export interface Consents {
+  version: string
+  acceptedAt: string
+  aiPhotos: boolean
 }
 
 export interface DayLog {
@@ -229,6 +240,8 @@ export interface AppState {
   challengeFinalePending: { outcome: 'success' | 'fail'; message?: string } | null
   /** Prêmios conquistados ao fim de cada ciclo de 28 dias (sobrevivem ao reinício do ciclo). */
   prizes: PrizeRecord[]
+  /** null = ainda não aceitou (ou o texto mudou de versão). */
+  consents: Consents | null
   /** true entre FINISH da última carta e o fim da celebração de moedas. */
   challengeFinaleAwaitingCoins: boolean
 }

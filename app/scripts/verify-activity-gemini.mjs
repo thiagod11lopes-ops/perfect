@@ -1,5 +1,6 @@
 // Treino/hábitos com foto passam pelo Gemini (mode "atividade"); sono vale só 10 min.
 import { chromium } from 'playwright'
+import { fillSignupAndAccept } from './_onboard.mjs'
 
 const base = process.env.PERFECT_URL || 'http://localhost:5173'
 const browser = await chromium.launch()
@@ -30,11 +31,7 @@ await page.clock.install({ time: at(0, 15, 0) })
 await page.goto(`${base}/onboarding`, { waitUntil: 'domcontentloaded' })
 await page.evaluate(() => localStorage.clear())
 await page.reload({ waitUntil: 'networkidle' })
-await page.getByRole('button', { name: 'Começar inscrição' }).click()
-await page.fill('#profile-name', 'Maria Teste')
-await page.fill('#profile-weight', '70')
-await page.getByRole('button', { name: 'Continuar para as regras' }).click()
-await page.locator('input[type="checkbox"]').check()
+await fillSignupAndAccept(page, 'Maria Teste', '70')
 await page.getByRole('button', { name: 'Continuar para a rotina' }).click()
 await page.getByRole('button', { name: 'Concluir e entrar' }).click()
 await page.getByText('Dia de preparação').waitFor()

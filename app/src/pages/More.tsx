@@ -345,6 +345,11 @@ export function More() {
       </header>
 
       <div className="stack-sm">
+        <Link to={path('/privacidade')} className="check-row">
+          <span className="check-box">🔒</span>
+          <span><strong>Privacidade e termos</strong><br /><span className="muted">Política de Privacidade e Termos de Uso</span></span>
+          <span className="muted">abrir</span>
+        </Link>
         <Link to={path('/conta')} className="check-row">
           <span className="check-box">☁</span>
           <span><strong>Conta e backup</strong><br /><span className="muted">Entrar, salvar na nuvem, trocar de aparelho</span></span>
