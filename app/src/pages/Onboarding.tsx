@@ -587,10 +587,14 @@ export function Onboarding() {
                 </div>
 
                 <div className="form-section">
-                  <p className="form-section-title">Trabalho, descanso e lazer</p>
+                  <p className="form-section-title">Opcionais: trabalho, descanso, lazer e estudo</p>
+                  <p className="form-hint">
+                    Pode deixar em branco. Se preencher, informe início e fim. Sem o descanso, as
+                    cartas de dia de descanso abrem às 06:00.
+                  </p>
                   {agendaIntervals.map((f) => (
                     <div className="routine-interval" key={f.key}>
-                      <p className="routine-interval-label">{f.label}</p>
+                      <p className="routine-interval-label">{f.label} (opcional)</p>
                       <div className="form-row">
                         <div className="field">
                           <label htmlFor={`routine-${activeDay}-${f.key}-start`}>Início</label>
@@ -599,7 +603,7 @@ export function Onboarding() {
                             type="time"
                             value={dayRoutine[f.key].start}
                             onChange={(e) => updateInterval(f.key, 'start', e.target.value)}
-                            required
+                            required={Boolean(dayRoutine[f.key].end)}
                           />
                         </div>
                         <div className="field">
@@ -609,7 +613,7 @@ export function Onboarding() {
                             type="time"
                             value={dayRoutine[f.key].end}
                             onChange={(e) => updateInterval(f.key, 'end', e.target.value)}
-                            required
+                            required={Boolean(dayRoutine[f.key].start)}
                           />
                         </div>
                       </div>

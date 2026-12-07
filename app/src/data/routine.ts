@@ -64,13 +64,15 @@ export const intervalFields: {
   key: RoutineIntervalSlot
   label: string
   section: 'atividade' | 'agenda'
+  /** Opcional: pode ficar vazio; se preencher, precisa de início e fim. */
+  optional?: boolean
 }[] = [
   { key: 'treino', label: 'Treino', section: 'atividade' },
   { key: 'sleep', label: 'Sono', section: 'atividade' },
-  { key: 'trabalho', label: 'Trabalho', section: 'agenda' },
-  { key: 'descanso', label: 'Descanso', section: 'agenda' },
-  { key: 'lazer', label: 'Lazer', section: 'agenda' },
-  { key: 'estudo', label: 'Estudo', section: 'agenda' },
+  { key: 'trabalho', label: 'Trabalho', section: 'agenda', optional: true },
+  { key: 'descanso', label: 'Descanso', section: 'agenda', optional: true },
+  { key: 'lazer', label: 'Lazer', section: 'agenda', optional: true },
+  { key: 'estudo', label: 'Estudo', section: 'agenda', optional: true },
 ]
 
 /** @deprecated use pointFields + intervalFields */
@@ -236,9 +238,17 @@ export function isIntervalComplete(interval: TimeInterval) {
   return parseTimeToMinutes(interval.start) != null && parseTimeToMinutes(interval.end) != null
 }
 
+export function isIntervalEmpty(interval: TimeInterval) {
+  return !interval.start.trim() && !interval.end.trim()
+}
+
 export function isRoutineComplete(routine: DailyRoutine) {
   const pointsOk = pointFields.every((f) => Boolean(parseTimeToMinutes(routine[f.key])))
-  const intervalsOk = intervalFields.every((f) => isIntervalComplete(routine[f.key]))
+  const intervalsOk = intervalFields.every((f) => {
+    const interval = routine[f.key]
+    if (f.optional && isIntervalEmpty(interval)) return true
+    return isIntervalComplete(interval)
+  })
   return pointsOk && intervalsOk
 }
 
