@@ -5584,15 +5584,55 @@ html.phone-ui #root {
   min-width: 0;
 }
 
-.page-coins-chip {
+.page-coins-clock {
   flex: 0 0 auto;
   margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.page-coins-chip {
+  flex: 0 0 auto;
 }
 
 .phone-app .page-coins-chip {
   padding: 0.28rem 0.55rem;
   font-size: 0.72rem;
   gap: 0.3rem;
+}
+
+/* Relógio digital do app (mesmo horário das cartas) */
+.app-digital-clock {
+  display: block;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-display), 'Bebas Neue', sans-serif;
+  font-size: clamp(1.85rem, 7.2vw, 2.75rem);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+  color: #ffe7c8;
+  text-shadow:
+    0 0 18px rgba(240, 112, 0, 0.35),
+    0 1px 0 rgba(0, 0, 0, 0.45);
+  user-select: none;
+}
+
+.app-digital-clock.is-dev {
+  color: #ffd08a;
+}
+
+.app-digital-clock.is-paused {
+  opacity: 0.72;
+}
+
+.phone-app .app-digital-clock {
+  font-size: clamp(1.7rem, 8vw, 2.45rem);
+  letter-spacing: 0.08em;
 }
 
 .home-hero-card {
@@ -5633,12 +5673,21 @@ html.phone-ui #root {
   flex: 0 0 auto;
   align-self: center;
   min-width: 4.5rem;
+  align-items: center;
+}
+
+.home-hero-coins .page-coins-chip {
   justify-content: center;
 }
 
 .home-hero-coins .coin-chip-value {
   font-size: 1.05rem;
   font-weight: 800;
+}
+
+.home-hero-coins .app-digital-clock {
+  align-self: center;
+  text-align: center;
 }
 
 .coin-economy-panel {
@@ -5727,6 +5776,9 @@ html.phone-ui #root {
 
 .phone-app .home-hero-coins {
   min-width: 4rem;
+}
+
+.phone-app .home-hero-coins .page-coins-chip {
   padding: 0.4rem 0.7rem;
 }
 
@@ -10785,7 +10837,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   color: #fff4e8;
 }
 
-.phone-app .game-card-modal-wordsearch-coins.page-coins-chip {
+.phone-app .game-card-modal-wordsearch-coins {
   flex-shrink: 0;
 }
 
@@ -11470,7 +11522,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   color: #fff4e8;
 }
 
-.phone-app .game-card-modal-quiz-coins.page-coins-chip {
+.phone-app .game-card-modal-quiz-coins {
   flex-shrink: 0;
 }
 

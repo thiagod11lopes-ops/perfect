@@ -262,6 +262,7 @@ export function GameCardModal({
                 {pocketGameTitle}
               </h2>
               <PageCoinsChip
+                showClock={false}
                 className={
                   isQuizCard ? 'game-card-modal-quiz-coins' : 'game-card-modal-wordsearch-coins'
                 }

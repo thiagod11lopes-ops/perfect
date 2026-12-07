@@ -102,9 +102,8 @@ export function useAppClock() {
   ])
 
   const liveDay = state.devMode ? state.devDay : challengeDayNumber(state.startDate, queueDate)
-  const liveTimeWithSeconds = state.devMode
-    ? formatClockTimeWithSeconds(now)
-    : normalizeClockTimeWithSeconds(state.devTime)
+  /** Sempre a hora efetiva do app (aparelho + servidor, ou modo teste do administrador). */
+  const liveTimeWithSeconds = formatClockTimeWithSeconds(now)
 
   const setDevDay = (day: number) =>
     dispatch({

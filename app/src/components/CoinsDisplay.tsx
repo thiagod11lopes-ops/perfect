@@ -8,7 +8,9 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { useAppClock } from '../hooks/useAppClock'
 import { useApp } from '../store/AppContext'
+import { formatClockTime } from '../utils/dates'
 import { formatCoins } from '../utils/format'
 import { CoinIcon } from './CoinIcon'
 
@@ -91,17 +93,49 @@ export function useCoinsDisplay() {
   return ctx
 }
 
-/** Chip de moedas — usar na linha do eyebrow / card do aluno. */
-export function PageCoinsChip({ className = '' }: { className?: string }) {
+/**
+ * Chip de moedas + relógio digital do app (HH:MM).
+ * O horário é o mesmo das cartas: aparelho (+ ajuste do servidor) ou modo teste do administrador.
+ */
+export function PageCoinsChip({
+  className = '',
+  showClock = true,
+}: {
+  className?: string
+  /** Nos modais de jogo o espaço é curto: dá para ocultar o relógio. */
+  showClock?: boolean
+}) {
   const { displayCoins } = useCoinsDisplay()
+  const { now, devMode, clockPaused } = useAppClock()
+  const time = formatClockTime(now)
+  const clockLabel = devMode
+    ? clockPaused
+      ? `Horário de teste pausado ${time}`
+      : `Horário de teste ${time}`
+    : `Horário do app ${time}`
+
   return (
-    <span
-      className={`stat-chip coin-chip page-coins-chip ${className}`.trim()}
-      data-coin-chip
-      aria-label={`${formatCoins(displayCoins)} moedas`}
-    >
-      <CoinIcon />
-      <span className="coin-chip-value">{formatCoins(displayCoins)}</span>
-    </span>
+    <div className={`page-coins-clock ${className}`.trim()} data-coins-clock>
+      <span
+        className="stat-chip coin-chip page-coins-chip"
+        data-coin-chip
+        aria-label={`${formatCoins(displayCoins)} moedas`}
+      >
+        <CoinIcon />
+        <span className="coin-chip-value">{formatCoins(displayCoins)}</span>
+      </span>
+      {showClock ? (
+        <time
+          className={`app-digital-clock${devMode ? ' is-dev' : ''}${clockPaused ? ' is-paused' : ''}`}
+          dateTime={time}
+          aria-label={clockLabel}
+          title={clockLabel}
+          data-app-clock
+          data-dev-clock={devMode ? '1' : '0'}
+        >
+          {time}
+        </time>
+      ) : null}
+    </div>
   )
 }
