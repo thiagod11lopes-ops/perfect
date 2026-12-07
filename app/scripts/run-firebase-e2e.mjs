@@ -30,8 +30,8 @@ const localEnv = { ...process.env, PERFECT_URL: LOCAL_URL }
 for (const key of Object.keys(localEnv)) if (key.startsWith('VITE_FIREBASE_')) delete localEnv[key]
 
 let viteLog = ''
-function startVite(port, viteEnv) {
-  const child = spawn('npx', ['vite', '--port', String(port), '--strictPort', '--host', 'localhost'], {
+function startVite(port, viteEnv, command = 'vite', extra = []) {
+  const child = spawn('npx', [...command.split(' '), '--port', String(port), '--strictPort', '--host', 'localhost', ...extra], {
     cwd: appDir,
     env: viteEnv,
     shell: isWin,
@@ -41,7 +41,20 @@ function startVite(port, viteEnv) {
   child.stderr.on('data', (d) => (viteLog += d))
   return child
 }
-const vite = startVite(PORT, env)
+// O app com Firebase roda COMPILADO (como na produção): assim as regras "só o administrador vê o
+// Controle" são testadas de verdade (no servidor de desenvolvimento as ferramentas de teste ficam sempre ligadas).
+const OUT_DIR = 'dist-e2e'
+const build = spawnSync('npx', ['vite', 'build', '--outDir', OUT_DIR, '--emptyOutDir'], {
+  cwd: appDir,
+  env,
+  shell: isWin,
+  encoding: 'utf8',
+})
+if (build.status !== 0) {
+  console.error('Falha ao compilar o app para os testes.\n' + build.stdout + build.stderr)
+  process.exit(1)
+}
+const vite = startVite(PORT, env, 'vite preview', ['--outDir', OUT_DIR])
 const viteLocal = startVite(LOCAL_PORT, localEnv)
 
 function stopVite() {
@@ -94,7 +107,7 @@ try {
     process.exit(1)
   }
   await warmUp()
-  for (const script of ['verify-server-clock.mjs', 'verify-account.mjs', 'verify-privacy-data.mjs']) {
+  for (const script of ['verify-server-clock.mjs', 'verify-account.mjs', 'verify-admin.mjs', 'verify-privacy-data.mjs']) {
     console.log(`\n=== ${script} ===`)
     // Privacidade: telas locais em :5175 (sem backend) e parte da nuvem em :5174 (CLOUD_URL).
     const scriptEnv = script === 'verify-privacy-data.mjs' ? { ...env, PERFECT_URL: LOCAL_URL } : env

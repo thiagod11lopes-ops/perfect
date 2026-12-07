@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { AdminControlCard } from '../components/AdminControl'
 import { CalendarRemindersButton } from '../components/CalendarRemindersButton'
 import { PageCoinsChip } from '../components/CoinsDisplay'
 import { brand, goldenRules, hydrationDrinks } from '../data/content'
@@ -343,6 +344,8 @@ export function More() {
         <h1 className="display h1">Mais</h1>
         <p className="muted">{brand.coach} · {brand.handle}</p>
       </header>
+
+      <AdminControlCard />
 
       <div className="stack-sm">
         <Link to={path('/privacidade')} className="check-row">

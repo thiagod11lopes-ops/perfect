@@ -8,6 +8,7 @@ import {
 import { sanitizePrizes } from '../data/prize'
 import { CloudSyncHost } from '../components/CloudSyncHost'
 import { ReminderHost } from '../components/ReminderHost'
+import { DevModeGuard } from '../components/DevModeGuard'
 import { PendingVerificationHost } from '../components/PendingVerificationHost'
 import { Week1RestartScheduler } from '../components/Week1RestartScheduler'
 import {
@@ -44,7 +45,8 @@ import {
   sleepForChallengeDateKey,
 } from '../data/routine'
 import { persistState } from '../data/persistState'
-import { DEV_TOOLS_ENABLED } from '../utils/devTools'
+import { loadRealSnapshot } from '../utils/adminSnapshot'
+import { devToolsAllowed } from '../utils/devTools'
 import type {
   AppState,
   Consents,
@@ -1910,8 +1912,11 @@ function loadState(): AppState {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return initialState
     const parsed = JSON.parse(raw) as Partial<AppState>
-    // Em produção, dados de uma simulação (modo DEV) não fazem sentido: recomeça limpo.
-    if (parsed.devMode && !DEV_TOOLS_ENABLED) return initialState
+    // Simulação (modo teste) só vale para o administrador logado; fora disso, volta aos dados reais.
+    if (parsed.devMode && !devToolsAllowed()) {
+      const real = loadRealSnapshot()
+      return real ? migrateState({ ...real, devMode: false }) : initialState
+    }
     return migrateState(parsed)
   } catch {
     return initialState
@@ -1930,6 +1935,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <AppContext.Provider value={{ state, dispatch, getDay }}>
       <Week1RestartScheduler />
+      <DevModeGuard />
       <PendingVerificationHost />
       <CloudSyncHost />
       <ReminderHost />
