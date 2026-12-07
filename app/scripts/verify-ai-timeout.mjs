@@ -48,7 +48,9 @@ async function session(label, body) {
     await page.locator('.deck-modal-scroll').waitFor()
     await page.waitForTimeout(700)
     await takeLivePhoto(page, photo)
-    await page.waitForTimeout(700)
+    // Piso da animação de conferência (~2,2s) + margem para a API responder.
+    await page.clock.runFor(2_500)
+    await page.waitForTimeout(200)
   }
   console.log(`\n== ${label}`)
   await body({ page, at, api, card, tile, openAndPhoto })
@@ -57,14 +59,14 @@ async function session(label, body) {
 
 await session('Servidor trava → timeout de 20 s → carta pendente', async ({ page, api, card, openAndPhoto }) => {
   await openAndPhoto()
-  await page.locator('.deck-modal-actions .btn-primary').first().click()
-  await page.waitForTimeout(800)
-  check('mostra "Verificando…" com aviso de que pode fechar', /pode fechar/i.test(await page.locator('.ai-result.analyzing').innerText()))
+  await page.locator('[data-photo-verify="scanning"]').waitFor({ timeout: 8_000 })
+  check('mostra animação de conferência', (await page.locator('[data-photo-verify="scanning"]').count()) === 1)
   check('botão ✕ continua ativo durante a espera', await page.locator('.deck-modal-close').isEnabled())
   await page.clock.runFor(17_000)
   await page.waitForTimeout(300)
   check('antes de 20 s ainda está esperando', (await card()).status === 'analyzing' && (await card()).pending === false)
-  await page.clock.runFor(2_000)
+  // openAndPhoto já avançou ~400 ms; falta ultrapassar os 20 s do AbortController.
+  await page.clock.runFor(3_500)
   await page.waitForTimeout(1000)
   const c = await card()
   check('após 20 s vira pendente (não trava)', c.status === 'analyzing' && c.pending, JSON.stringify(c))
@@ -76,15 +78,14 @@ await session('Servidor trava → timeout de 20 s → carta pendente', async ({ 
 
 await session('Fechar o modal durante a espera e reabrir', async ({ page, api, card, tile, openAndPhoto }) => {
   await openAndPhoto()
-  await page.locator('.deck-modal-actions .btn-primary').first().click()
-  await page.waitForTimeout(500)
+  await page.locator('[data-photo-verify="scanning"]').waitFor({ timeout: 8_000 })
   await page.locator('.deck-modal-close').click()
   await page.waitForTimeout(1200)
   check('modal fecha mesmo durante a verificação', (await page.locator('.deck-modal-scroll').count()) === 0)
   await tile().click()
   await page.waitForTimeout(500)
   check('reabrir avisa que ainda está verificando (sem nova chamada)', (await page.locator('.deck-hold-notice').innerText()).includes('sendo verificada') && api.calls === 1)
-  await page.clock.runFor(21_000)
+  await page.clock.runFor(22_000)
   await page.waitForTimeout(1000)
   const c = await card()
   check('mesmo fechado, o timeout deixa a carta pendente', c.pending, JSON.stringify(c))
@@ -97,8 +98,7 @@ await session('Fechar o modal durante a espera e reabrir', async ({ page, api, c
 await session('Servidor 500: mensagem amigável em português', async ({ page, api, openAndPhoto }) => {
   api.mode = '500'
   await openAndPhoto()
-  await page.locator('.deck-modal-actions .btn-primary').first().click()
-  await page.waitForTimeout(2000)
+  await page.locator('.deck-hold-notice').waitFor({ timeout: 25_000 })
   const notice = await page.locator('.deck-hold-notice').innerText()
   check('mensagem amigável', /verificador/i.test(notice) && !/500|proxy/i.test(notice), notice.replace(/\s+/g, ' '))
 })

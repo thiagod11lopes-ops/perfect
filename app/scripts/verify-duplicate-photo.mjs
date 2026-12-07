@@ -2,7 +2,7 @@
 // Executar: npx tsx scripts/verify-duplicate-photo.mjs   (dev server em :5173)
 import { chromium } from 'playwright'
 import { fillSignupAndAccept } from './_onboard.mjs'
-import { installFakeCamera, takeLivePhoto } from './_fakeCamera.mjs'
+import { concludeApprovedPhoto, installFakeCamera, takeLivePhoto } from './_fakeCamera.mjs'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { join, dirname } from 'node:path'
 
@@ -84,21 +84,24 @@ const goTo = async (d, h, m) => {
   await page.waitForTimeout(700)
 }
 
-const sendPhoto = async (buffer) => {
+const openWater = async () => {
   const tile = page.locator('button.deck-card.is-current', { hasText: 'Água' }).first()
   await tile.scrollIntoViewIfNeeded()
   await tile.click()
   await page.locator('.deck-modal-scroll').waitFor()
   await page.waitForTimeout(500)
+}
+
+const sendAndConclude = async (buffer) => {
+  await openWater()
   await takeLivePhoto(page, buffer)
-  await page.waitForTimeout(700)
-  await page.locator('.deck-modal-actions .btn-primary').first().click()
-  await page.waitForTimeout(2200)
+  await concludeApprovedPhoto(page)
+  await page.waitForTimeout(800)
 }
 
 // primeira carta de água do dia 2 (06:01) com a foto A → aprovada
 await goTo(2, 6, 1)
-await sendPhoto(photoA)
+await sendAndConclude(photoA)
 let cards = await waterCards()
 const first = cards.filter((c) => c.status === 'completed')
 check('1ª carta de água concluída com foto A', first.length === 1, JSON.stringify(cards.map((c) => c.status)))
@@ -113,7 +116,9 @@ check('próxima carta de água está ativa', cards.find((c) => c.id === next.id)
 
 // repete a MESMA foto A → barrada, sem chamar a IA
 const before = api.calls
-await sendPhoto(photoA)
+await openWater()
+await takeLivePhoto(page, photoA)
+await page.locator('.form-error, [data-photo-verify="rejected"]').first().waitFor({ timeout: 15_000 })
 const msg = (await page.locator('body').innerText()).toLowerCase()
 check('mensagem de foto repetida aparece', msg.includes('muito parecida'), '')
 check('IA NÃO foi chamada para a repetida', api.calls === before, `calls=${api.calls}`)
@@ -123,9 +128,8 @@ check('carta continua ativa (sem perder moedas)', cards.find((c) => c.id === nex
 // foto nova B → aprovada
 await page.getByRole('button', { name: 'Tirar outra' }).click()
 await takeLivePhoto(page, photoB)
-await page.waitForTimeout(700)
-await page.locator('.deck-modal-actions .btn-primary').first().click()
-await page.waitForTimeout(2500)
+await concludeApprovedPhoto(page)
+await page.waitForTimeout(800)
 cards = await waterCards()
 check('foto nova → carta concluída', cards.find((c) => c.id === next.id)?.status === 'completed', JSON.stringify(cards.map((c) => c.status)))
 check('IA chamada para a foto nova', api.calls === before + 1, `calls=${api.calls}`)

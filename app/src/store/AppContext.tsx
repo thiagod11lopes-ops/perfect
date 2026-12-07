@@ -419,7 +419,8 @@ function mergePreservedCard(base: DayCard, prev: DayCard | undefined): DayCard {
       captureGraceUntil: prev.captureGraceUntil,
     }
   }
-  if (prev.status === 'analyzing' && prev.pendingVerification) {
+  // Análise em curso (IA / aguardando “Concluir carta”) ou pendência de rede: preservar.
+  if (prev.status === 'analyzing') {
     return {
       ...base,
       status: 'analyzing',
@@ -427,17 +428,8 @@ function mergePreservedCard(base: DayCard, prev: DayCard | undefined): DayCard {
       aiMessage: prev.aiMessage,
       coinsAwarded: prev.coinsAwarded,
       deadlineAt: prev.deadlineAt,
+      captureGraceUntil: prev.captureGraceUntil,
       pendingVerification: prev.pendingVerification,
-    }
-  }
-  if (prev.status === 'analyzing') {
-    return {
-      ...base,
-      status: 'active',
-      photoDataUrl: undefined,
-      aiMessage: undefined,
-      coinsAwarded: 0,
-      deadlineAt: prev.deadlineAt,
     }
   }
   return base

@@ -58,11 +58,10 @@ async function tryWater(m) {
     await page.locator('.deck-modal-scroll').waitFor()
     await page.waitForTimeout(700)
     await takeLivePhoto(page, photo)
-    await page.waitForTimeout(700)
     opened = true
   }
-  await page.locator('.deck-modal-actions .btn-primary').first().click()
-  await page.waitForTimeout(m === 'hang' ? 8000 : 2500)
+  // A verificação começa sozinha ao tirar a foto.
+  await page.waitForTimeout(m === 'hang' ? 8000 : 3500)
   const err = await page.locator('.deck-modal-scroll').innerText()
   const btn = page.locator('.deck-modal-actions .btn-primary').first()
   const btnText = (await btn.innerText().catch(() => '?')).trim()

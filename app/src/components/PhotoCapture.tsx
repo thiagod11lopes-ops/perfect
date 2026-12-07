@@ -17,6 +17,8 @@ const sceneCopy: Record<PhotoScene, { label: string; hint: string; note?: string
 /** Aviso fixo nas demais cartas: a prova é só a câmera ao vivo, nunca a galeria. */
 const LIVE_ONLY_NOTE = 'Foto na hora, com a câmera do aparelho — sem galeria.'
 
+export type PhotoVerifyStatus = 'idle' | 'scanning' | 'approved' | 'rejected'
+
 function cameraErrorMessage(err: unknown): string {
   const name = err instanceof DOMException || err instanceof Error ? err.name : ''
   if (name === 'NotAllowedError' || name === 'SecurityError') {
@@ -35,12 +37,15 @@ export function PhotoCapture({
   scene,
   disabled = false,
   preview,
+  verifyStatus = 'idle',
   onCapture,
   onRetake,
 }: {
   scene: PhotoScene
   disabled?: boolean
   preview: string | null
+  /** Animação de conferência em cima da foto (após o clique em Tirar foto). */
+  verifyStatus?: PhotoVerifyStatus
   onCapture: (dataUrl: string, capturedAt: number) => void
   onRetake: () => void
 }) {
@@ -51,7 +56,10 @@ export function PhotoCapture({
   const [ready, setReady] = useState(false)
   const [camError, setCamError] = useState('')
   const copy = sceneCopy[scene]
-  const blocked = disabled
+  const scanning = verifyStatus === 'scanning'
+  const approved = verifyStatus === 'approved'
+  const rejected = verifyStatus === 'rejected'
+  const blocked = disabled || scanning
 
   const stopStream = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop())
@@ -152,7 +160,11 @@ export function PhotoCapture({
         <span className="photo-capture-badge">{copy.label}</span>
       </div>
 
-      <div className="photo-capture-viewfinder" aria-label={copy.hint}>
+      <div
+        className={`photo-capture-viewfinder${scanning ? ' is-scanning' : ''}${approved ? ' is-approved' : ''}${rejected ? ' is-rejected' : ''}`}
+        aria-label={copy.hint}
+        data-verify-status={verifyStatus}
+      >
         {preview ? (
           <img className="photo-capture-shot" src={preview} alt="Foto tirada" />
         ) : cameraOn ? (
@@ -175,6 +187,39 @@ export function PhotoCapture({
           </div>
         )}
         <div className="photo-capture-frame" aria-hidden />
+        {preview && scanning ? (
+          <div className="photo-verify-overlay" data-photo-verify="scanning" aria-live="polite">
+            <div className="photo-verify-grid" aria-hidden />
+            <div className="photo-verify-beam" aria-hidden />
+            <div className="photo-verify-ring" aria-hidden />
+            <div className="photo-verify-corners" aria-hidden>
+              <span />
+              <span />
+              <span />
+              <span />
+            </div>
+            <p className="photo-verify-label">
+              <span className="photo-verify-pulse" aria-hidden />
+              Conferindo imagem…
+            </p>
+          </div>
+        ) : null}
+        {preview && approved ? (
+          <div className="photo-verify-overlay is-ok" data-photo-verify="approved" aria-live="polite">
+            <div className="photo-verify-stamp" aria-hidden>
+              ✓
+            </div>
+            <p className="photo-verify-label is-ok">Imagem aprovada</p>
+          </div>
+        ) : null}
+        {preview && rejected ? (
+          <div className="photo-verify-overlay is-bad" data-photo-verify="rejected" aria-live="polite">
+            <div className="photo-verify-stamp is-bad" aria-hidden>
+              ✕
+            </div>
+            <p className="photo-verify-label is-bad">Não aprovada</p>
+          </div>
+        ) : null}
       </div>
 
       {copy.note ? (

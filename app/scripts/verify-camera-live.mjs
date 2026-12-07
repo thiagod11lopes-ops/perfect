@@ -96,33 +96,31 @@ await session('Fluxo normal: câmera ao vivo, avisos, reprovação por líquido 
     )
     check('dica: foto de cima com a garrafa aberta', /de cima/i.test(await page.locator('.photo-capture-empty').innerText()) && /garrafa aberta/i.test(await page.locator('.photo-capture-empty').innerText()))
     check('aviso único na água (sem nota duplicada)', (await page.locator('[data-photo-note="live-only"]').count()) === 0)
-    check('concluir bloqueado sem foto', await page.locator('.deck-modal-actions .btn-primary').first().isDisabled())
+    check('concluir ausente sem foto', (await page.locator('[data-conclude-approved]').count()) === 0)
 
+    api.mode = 'reject'
     await page.getByRole('button', { name: 'Abrir câmera' }).click()
     const shutter = page.getByRole('button', { name: 'Tirar foto' })
     await shutter.waitFor()
     const dims = await page.locator('video.photo-capture-video').evaluate((v) => ({ w: v.videoWidth, h: v.videoHeight }))
     check('vídeo ao vivo aparece com imagem', dims.w > 0 && dims.h > 0, JSON.stringify(dims))
     check('1 faixa de câmera ativa', (await liveTracks()) === 1)
-    check('concluir segue bloqueado até tirar a foto', await page.locator('.deck-modal-actions .btn-primary').first().isDisabled())
+    check('concluir ainda ausente com câmera aberta', (await page.locator('[data-conclude-approved]').count()) === 0)
 
     await shutter.click()
     await page.locator('img.photo-capture-shot').waitFor()
     check('foto congelada aparece', (await page.locator('img.photo-capture-shot').getAttribute('src'))?.startsWith('data:image/jpeg'))
     check('câmera desligada depois da foto', (await liveTracks()) === 0)
-    check('botão libera "Concluir carta"', /Concluir carta/.test(await page.locator('.deck-modal-actions .btn-primary').first().innerText()))
-
-    // IA diz que o líquido não é água → reprova, mostra a cor, carta continua ativa
-    api.mode = 'reject'
-    await page.locator('.deck-modal-actions .btn-primary').first().click()
-    await page.waitForTimeout(2500)
-    const bodyText = await page.locator('.deck-modal-actions').innerText()
+    check('animação de conferência aparece', (await page.locator('[data-photo-verify="scanning"]').count()) === 1)
+    await page.locator('[data-photo-verify="rejected"]').waitFor({ timeout: 25_000 })
+    const bodyText = await page.locator('.form-error').first().innerText()
     check('reprovação mostra a cor e "não é água"', /amarelo/.test(bodyText) && /não é água/.test(bodyText), bodyText.split('\n')[0])
     const c1 = await card()
     check('carta fica ativa (não conclui)', c1.status === 'active' || c1.status === 'analyzing', JSON.stringify(c1))
     const req = api.requests.at(-1)
     check('enviado ao verificador como carta de água', req?.mode === 'agua', String(req?.mode))
     check('foto enviada é JPEG da câmera', req?.photoDataUrl?.startsWith('data:image/jpeg'), String(req?.photoDataUrl).slice(0, 24))
+    check('concluir não aparece após reprova', (await page.locator('[data-conclude-approved]').count()) === 0)
 
     // tirar outra foto e ser aprovada
     api.mode = 'ok'
@@ -130,9 +128,11 @@ await session('Fluxo normal: câmera ao vivo, avisos, reprovação por líquido 
     check('"Tirar outra" volta à câmera (sem galeria)', (await page.locator('input[type="file"]').count()) === 0 && (await page.getByRole('button', { name: 'Abrir câmera' }).count()) === 1)
     await page.getByRole('button', { name: 'Abrir câmera' }).click()
     await page.getByRole('button', { name: 'Tirar foto' }).click()
-    await page.locator('img.photo-capture-shot').waitFor()
-    await page.locator('.deck-modal-actions .btn-primary').first().click()
-    await page.waitForTimeout(2500)
+    await page.locator('[data-photo-verify="scanning"]').waitFor()
+    await page.locator('[data-conclude-approved]').waitFor({ timeout: 25_000 })
+    check('selo de aprovada + botão Concluir', (await page.locator('[data-photo-verify="approved"]').count()) === 1)
+    await page.locator('[data-conclude-approved]').click()
+    await page.waitForTimeout(1200)
     const c2 = await card()
     check('nova foto aprovada → carta concluída com moedas', c2.status === 'completed' && c2.coins > 0, JSON.stringify(c2))
     check('nenhuma câmera ficou ligada', (await liveTracks()) === 0)
@@ -163,7 +163,7 @@ await session('Câmera negada: bloqueia e explica, sem alternativa de arquivo', 
     await page.locator('[data-camera-error]').waitFor()
     const msg = await page.locator('[data-camera-error]').innerText()
     check('mensagem de câmera bloqueada', /câmera está bloqueada/i.test(msg) && /não dá para concluir/i.test(msg), msg)
-    check('sem foto, concluir continua bloqueado', await page.locator('.deck-modal-actions .btn-primary').first().isDisabled())
+    check('sem foto, concluir não aparece', (await page.locator('[data-conclude-approved]').count()) === 0)
     check('continua sem campo de arquivo', (await page.locator('input[type="file"]').count()) === 0)
     check('pode tentar abrir a câmera de novo', (await page.getByRole('button', { name: 'Abrir câmera' }).count()) === 1)
   },
@@ -179,7 +179,7 @@ await session('Aparelho sem câmera ao vivo: bloqueia e explica', {
     await page.locator('[data-camera-error]').waitFor()
     const msg = await page.locator('[data-camera-error]').innerText()
     check('mensagem de câmera indisponível', /não permite usar a câmera ao vivo/i.test(msg), msg)
-    check('concluir bloqueado', await page.locator('.deck-modal-actions .btn-primary').first().isDisabled())
+    check('concluir não aparece', (await page.locator('[data-conclude-approved]').count()) === 0)
   },
 })
 

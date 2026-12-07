@@ -1,7 +1,7 @@
 // Item 2: perdão quando a IA falha (carta pendente + janela pelo horário da captura).
 import { chromium } from 'playwright'
 import { fillSignupAndAccept } from './_onboard.mjs'
-import { installFakeCamera, takeLivePhoto } from './_fakeCamera.mjs'
+import { concludeApprovedPhoto, installFakeCamera, takeLivePhoto } from './_fakeCamera.mjs'
 
 const base = process.env.PERFECT_URL || 'http://localhost:5173'
 const browser = await chromium.launch()
@@ -56,22 +56,34 @@ async function session(label, body) {
     await page.locator('.deck-modal-scroll').waitFor()
     await page.waitForTimeout(700)
     await takeLivePhoto(page, photo)
-    await page.waitForTimeout(700)
+    // Animação mínima de conferência (2,2s) usa setTimeout — avança o relógio fake.
+    await page.clock.runFor(2_500)
+    await page.waitForTimeout(200)
   }
-  const submit = async () => {
-    await page.locator('.deck-modal-actions .btn-primary').first().click()
-    await page.waitForTimeout(2500)
+  const waitPending = async () => {
+    await page.waitForFunction(
+      () => {
+        const s = JSON.parse(localStorage.getItem('zero-ao-topo-mvp-v1') || '{}')
+        const c = Object.values(s.dayQueues || {})
+          .flatMap((q) => q.cards)
+          .filter((x) => x.challengeId.endsWith('-agua-manha'))
+          .at(-1)
+        return c && c.status === 'analyzing' && c.pendingVerification
+      },
+      { timeout: 25_000 },
+    )
+    await page.waitForTimeout(400)
   }
   console.log(`\n== ${label}`)
-  await body({ page, at, api, card, openAndPhoto, submit })
+  await body({ page, at, api, card, openAndPhoto, waitPending })
   await page.close()
 }
 
 for (const failMode of ['500', 'abort', '429']) {
-  await session(`API ${failMode} → carta pendente → janela passa → verificação tardia`, async ({ page, at, api, card, openAndPhoto, submit }) => {
+  await session(`API ${failMode} → carta pendente → janela passa → verificação tardia`, async ({ page, at, api, card, openAndPhoto, waitPending }) => {
     api.mode = failMode
     await openAndPhoto()
-    await submit()
+    await waitPending()
     const c1 = await card()
     check('carta fica pendente (não rejeitada)', c1.status === 'analyzing' && c1.pending, JSON.stringify(c1))
     check('modal fecha sozinho', (await page.locator('.deck-modal-scroll').count()) === 0)
@@ -93,10 +105,10 @@ for (const failMode of ['500', 'abort', '429']) {
   })
 }
 
-await session('Recusa real depois da janela → carta perdida (sem perdão indevido)', async ({ page, at, api, card, openAndPhoto, submit }) => {
+await session('Recusa real depois da janela → carta perdida (sem perdão indevido)', async ({ page, at, api, card, openAndPhoto, waitPending }) => {
   api.mode = '500'
   await openAndPhoto()
-  await submit()
+  await waitPending()
   await page.clock.setFixedTime(at(2, 6, 40))
   api.mode = 'reject'
   await page.clock.runFor(35_000)
@@ -105,17 +117,24 @@ await session('Recusa real depois da janela → carta perdida (sem perdão indev
   check('recusa real após janela → expira', c.status === 'expired', JSON.stringify(c))
 })
 
-await session('Foto tirada dentro da janela, envio logo depois do prazo (tolerância de 3 min)', async ({ page, at, api, card, openAndPhoto, submit }) => {
+await session('Foto tirada dentro da janela, envio logo depois do prazo (tolerância de 3 min)', async ({ page, at, api, card, openAndPhoto }) => {
   await page.clock.setFixedTime(at(2, 6, 29, 50))
   await page.reload({ waitUntil: 'networkidle' })
   await page.waitForTimeout(700)
   await openAndPhoto()
+  // Foto já foi conferida na captura; o prazo pode passar antes do toque em Concluir (graça de 3 min).
   await page.clock.setFixedTime(at(2, 6, 31, 0))
   await page.clock.runFor(2000)
   await page.waitForTimeout(500)
   const mid = await card()
-  check('carta continua ativa após o prazo (foto já tirada)', mid.status === 'active', JSON.stringify(mid))
-  await submit()
+  check(
+    'carta em análise/aprovação após o prazo (foto já tirada)',
+    mid.status === 'analyzing' || mid.status === 'completed',
+    JSON.stringify(mid),
+  )
+  if (mid.status !== 'completed') {
+    await concludeApprovedPhoto(page)
+  }
   const c = await card()
   check('envio aceito → concluída', c.status === 'completed' && c.coins > 0, JSON.stringify(c))
 })
