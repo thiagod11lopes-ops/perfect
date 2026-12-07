@@ -3,13 +3,11 @@ import { getMission } from './missions'
 import {
   WATER_CARD_COINS,
   WATER_CARD_ML,
-  WATER_CUP_ML,
   formatWaterMl,
   parseWeightKg,
   trimWaterChallenges,
   waterCardCountForWeight,
   waterLastCardMl,
-  waterMissionGoalMl,
   waterMlForChallenge,
 } from './waterMission'
 import {
@@ -630,18 +628,13 @@ export function enrichDayChallenges(
       waterMl = waterLastCardMl(opts.weightKg)
     }
     if (waterMl != null) {
-      const goalMl = waterMissionGoalMl(opts.weightKg)
-      const goalLabel = goalMl != null ? formatWaterMl(goalMl) : ''
-      const cardCount =
-        opts.weightKg != null ? waterCardCountForWeight(opts.weightKg) : 0
-      const cups = waterMl / WATER_CUP_ML
       return {
         ...c,
         waterMl,
         coins: waterMl >= WATER_CARD_ML ? WATER_CARD_COINS : Math.round(WATER_CARD_COINS / 2),
         title: `Água · ${formatWaterMl(waterMl)}`,
-        description: `Hidratação · fase ${diet.phase}. Beba ${formatWaterMl(waterMl)} (${cups} copo(s) de ${formatWaterMl(WATER_CUP_ML)}) até o fim da janela. Meta do dia: ${goalLabel} em ${cardCount} carta(s) de água (peso × 35 ml).`,
-        proofHint: `Foto da garrafa após beber ${formatWaterMl(waterMl)}.`,
+        description: '',
+        proofHint: 'Fotografe de cima o copo ou a garrafa com água.',
         kind: 'agua',
       }
     }

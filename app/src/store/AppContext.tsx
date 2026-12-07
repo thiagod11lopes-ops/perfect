@@ -1768,6 +1768,7 @@ function migrateState(raw: Partial<AppState> & { challengeProofs?: unknown }): A
                 : id.endsWith('-jejum-fim')
                   ? 'Finalizar Jejum'
                   : undefined)
+        const isWater = c.kind === 'agua' || /-(agua|agua-)/.test(id) || id.includes('-agua')
         return {
           ...c,
           status,
@@ -1778,6 +1779,13 @@ function migrateState(raw: Partial<AppState> & { challengeProofs?: unknown }): A
           windowKind,
           proofMode,
           confirmLabel,
+          // Carta de água: sem texto longo de meta; a câmera guia o usuário.
+          ...(isWater
+            ? {
+                description: '',
+                proofHint: 'Fotografe de cima o copo ou a garrafa com água.',
+              }
+            : {}),
         }
       }),
     }

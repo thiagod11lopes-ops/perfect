@@ -3,9 +3,8 @@ import { weekFromChallengeId } from '../data/coinEconomy'
 import type { DayCard } from '../data/types'
 import { useAppBase } from '../hooks/useAppBase'
 import { getExpectedMealItems } from '../utils/geminiVerifyPhoto'
-import { formatCoins } from '../utils/format'
 
-/** Conteúdo da carta para consulta: cardápio da refeição, meta de água ou atalho do treino. */
+/** Conteúdo da carta para consulta: cardápio da refeição ou atalho do treino. */
 export function CardContentPanel({ card }: { card: DayCard }) {
   const { path } = useAppBase()
   const week = weekFromChallengeId(card.challengeId) ?? 1
@@ -21,17 +20,6 @@ export function CardContentPanel({ card }: { card: DayCard }) {
             <span>{item.amount}</span>
           </div>
         ))}
-      </div>
-    )
-  }
-
-  if (card.kind === 'agua' && card.waterMl) {
-    return (
-      <div className="card soft stack-sm">
-        <p className="eyebrow" style={{ margin: 0 }}>Meta desta carta</p>
-        <p style={{ margin: 0 }}>
-          <strong>{formatCoins(card.waterMl)} ml</strong> de água
-        </p>
       </div>
     )
   }

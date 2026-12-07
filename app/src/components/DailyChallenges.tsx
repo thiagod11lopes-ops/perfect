@@ -1550,7 +1550,9 @@ function CardModal({
           </header>
 
           <div className="deck-modal-scroll">
-            <p className="deck-modal-desc muted">{card.description}</p>
+            {card.description.trim() ? (
+              <p className="deck-modal-desc muted">{card.description}</p>
+            ) : null}
             <CardContentPanel card={card} />
             {timingHint ? (
               <p className={`workout-timing-msg ${late ? 'is-late' : 'is-early'}`}>{timingHint}</p>
@@ -1651,7 +1653,7 @@ function CardModal({
                 >
                   {anticipate ? 'Sim, antecipar treino' : late ? 'Concluir com atraso' : confirmLabel}
                 </button>
-              ) : (
+              ) : preview || card.kind !== 'agua' ? (
                 <button
                   type="button"
                   className={`btn btn-primary btn-block${!preview ? ' is-awaiting-photo' : ''}`}
@@ -1661,7 +1663,7 @@ function CardModal({
                 >
                   {busy ? 'Verificando…' : submitLabel}
                 </button>
-              )
+              ) : null
             ) : (
               <button type="button" className="btn btn-ghost btn-block" onClick={requestClose}>
                 Fechar
