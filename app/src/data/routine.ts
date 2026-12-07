@@ -2,7 +2,6 @@
 export type RoutinePointSlot =
   | 'wake'
   | 'cafe'
-  | 'colacao'
   | 'almoco'
   | 'lanche'
   | 'jantar'
@@ -55,7 +54,6 @@ export const pointFields: {
 }[] = [
   { key: 'wake', label: 'Acorda', section: 'refeicoes' },
   { key: 'cafe', label: 'Café da manhã', section: 'refeicoes' },
-  { key: 'colacao', label: 'Colação', section: 'refeicoes' },
   { key: 'almoco', label: 'Almoço', section: 'refeicoes' },
   { key: 'lanche', label: 'Lanche', section: 'refeicoes' },
   { key: 'jantar', label: 'Janta', section: 'refeicoes' },
@@ -83,7 +81,6 @@ export const emptyInterval = (): TimeInterval => ({ start: '', end: '' })
 export const emptyRoutine: DailyRoutine = {
   wake: '',
   cafe: '',
-  colacao: '',
   almoco: '',
   lanche: '',
   jantar: '',
@@ -100,7 +97,6 @@ export const emptyRoutine: DailyRoutine = {
 export const exampleRoutine: DailyRoutine = {
   wake: '06:00',
   cafe: '07:00',
-  colacao: '10:00',
   almoco: '12:30',
   lanche: '16:00',
   jantar: '19:30',
@@ -388,7 +384,13 @@ export function migrateRoutine(raw: unknown): DailyRoutine {
     else next.lazer = toInterval(src.descansoLazer, 90)
   }
 
-  return next
+  return syncSleepEndWithWake(next)
+}
+
+/** O sono termina na hora em que a pessoa acorda: o fim do sono sempre acompanha o "Acorda". */
+export function syncSleepEndWithWake(routine: DailyRoutine): DailyRoutine {
+  if (routine.sleep.end === routine.wake) return routine
+  return { ...routine, sleep: { ...routine.sleep, end: routine.wake } }
 }
 
 /** Migra rotina única antiga → 7 dias, ou já semanal. */

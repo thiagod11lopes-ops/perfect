@@ -207,32 +207,6 @@ function buildWeekDayDeck(week: Week): DailyChallenge[] {
       kind: 'agua',
     }),
     card({
-      id: `${w}-colacao`,
-      week,
-      band: 'manha',
-      unlockHour: 10,
-      scheduleKey: 'colacao',
-      title: 'Colação',
-      description: `Refeição intermediária da manhã — semana ${week}.`,
-      proofHint: 'Foto da colação.',
-      coins: 30,
-      durationMin: 120,
-      kind: 'dieta',
-    }),
-    card({
-      id: `${w}-agua-colacao`,
-      week,
-      band: 'manha',
-      unlockHour: 10,
-      scheduleKey: 'colacao',
-      title: 'Água',
-      description: 'Hidratação na colação.',
-      proofHint: 'Foto da garrafa após beber.',
-      coins: 10,
-      durationMin: 120,
-      kind: 'agua',
-    }),
-    card({
       id: `${w}-movimento`,
       week,
       band: 'manha',
@@ -688,14 +662,6 @@ export function enrichDayChallenges(
         ...c,
         description: baseDesc,
         proofHint: `Foto do ${mealTitle} completo do cardápio.`,
-      }
-    }
-
-    if (c.id.endsWith('-colacao')) {
-      return {
-        ...c,
-        description: `Colação da fase ${diet.phase} (${diet.kcal} kcal/dia). Mantenha o intervalo leve conforme a rotina — sem substituir o café ou o almoço.`,
-        proofHint: 'Foto da colação / lanche intermediário da manhã.',
       }
     }
 

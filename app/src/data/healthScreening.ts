@@ -12,12 +12,14 @@ export type ScreeningQuestion = {
   id: string
   text: string
   severity: ScreeningSeverity
+  /** Não se aplica a quem informou sexo masculino: some da tela e não entra na triagem. */
+  hideForMale?: boolean
 }
 
 export const MIN_AGE_YEARS = 18
 
 export const SCREENING_QUESTIONS: ScreeningQuestion[] = [
-  { id: 'pregnant', text: 'Você está grávida, tentando engravidar ou amamentando?', severity: 'block' },
+  { id: 'pregnant', text: 'Você está grávida, tentando engravidar ou amamentando?', severity: 'block', hideForMale: true },
   {
     id: 'eating-disorder',
     text: 'Você tem ou já teve diagnóstico de transtorno alimentar (anorexia, bulimia, compulsão alimentar)?',
@@ -54,11 +56,17 @@ export type ScreeningAnswers = Record<string, 'sim' | 'nao'>
 
 export type ScreeningOutcome = 'incomplete' | 'ok' | 'clearance' | 'blocked'
 
-export function screeningOutcome(answers: ScreeningAnswers | undefined): ScreeningOutcome {
+/** Perguntas que valem para o sexo informado (masculino não vê a pergunta de gravidez). */
+export function screeningQuestionsFor(sex: string | undefined): ScreeningQuestion[] {
+  return SCREENING_QUESTIONS.filter((q) => !(q.hideForMale && sex === 'M'))
+}
+
+export function screeningOutcome(answers: ScreeningAnswers | undefined, sex?: string): ScreeningOutcome {
   const a = answers ?? {}
-  if (SCREENING_QUESTIONS.some((q) => a[q.id] !== 'sim' && a[q.id] !== 'nao')) return 'incomplete'
-  if (SCREENING_QUESTIONS.some((q) => q.severity === 'block' && a[q.id] === 'sim')) return 'blocked'
-  if (SCREENING_QUESTIONS.some((q) => q.severity === 'clearance' && a[q.id] === 'sim')) return 'clearance'
+  const questions = screeningQuestionsFor(sex)
+  if (questions.some((q) => a[q.id] !== 'sim' && a[q.id] !== 'nao')) return 'incomplete'
+  if (questions.some((q) => q.severity === 'block' && a[q.id] === 'sim')) return 'blocked'
+  if (questions.some((q) => q.severity === 'clearance' && a[q.id] === 'sim')) return 'clearance'
   return 'ok'
 }
 

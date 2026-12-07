@@ -17,7 +17,6 @@ export const WATER_MISSION_BONUS_COINS = 100
 export const WATER_PORTION_SUFFIXES = [
   'agua-manha',
   'agua-cafe',
-  'agua-colacao',
   'agua-meio',
   'pos-treino',
   'agua-descanso',
@@ -31,7 +30,7 @@ export const WATER_PORTION_SUFFIXES = [
 export const WATER_SLOT_COUNT = WATER_PORTION_SUFFIXES.length
 
 const WATER_SUFFIX_RE =
-  /-?(agua-manha|agua-cafe|agua-colacao|agua-meio|pos-treino|agua-descanso|agua-tarde|agua-jantar|agua-ceia|agua-noite)$/
+  /-?(agua-manha|agua-cafe|agua-meio|pos-treino|agua-descanso|agua-tarde|agua-jantar|agua-ceia|agua-noite)$/
 
 export function parseWeightKg(weight: string | undefined): number | null {
   if (!weight?.trim()) return null

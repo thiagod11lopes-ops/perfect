@@ -59,6 +59,12 @@ await radio('pregnant', 'sim').check()
 check('gestante/lactante: mensagem de bloqueio', (await page.locator('[data-screening-result="blocked"]').count()) === 1)
 await next.click()
 check('gestante/lactante não avança', !(await onRules()))
+// Masculino não vê a pergunta de gravidez e ela não bloqueia
+await page.selectOption('#profile-sex', 'M')
+check('masculino não vê a pergunta de gravidez', (await radio('pregnant', 'sim').count()) === 0)
+check('masculino: bloqueio por gravidez some', (await page.locator('[data-screening-result="blocked"]').count()) === 0)
+await page.selectOption('#profile-sex', 'F')
+check('feminino volta a ver a pergunta, já zerada para "Não"', (await radio('pregnant', 'sim').count()) === 1 && (await radio('pregnant', 'nao').isChecked()))
 await radio('pregnant', 'nao').check()
 
 // 5) triagem: problema de coração exige liberação médica
@@ -87,6 +93,14 @@ await toRoutine.click()
 // 7) rotina pré-preenchida e conclusão
 await page.getByText('7/7 dias prontos').waitFor({ timeout: 5000 }).catch(() => {})
 check('rotina pré-preenchida (7/7)', await has(/7\/7 dias prontos/))
+// Colação saiu da rotina; o fim do sono acompanha o "Acorda"
+const dayId = async (suffix) => page.locator(`input[id$="-${suffix}"]`).first()
+check('rotina não tem mais o campo Colação', (await page.locator('input[id$="-colacao"]').count()) === 0)
+const wakeInput = await dayId('wake')
+await wakeInput.fill('05:30')
+const sleepEnd = await dayId('sleep-end')
+check('mudar o Acorda muda o fim do sono', (await sleepEnd.inputValue()) === '05:30', await sleepEnd.inputValue())
+check('fim do sono não é editável à mão', await sleepEnd.evaluate((el) => el.readOnly))
 await page.getByRole('button', { name: 'Concluir e entrar' }).click()
 await page.waitForFunction((k) => {
   const raw = localStorage.getItem(k)

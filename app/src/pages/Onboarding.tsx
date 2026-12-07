@@ -15,6 +15,7 @@ import {
   WEEKDAY_META,
   WEEKDAY_ORDER,
   type RoutineIntervalSlot,
+  syncSleepEndWithWake,
   type RoutinePointSlot,
   type WeekdayIndex,
   type WeeklyRoutine,
@@ -29,6 +30,7 @@ import {
   SCREENING_CLEARANCE_MESSAGE,
   SCREENING_QUESTIONS,
   screeningOutcome,
+  screeningQuestionsFor,
 } from '../data/healthScreening'
 import { AI_CONSENT_TEXT, LEGAL_CONFIG } from '../data/legal'
 import { useApp } from '../store/AppContext'
@@ -103,7 +105,7 @@ export function Onboarding() {
   const dayRoutine = weekly[activeDay]
   const doneDays = completedWeekdayCount(weekly)
   const profileErrors = validateProfile(profile)
-  const outcome = screeningOutcome(profile.screening)
+  const outcome = screeningOutcome(profile.screening, profile.sex)
   const screeningProblem =
     outcome === 'incomplete'
       ? 'Responda todas as perguntas de saúde.'
@@ -126,6 +128,15 @@ export function Onboarding() {
       setProfile((p) => ({ ...p, birthDate: value, age: age == null ? '' : String(age) }))
       return
     }
+    if (key === 'sex') {
+      // Masculino não responde à pergunta de gravidez: qualquer resposta anterior volta para "Não".
+      setProfile((p) => ({
+        ...p,
+        sex: value as Profile['sex'],
+        screening: value === 'M' ? { ...(p.screening ?? {}), pregnant: 'nao' } : p.screening,
+      }))
+      return
+    }
     setProfile((p) => ({ ...p, [key]: value }))
     if (key === 'weight') {
       dispatch({ type: 'PATCH_PROFILE', patch: { weight: value } })
@@ -139,7 +150,8 @@ export function Onboarding() {
   const updatePoint = (key: RoutinePointSlot, value: string) => {
     setWeekly((w) => ({
       ...w,
-      [activeDay]: { ...w[activeDay], [key]: value },
+      // O fim do sono acompanha o horário de acordar.
+      [activeDay]: syncSleepEndWithWake({ ...w[activeDay], [key]: value }),
     }))
   }
 
@@ -309,7 +321,7 @@ export function Onboarding() {
               <div className="form-section">
                 <p className="form-section-title">Saúde</p>
                 <div className="stack-sm" data-screening-block>
-                  {SCREENING_QUESTIONS.map((q) => (
+                  {screeningQuestionsFor(profile.sex).map((q) => (
                     <fieldset key={q.id} className="screening-q">
                       <legend>{q.text}</legend>
                       <label>
@@ -555,12 +567,17 @@ export function Onboarding() {
                           />
                         </div>
                         <div className="field">
-                          <label htmlFor={`routine-${activeDay}-${f.key}-end`}>Fim</label>
+                          <label htmlFor={`routine-${activeDay}-${f.key}-end`}>
+                            Fim{f.key === 'sleep' ? ' (acompanha o Acorda)' : ''}
+                          </label>
                           <input
                             id={`routine-${activeDay}-${f.key}-end`}
                             type="time"
                             value={dayRoutine[f.key].end}
-                            onChange={(e) => updateInterval(f.key, 'end', e.target.value)}
+                            readOnly={f.key === 'sleep'}
+                            onChange={(e) => {
+                              if (f.key !== 'sleep') updateInterval(f.key, 'end', e.target.value)
+                            }}
                             required
                           />
                         </div>

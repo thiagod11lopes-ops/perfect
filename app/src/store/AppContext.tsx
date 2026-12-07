@@ -1733,7 +1733,8 @@ function migrateState(raw: Partial<AppState> & { challengeProofs?: unknown }): A
     if (!queue || !Array.isArray(queue.cards)) continue
     migratedQueues[key] = {
       ...queue,
-      cards: queue.cards.map((c) => {
+      // A colação saiu do sistema: remove as cartas dela (comida e água) de baralhos já salvos.
+      cards: queue.cards.filter((c) => !/-(agua-)?colacao$/.test(c.challengeId ?? '')).map((c) => {
         const unlockMinutes = typeof c.unlockMinutes === 'number' ? c.unlockMinutes : c.unlockHour * 60
         const windowStartMinutes =
           typeof c.windowStartMinutes === 'number' ? c.windowStartMinutes : unlockMinutes
