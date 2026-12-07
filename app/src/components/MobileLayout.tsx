@@ -1,9 +1,8 @@
 import { NavLink, Outlet } from 'react-router-dom'
+import { useAppBase } from '../hooks/useAppBase'
 import { useAppClock } from '../hooks/useAppClock'
 import { WaterMissionHost } from './WaterMissionHost'
 import { WeekUnlockHost } from './WeekUnlockHost'
-
-const BASE = '/celular'
 
 /** Dia do desafio (1–28) — mesmo índice do app. */
 function HojeTabDayMark({ day }: { day: number }) {
@@ -14,16 +13,17 @@ function HojeTabDayMark({ day }: { day: number }) {
   )
 }
 
-const links = [
-  { to: `${BASE}/treino`, label: 'Treino', ico: '🏋' },
-  { to: `${BASE}/dieta`, label: 'Dieta', ico: '🍽' },
-  { to: BASE, label: 'Hoje', end: true as const },
-  { to: `${BASE}/missao`, label: 'Missão', ico: '★' },
-  { to: `${BASE}/mais`, label: 'Mais', ico: '☰' },
-]
-
 export function MobileLayout() {
   const { ctx } = useAppClock()
+  const { path } = useAppBase()
+
+  const links = [
+    { to: path('/treino'), label: 'Treino', ico: '🏋' },
+    { to: path('/dieta'), label: 'Dieta', ico: '🍽' },
+    { to: path('/'), label: 'Hoje', end: true as const },
+    { to: path('/missao'), label: 'Missão', ico: '★' },
+    { to: path('/mais'), label: 'Mais', ico: '☰' },
+  ]
 
   return (
     <div className="app-shell with-nav mobile-only">

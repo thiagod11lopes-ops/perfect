@@ -5,6 +5,7 @@ import { CoinsDisplayProvider } from './components/CoinsDisplay'
 import { Layout } from './components/Layout'
 import { LoginGate } from './components/LoginGate'
 import { MobileLayout } from './components/MobileLayout'
+import { PhoneAppRoot } from './components/PhoneAppRoot'
 import { PhoneShell } from './components/PhoneShell'
 import { Account } from './pages/Account'
 import { DataPrivacy } from './pages/DataPrivacy'
@@ -18,6 +19,7 @@ import { Onboarding } from './pages/Onboarding'
 import { Prize } from './pages/Prize'
 import { Progress } from './pages/Progress'
 import { Workout } from './pages/Workout'
+import { usePhoneUi } from './hooks/usePhoneUi'
 import { AppProvider, useApp } from './store/AppContext'
 import { DEV_TOOLS_ENABLED } from './utils/devTools'
 import { routerBasename } from './utils/publicUrl'
@@ -36,8 +38,38 @@ function Guard({ children }: { children: React.ReactNode }) {
   return children
 }
 
-function AppRoutes() {
+/** No celular/PWA: UI do modo /celular em tela cheia. No desktop largo: layout com sidebar. */
+function AdaptiveShell() {
+  const phone = usePhoneUi()
+  if (phone) {
+    return (
+      <PhoneAppRoot>
+        <MobileLayout />
+      </PhoneAppRoot>
+    )
+  }
+  return <Layout />
+}
+
+function OnboardingRoute() {
   const { state } = useApp()
+  const base = useBase()
+  const phone = usePhoneUi()
+  const { pathname } = useLocation()
+  const home = base || '/'
+  if (state.onboardingComplete) return <Navigate to={home} replace />
+  // Em /celular o PhoneShell já põe .phone-app; na raiz do celular real, nós envolvemos.
+  if (phone && !pathname.startsWith('/celular')) {
+    return (
+      <PhoneAppRoot>
+        <Onboarding />
+      </PhoneAppRoot>
+    )
+  }
+  return <Onboarding />
+}
+
+function AppRoutes() {
   const base = useBase()
   const home = base || '/'
 
@@ -64,15 +96,12 @@ function AppRoutes() {
       <Route path="/termos" element={<Terms />} />
       <Route path="/privacidade" element={<Privacy />} />
 
-      {/* Desktop */}
-      <Route
-        path="/onboarding"
-        element={state.onboardingComplete ? <Navigate to="/" replace /> : <Onboarding />}
-      />
+      {/* App principal: no celular usa a mesma UI do /celular; no desktop, sidebar */}
+      <Route path="/onboarding" element={<OnboardingRoute />} />
       <Route
         element={
           <Guard>
-            <Layout />
+            <AdaptiveShell />
           </Guard>
         }
       >
@@ -87,16 +116,11 @@ function AppRoutes() {
         <Route path="/mais" element={<More />} />
       </Route>
 
-      {/* Celular (URL separada + moldura no desktop) */}
+      {/* Celular: moldura no desktop; tela cheia no aparelho real */}
       <Route path="/celular" element={<PhoneShell />}>
         <Route path="termos" element={<Terms />} />
         <Route path="privacidade" element={<Privacy />} />
-        <Route
-          path="onboarding"
-          element={
-            state.onboardingComplete ? <Navigate to="/celular" replace /> : <Onboarding />
-          }
-        />
+        <Route path="onboarding" element={<OnboardingRoute />} />
         <Route
           element={
             <Guard>

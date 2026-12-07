@@ -1,9 +1,25 @@
 import { Outlet } from 'react-router-dom'
 import { brand } from '../data/content'
+import { usePhoneUi } from '../hooks/usePhoneUi'
 import { DEV_TOOLS_ENABLED } from '../utils/devTools'
 import { DevTimeControlCard } from './DevTimeControlCard'
+import { PhoneAppRoot } from './PhoneAppRoot'
 
+/**
+ * /celular no desktop: moldura de smartphone para apresentação.
+ * No celular/PWA real: mesma UI em tela cheia (sem moldura).
+ */
 export function PhoneShell() {
+  const nativePhone = usePhoneUi()
+
+  if (nativePhone) {
+    return (
+      <PhoneAppRoot>
+        <Outlet />
+      </PhoneAppRoot>
+    )
+  }
+
   return (
     <div className="phone-stage">
       <div className="phone-stage-reveal">

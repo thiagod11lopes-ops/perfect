@@ -68,6 +68,7 @@ jobs:
           - verify-lost-card-review
           - verify-duplicate-photo
           - verify-camera-live
+          - verify-phone-ui
           - verify-privacy-data
           - verify-onboarding-flow
           - verify-cycle-end

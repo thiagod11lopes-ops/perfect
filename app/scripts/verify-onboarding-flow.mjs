@@ -101,7 +101,23 @@ await wakeInput.fill('05:30')
 const sleepEnd = await dayId('sleep-end')
 check('mudar o Acorda muda o fim do sono', (await sleepEnd.inputValue()) === '05:30', await sleepEnd.inputValue())
 check('fim do sono não é editável à mão', await sleepEnd.evaluate((el) => el.readOnly))
-await page.getByRole('button', { name: 'Concluir e entrar' }).click()
+
+// Trabalho, Descanso, Lazer e Estudo são opcionais: em branco vale; pela metade bloqueia o dia
+const finish = page.getByRole('button', { name: 'Concluir e entrar' })
+const setOptional = async (key, edge, value) => page.locator(`input[id$="-${key}-${edge}"]`).first().fill(value)
+for (const key of ['trabalho', 'descanso', 'lazer', 'estudo']) {
+  await setOptional(key, 'start', '')
+  await setOptional(key, 'end', '')
+}
+check('opcionais em branco: continua 7/7', await has(/7\/7 dias prontos/))
+check('opcionais em branco: pode concluir', !(await finish.isDisabled()))
+await setOptional('lazer', 'start', '21:00')
+check('opcional só com início: dia incompleto (6/7)', await has(/6\/7 dias prontos/))
+check('opcional só com início: não conclui', await finish.isDisabled())
+await setOptional('lazer', 'start', '')
+check('opcional limpo de novo: volta a 7/7', await has(/7\/7 dias prontos/) && !(await finish.isDisabled()))
+
+await finish.click()
 await page.waitForFunction((k) => {
   const raw = localStorage.getItem(k)
   return raw && JSON.parse(raw).onboardingComplete === true

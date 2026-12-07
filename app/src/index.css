@@ -2940,6 +2940,38 @@ img {
   width: 100%;
 }
 
+/* Celular real / PWA: mesma UI do simulador /celular, em tela cheia */
+.phone-app-native {
+  position: fixed;
+  inset: 0;
+  flex: none;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  background: var(--bg, #0b0b0c);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  box-sizing: border-box;
+}
+
+html.phone-ui,
+html.phone-ui body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--bg, #0b0b0c);
+}
+
+html.phone-ui #root {
+  min-height: 100%;
+  height: 100%;
+}
+
 /* Modo celular: sem barras de rolagem (scroll por gesto/roda permanece) */
 .phone-app,
 .phone-app * {

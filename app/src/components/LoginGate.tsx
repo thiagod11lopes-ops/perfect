@@ -1,10 +1,12 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { brand } from '../data/content'
+import { usePhoneUi } from '../hooks/usePhoneUi'
 import { hasApi } from '../utils/apiConfig'
 import { cloudStore } from '../utils/cloud'
 import { publicUrl } from '../utils/publicUrl'
 import { AccountPanel } from './AccountPanel'
+import { PhoneAppRoot } from './PhoneAppRoot'
 
 const PUBLIC_PATHS = /^(\/celular)?\/(termos|privacidade)\/?$/
 
@@ -15,6 +17,7 @@ const PUBLIC_PATHS = /^(\/celular)?\/(termos|privacidade)\/?$/
 export function LoginGate({ children }: { children: ReactNode }) {
   const cloud = useSyncExternalStore(cloudStore.subscribe, cloudStore.getSnapshot)
   const { pathname } = useLocation()
+  const phone = usePhoneUi()
   // Quem abriu o app já logado não vê a porta; quem entra por ela só sai depois de ler os avisos.
   const [holding, setHolding] = useState(() => cloudStore.getSnapshot().auth == null)
   const loggedIn = cloud.auth != null
@@ -26,7 +29,7 @@ export function LoginGate({ children }: { children: ReactNode }) {
   if (!hasApi() || PUBLIC_PATHS.test(pathname)) return children
   if (loggedIn && !holding) return children
 
-  return (
+  const gate = (
     <div className="app-shell" data-login-gate>
       <main className="main fade-in" style={{ maxWidth: 520 }}>
         <div className="hero-panel stack">
@@ -64,4 +67,6 @@ export function LoginGate({ children }: { children: ReactNode }) {
       </main>
     </div>
   )
+
+  return phone ? <PhoneAppRoot>{gate}</PhoneAppRoot> : gate
 }
