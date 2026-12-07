@@ -149,7 +149,7 @@ async function verifyDieta(apiKey, body) {
 export const WATER_MIN_CONFIDENCE = 0.5
 
 /** Aviso fixo mostrado junto da aprovação: a IA confere a água, não mede os ml. */
-export const WATER_NOT_MEASURED_NOTE = 'A câmera só confere se a imagem é verdadeira e mostra água; ela não mede a quantidade de ml.'
+export const WATER_NOT_MEASURED_NOTE = 'Confere se a foto é real e mostra água; não mede ml.'
 
 function cleanColor(value) {
   return String(value ?? '')

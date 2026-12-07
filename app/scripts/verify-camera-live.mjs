@@ -89,9 +89,13 @@ await session('Fluxo normal: câmera ao vivo, avisos, reprovação por líquido 
     await openCard()
     check('não existe campo de arquivo no cartão', (await page.locator('input[type="file"]').count()) === 0)
     const waterNote = await page.locator('[data-photo-note="water"]').innerText()
-    check('aviso: câmera só confere água, não mede ml', /não mede a quantidade de ml/i.test(waterNote) && /imagem é verdadeira/i.test(waterNote), waterNote)
+    check(
+      'aviso: água real, sem medir ml, sem galeria',
+      /foto é real/i.test(waterNote) && /mostra água/i.test(waterNote) && /não mede ml/i.test(waterNote) && /sem galeria/i.test(waterNote),
+      waterNote,
+    )
     check('dica: foto de cima com a garrafa aberta', /de cima/i.test(await page.locator('.photo-capture-empty').innerText()) && /garrafa aberta/i.test(await page.locator('.photo-capture-empty').innerText()))
-    check('aviso: sem galeria', /galeria/i.test(await page.locator('[data-photo-note="live-only"]').innerText()))
+    check('aviso único na água (sem nota duplicada)', (await page.locator('[data-photo-note="live-only"]').count()) === 0)
     check('concluir bloqueado sem foto', await page.locator('.deck-modal-actions .btn-primary').first().isDisabled())
 
     await page.getByRole('button', { name: 'Abrir câmera' }).click()

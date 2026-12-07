@@ -8,13 +8,14 @@ const sceneCopy: Record<PhotoScene, { label: string; hint: string; note?: string
   water: {
     label: 'Foto da água',
     hint: 'Fotografe de cima, com a garrafa aberta, mostrando a água por dentro.',
-    note: 'A câmera só confere se a imagem é verdadeira e mostra água. Ela não mede a quantidade de ml.',
+    // Confere água real, não mede ml; foto só ao vivo (sem galeria).
+    note: 'Confere se a foto é real e mostra água. Não mede ml. Tirada na hora, sem galeria.',
   },
   habit: { label: 'Foto do check-in', hint: 'Tire uma foto que comprove a missão.' },
 }
 
-/** Aviso fixo: a prova é só a câmera ao vivo, nunca a galeria. */
-const LIVE_ONLY_NOTE = 'A foto é tirada na hora, com a câmera do aparelho. Não é possível enviar da galeria.'
+/** Aviso fixo nas demais cartas: a prova é só a câmera ao vivo, nunca a galeria. */
+const LIVE_ONLY_NOTE = 'Foto na hora, com a câmera do aparelho — sem galeria.'
 
 function cameraErrorMessage(err: unknown): string {
   const name = err instanceof DOMException || err instanceof Error ? err.name : ''
@@ -180,10 +181,11 @@ export function PhotoCapture({
         <p className="photo-capture-note photo-capture-note-strong" data-photo-note="water" role="note">
           {copy.note}
         </p>
-      ) : null}
-      <p className="photo-capture-note" data-photo-note="live-only">
-        {LIVE_ONLY_NOTE}
-      </p>
+      ) : (
+        <p className="photo-capture-note" data-photo-note="live-only">
+          {LIVE_ONLY_NOTE}
+        </p>
+      )}
 
       {camError ? (
         <p className="form-error" role="alert" data-camera-error>

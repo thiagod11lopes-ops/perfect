@@ -22,7 +22,7 @@ const water = {
 
 const good = evaluateWaterResult(water)
 check('água transparente no copo → aprovada', good.approved === true, good.message)
-check('aprovação lembra que não mede ml', good.message.includes('não mede a quantidade de ml') && good.message.includes(WATER_NOT_MEASURED_NOTE))
+check('aprovação lembra que não mede ml', good.message.includes('não mede ml') && good.message.includes(WATER_NOT_MEASURED_NOTE))
 check('confiança devolvida', good.confidence === 0.92)
 
 const empty = evaluateWaterResult({ ...water, liquidVisible: false, isWater: false })
