@@ -31,8 +31,14 @@ Teste no **Android** (APK) e, se possível, também no **navegador do celular** 
 - [ ] Mudar a hora do celular para errada (só para teste) → o app usa a hora do servidor (precisa das Functions publicadas).
 
 ## 4. Fotos e verificação (precisa das Functions + chave publicadas)
-- [ ] A câmera pede permissão e abre.
-- [ ] Foto de refeição/água: aprova ou reprova com mensagem clara.
+- [ ] A câmera pede permissão e abre **ao vivo dentro do app** (botão "Abrir câmera" → "Tirar foto"). Não existe galeria nem escolha de arquivo.
+- [ ] Negar a câmera mostra o aviso "A câmera está bloqueada" e a carta não pode ser concluída.
+- [ ] Foto de refeição: aprova ou reprova com mensagem clara.
+- [ ] Água: o cartão mostra "A câmera só confere se a imagem é verdadeira e mostra água. Ela não mede a quantidade de ml."
+- [ ] Água, copo/garrafa **com água** fotografado de cima: aprova.
+- [ ] Água, copo **vazio**: reprova ("Não vejo água no recipiente").
+- [ ] Água, garrafa **fechada ou opaca**: reprova pedindo para abrir e fotografar de cima.
+- [ ] Suco, refrigerante, café ou outro líquido: reprova dizendo a cor ("O líquido que vejo é amarelo, não é água").
 - [ ] Sem internet: a foto fica **pendente** (não reprovada) e é conferida depois.
 - [ ] Mesma foto repetida é recusada.
 

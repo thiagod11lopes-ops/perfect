@@ -1,12 +1,33 @@
-import { useRef, useState } from 'react'
-import { fileToResizedDataUrl } from '../utils/imageResize'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { videoFrameToResizedDataUrl } from '../utils/imageResize'
 import type { PhotoScene } from '../utils/photoScene'
 
-const sceneCopy: Record<PhotoScene, { label: string; hint: string }> = {
+const sceneCopy: Record<PhotoScene, { label: string; hint: string; note?: string }> = {
   meal: { label: 'Foto da refeição', hint: 'Enquadre o prato completo, com boa luz.' },
   workout: { label: 'Foto do treino', hint: 'Mostre você treinando ou o equipamento usado.' },
-  water: { label: 'Foto da água', hint: 'Mostre o copo ou a garrafa com a água.' },
+  water: {
+    label: 'Foto da água',
+    hint: 'Fotografe de cima, com a garrafa aberta, mostrando a água por dentro.',
+    note: 'A câmera só confere se a imagem é verdadeira e mostra água. Ela não mede a quantidade de ml.',
+  },
   habit: { label: 'Foto do check-in', hint: 'Tire uma foto que comprove a missão.' },
+}
+
+/** Aviso fixo: a prova é só a câmera ao vivo, nunca a galeria. */
+const LIVE_ONLY_NOTE = 'A foto é tirada na hora, com a câmera do aparelho. Não é possível enviar da galeria.'
+
+function cameraErrorMessage(err: unknown): string {
+  const name = err instanceof DOMException || err instanceof Error ? err.name : ''
+  if (name === 'NotAllowedError' || name === 'SecurityError') {
+    return 'A câmera está bloqueada. Libere o acesso à câmera nas configurações do navegador ou do app e tente de novo. Sem a câmera não dá para concluir a carta.'
+  }
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+    return 'Não encontrei uma câmera neste aparelho. Sem a câmera não dá para concluir a carta.'
+  }
+  if (name === 'NotReadableError' || name === 'AbortError') {
+    return 'Não consegui abrir a câmera: outro app pode estar usando. Feche-o e tente de novo.'
+  }
+  return 'Não consegui abrir a câmera. Tente de novo.'
 }
 
 export function PhotoCapture({
@@ -22,31 +43,95 @@ export function PhotoCapture({
   onCapture: (dataUrl: string, capturedAt: number) => void
   onRetake: () => void
 }) {
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [reading, setReading] = useState(false)
-  const [readError, setReadError] = useState('')
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+  const mountedRef = useRef(true)
+  const [state, setState] = useState<'off' | 'starting' | 'live'>('off')
+  const [ready, setReady] = useState(false)
+  const [camError, setCamError] = useState('')
   const copy = sceneCopy[scene]
-  const blocked = disabled || reading
+  const blocked = disabled
 
-  const openCamera = () => {
-    if (blocked) return
-    setReadError('')
-    inputRef.current?.click()
+  const stopStream = useCallback(() => {
+    streamRef.current?.getTracks().forEach((t) => t.stop())
+    streamRef.current = null
+    if (videoRef.current) videoRef.current.srcObject = null
+  }, [])
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      stopStream()
+    }
+  }, [stopStream])
+
+  // Liga o fluxo da câmera no <video> assim que ele existe.
+  useEffect(() => {
+    if (state !== 'live') return
+    const video = videoRef.current
+    const stream = streamRef.current
+    if (!video || !stream) return
+    video.srcObject = stream
+    void video.play().catch(() => undefined)
+  }, [state])
+
+  const openCamera = async () => {
+    if (blocked || state !== 'off') return
+    setCamError('')
+    const media = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined
+    if (!media?.getUserMedia) {
+      setCamError(
+        'Este navegador não permite usar a câmera ao vivo (precisa de conexão segura). Abra o app no Chrome ou Safari atualizado, ou use o aplicativo instalado.',
+      )
+      return
+    }
+    setState('starting')
+    try {
+      const stream = await media.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } },
+        audio: false,
+      })
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop())
+        return
+      }
+      stream.getVideoTracks().forEach((track) =>
+        track.addEventListener('ended', () => {
+          if (streamRef.current !== stream) return
+          stopStream()
+          setReady(false)
+          setState('off')
+          setCamError('A câmera foi desligada. Toque em "Abrir câmera" para continuar.')
+        }),
+      )
+      streamRef.current = stream
+      setReady(false)
+      setState('live')
+    } catch (err) {
+      if (!mountedRef.current) return
+      setState('off')
+      setCamError(cameraErrorMessage(err))
+    }
   }
 
-  const handleFile = async (file: File | undefined) => {
-    if (!file) return
-    setReading(true)
-    setReadError('')
+  const closeCamera = () => {
+    stopStream()
+    setReady(false)
+    setState('off')
+  }
+
+  const takePhoto = () => {
+    const video = videoRef.current
+    if (!video || !ready || blocked) return
     try {
-      const dataUrl = await fileToResizedDataUrl(file)
+      const dataUrl = videoFrameToResizedDataUrl(video)
+      stopStream()
+      setReady(false)
+      setState('off')
       onCapture(dataUrl, Date.now())
     } catch (err) {
-      setReadError(err instanceof Error ? err.message : 'Não consegui ler a foto. Tente de novo.')
-    } finally {
-      setReading(false)
-      // Permite escolher a mesma foto outra vez após "Tirar outra".
-      if (inputRef.current) inputRef.current.value = ''
+      setCamError(err instanceof Error ? err.message : 'Não consegui tirar a foto. Tente de novo.')
     }
   }
 
@@ -58,8 +143,10 @@ export function PhotoCapture({
     if (dataUrl) onCapture(dataUrl, Date.now())
   }
 
+  const cameraOn = state !== 'off' && !preview
+
   return (
-    <div className={`photo-capture${blocked ? ' is-disabled' : ''}`}>
+    <div className={`photo-capture${blocked ? ' is-disabled' : ''}`} data-camera-state={state}>
       <div className="photo-capture-top">
         <span className="photo-capture-badge">{copy.label}</span>
       </div>
@@ -67,6 +154,17 @@ export function PhotoCapture({
       <div className="photo-capture-viewfinder" aria-label={copy.hint}>
         {preview ? (
           <img className="photo-capture-shot" src={preview} alt="Foto tirada" />
+        ) : cameraOn ? (
+          <video
+            ref={videoRef}
+            className="photo-capture-video"
+            autoPlay
+            playsInline
+            muted
+            aria-label="Câmera ao vivo"
+            onPlaying={() => setReady(true)}
+            onLoadedData={() => setReady(true)}
+          />
         ) : (
           <div className="photo-capture-empty">
             <span className="photo-capture-icon" aria-hidden>
@@ -78,20 +176,18 @@ export function PhotoCapture({
         <div className="photo-capture-frame" aria-hidden />
       </div>
 
-      <input
-        ref={inputRef}
-        className="photo-capture-input"
-        type="file"
-        accept="image/*"
-        capture="environment"
-        tabIndex={-1}
-        aria-hidden
-        onChange={(e) => void handleFile(e.target.files?.[0])}
-      />
+      {copy.note ? (
+        <p className="photo-capture-note photo-capture-note-strong" data-photo-note="water" role="note">
+          {copy.note}
+        </p>
+      ) : null}
+      <p className="photo-capture-note" data-photo-note="live-only">
+        {LIVE_ONLY_NOTE}
+      </p>
 
-      {readError ? (
-        <p className="form-error" role="alert">
-          {readError}
+      {camError ? (
+        <p className="form-error" role="alert" data-camera-error>
+          {camError}
         </p>
       ) : null}
 
@@ -100,12 +196,31 @@ export function PhotoCapture({
           <button type="button" className="btn btn-ghost btn-block" disabled={blocked} onClick={onRetake}>
             Tirar outra
           </button>
+        ) : state === 'live' ? (
+          <>
+            <button
+              type="button"
+              className="btn btn-primary btn-block"
+              disabled={blocked || !ready}
+              onClick={takePhoto}
+            >
+              {ready ? 'Tirar foto' : 'Preparando câmera…'}
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm" disabled={blocked} onClick={closeCamera}>
+              Fechar câmera
+            </button>
+          </>
         ) : (
-          <button type="button" className="btn btn-primary btn-block" disabled={blocked} onClick={openCamera}>
-            {reading ? 'Preparando foto…' : 'Abrir câmera'}
+          <button
+            type="button"
+            className="btn btn-primary btn-block"
+            disabled={blocked || state === 'starting'}
+            onClick={() => void openCamera()}
+          >
+            {state === 'starting' ? 'Abrindo câmera…' : 'Abrir câmera'}
           </button>
         )}
-        {import.meta.env.DEV && !preview ? (
+        {import.meta.env.DEV && !preview && state === 'off' ? (
           <button type="button" className="btn btn-ghost btn-sm" disabled={blocked} onClick={() => void captureTestPhoto()}>
             Foto de teste (somente dev)
           </button>

@@ -1,10 +1,12 @@
 // Sonda de auditoria: comportamento do app quando a API de IA falha, demora ou limita.
 import { chromium } from 'playwright'
 import { fillSignupAndAccept } from './_onboard.mjs'
+import { installFakeCamera, takeLivePhoto } from './_fakeCamera.mjs'
 
 const base = process.env.PERFECT_URL || 'http://localhost:5173'
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+await installFakeCamera(page)
 const t0 = new Date()
 const at = (d, h, m, s = 0) => new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + d, h, m, s)
 
@@ -55,7 +57,7 @@ async function tryWater(m) {
     await tile.click()
     await page.locator('.deck-modal-scroll').waitFor()
     await page.waitForTimeout(700)
-    await page.locator('input[type="file"]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: photo })
+    await takeLivePhoto(page, photo)
     await page.waitForTimeout(700)
     opened = true
   }

@@ -67,6 +67,7 @@ jobs:
           - verify-activity-gemini
           - verify-lost-card-review
           - verify-duplicate-photo
+          - verify-camera-live
           - verify-privacy-data
           - verify-onboarding-flow
           - verify-cycle-end
@@ -128,6 +129,9 @@ jobs:
         with:
           path: ~/.cache/firebase/emulators
           key: firebase-emulators-${{ runner.os }}-v1
+      - name: Regras da verificação de água (sem rede)
+        working-directory: firebase
+        run: node test/water-verdict.mjs
       - name: Backend (Functions, cota e regras do Firestore)
         working-directory: firebase
         run: |

@@ -145,43 +145,90 @@ async function verifyDieta(apiKey, body) {
   }
 }
 
-async function verifyAgua(apiKey, body) {
-  const mlHint =
-    typeof body.waterMl === 'number' && body.waterMl > 0
-      ? ` Volume sugerido da carta: ${body.waterMl} ml (não precisa medir com precisão).`
-      : ''
+/** Confiança mínima da IA para aceitar uma foto de água. */
+export const WATER_MIN_CONFIDENCE = 0.5
 
+/** Aviso fixo mostrado junto da aprovação: a IA confere a água, não mede os ml. */
+export const WATER_NOT_MEASURED_NOTE = 'A câmera só confere se a imagem é verdadeira e mostra água; ela não mede a quantidade de ml.'
+
+function cleanColor(value) {
+  return String(value ?? '')
+    .replace(/[^\p{L}\p{N}\s,-]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 40)
+}
+
+/**
+ * Decide o resultado da foto de água a partir dos campos devolvidos pela IA.
+ * Só aprova com água visível dentro do recipiente; copo vazio, outro líquido, recipiente opaco
+ * e foto de tela/impressão são reprovados com uma mensagem clara. Não mede volume.
+ */
+export function evaluateWaterResult(result) {
+  const r = result && typeof result === 'object' ? result : {}
+  const conf = Math.min(1, Math.max(0, Number(r.confidence) || 0))
+  const reject = (message, confidence = conf) => ({ approved: false, confidence, message })
+
+  if (r.looksLikeScreenOrPrint === true) {
+    return reject('A imagem parece uma foto de tela ou impressão. Tire a foto do copo ou garrafa de verdade, ao vivo.')
+  }
+  if (r.containerVisible !== true) {
+    return reject('Não vejo copo ou garrafa na foto. Mostre o recipiente de cima, com a água dentro.')
+  }
+  if (r.liquidVisible !== true) {
+    return reject(
+      r.opaqueContainer === true
+        ? 'Não consegui ver o líquido: o recipiente é opaco. Abra a garrafa e fotografe de cima, mostrando a água lá dentro.'
+        : 'Não vejo água no recipiente: ele parece vazio. Encha o copo ou a garrafa e tire a foto de cima.',
+    )
+  }
+  if (r.isWater !== true) {
+    const color = cleanColor(r.liquidColor)
+    return reject(
+      color
+        ? `O líquido que vejo é ${color}, não é água. Carta reprovada: a missão pede água.`
+        : 'O líquido que vejo não é água (não consegui identificar a cor). Carta reprovada: a missão pede água.',
+    )
+  }
+  if (conf < WATER_MIN_CONFIDENCE) {
+    return reject('Não tenho certeza de que é água. Tire outra foto de cima, com boa luz e a garrafa aberta.')
+  }
+  return {
+    approved: true,
+    confidence: conf,
+    message: `Água ok: vi água no recipiente (${Math.round(conf * 100)}%). ${WATER_NOT_MEASURED_NOTE}`,
+  }
+}
+
+async function verifyAgua(apiKey, body) {
   const result = await callGeminiJson(apiKey, {
     system: [
-      'Você verifica fotos de hidratação (copo, garrafa ou squeeze com água).',
-      'Aprove se houver recipiente de bebida com água (ou claramente usado para água).',
-      'Rejeite comida, selfies sem recipiente, imagens vazias ou irrelevantes.',
-      'Não estime calorias. Responda só JSON.',
+      'Você verifica fotos de hidratação de um desafio. A foto deve mostrar ÁGUA dentro de um copo ou garrafa, vista de cima.',
+      'Você NUNCA mede nem estima o volume (ml) e NUNCA calcula calorias: só diz o que está visível.',
+      'Um recipiente vazio, sem líquido visível, NÃO é água: marque liquidVisible=false.',
+      'Se o recipiente for opaco e não der para ver o líquido dentro (garrafa fechada ou de cor sólida), marque opaqueContainer=true e liquidVisible=false.',
+      'isWater=true só quando o líquido visível for água: incolor/transparente (pode ter gás, gelo ou rodela de limão).',
+      'Qualquer outro líquido (suco, refrigerante, café, chá, leite, bebida isotônica ou colorida, álcool) é isWater=false, e você descreve a cor em liquidColor em português (ex.: amarelo, marrom, vermelho, branco, laranja, verde).',
+      'Se a foto parecer ser de uma tela de celular/computador ou de uma imagem impressa, marque looksLikeScreenOrPrint=true.',
+      'Responda só JSON válido com as chaves pedidas.',
     ].join(' '),
     userText: [
-      `Desafio: ${body.challengeTitle || 'Água'}.${mlHint}`,
+      `Desafio: ${body.challengeTitle || 'Água'}.`,
       'Retorne JSON:',
       '{',
-      '  "isWaterPhoto": boolean,',
-      '  "approved": boolean,',
-      '  "confidence": number,',
-      '  "message": string',
+      '  "containerVisible": boolean,',
+      '  "opaqueContainer": boolean,',
+      '  "liquidVisible": boolean,',
+      '  "isWater": boolean,',
+      '  "liquidColor": string,',
+      '  "looksLikeScreenOrPrint": boolean,',
+      '  "confidence": number',
       '}',
     ].join('\n'),
     photoDataUrl: body.photoDataUrl,
   })
 
-  const approved = Boolean(result.approved && result.isWaterPhoto)
-  const conf = Math.min(1, Math.max(0, Number(result.confidence) || (approved ? 0.8 : 0.35)))
-  return {
-    approved,
-    confidence: conf,
-    message:
-      (result.message || '').trim() ||
-      (approved
-        ? `Água ok · evidência aceita (${Math.round(conf * 100)}%).`
-        : 'A foto não parece um copo/garrafa d’água.'),
-  }
+  return evaluateWaterResult(result)
 }
 
 /**

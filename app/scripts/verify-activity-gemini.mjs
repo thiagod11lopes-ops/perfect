@@ -1,10 +1,12 @@
 // Treino/hábitos com foto passam pelo Gemini (mode "atividade"); sono vale só 10 min.
 import { chromium } from 'playwright'
 import { fillSignupAndAccept } from './_onboard.mjs'
+import { installFakeCamera, takeLivePhoto } from './_fakeCamera.mjs'
 
 const base = process.env.PERFECT_URL || 'http://localhost:5173'
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+await installFakeCamera(page)
 const fail = (m) => {
   console.error('FALHOU:', m)
   process.exit(1)
@@ -86,7 +88,7 @@ await treino.click()
 await page.locator('.deck-modal-scroll').waitFor()
 await page.waitForTimeout(700)
 const photo = await page.screenshot()
-await page.locator('input[type="file"]').setInputFiles({ name: 'treino.png', mimeType: 'image/png', buffer: photo })
+await takeLivePhoto(page, photo)
 await page.waitForTimeout(800)
 await page.locator('.deck-modal-actions button.btn-primary, .deck-modal-actions .btn-primary').first().click()
 await page.waitForTimeout(3500)

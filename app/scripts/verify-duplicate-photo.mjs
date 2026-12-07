@@ -2,6 +2,7 @@
 // Executar: npx tsx scripts/verify-duplicate-photo.mjs   (dev server em :5173)
 import { chromium } from 'playwright'
 import { fillSignupAndAccept } from './_onboard.mjs'
+import { installFakeCamera, takeLivePhoto } from './_fakeCamera.mjs'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { join, dirname } from 'node:path'
 
@@ -47,6 +48,7 @@ const photoB = await shot(
 await gen.close()
 
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+await installFakeCamera(page)
 const t0 = new Date()
 const at = (d, h, m, s = 0) => new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + d, h, m, s)
 const api = { calls: 0 }
@@ -88,7 +90,7 @@ const sendPhoto = async (buffer) => {
   await tile.click()
   await page.locator('.deck-modal-scroll').waitFor()
   await page.waitForTimeout(500)
-  await page.locator('input[type="file"]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer })
+  await takeLivePhoto(page, buffer)
   await page.waitForTimeout(700)
   await page.locator('.deck-modal-actions .btn-primary').first().click()
   await page.waitForTimeout(2200)
@@ -119,7 +121,8 @@ cards = await waterCards()
 check('carta continua ativa (sem perder moedas)', cards.find((c) => c.id === next.id)?.status === 'active')
 
 // foto nova B → aprovada
-await page.locator('input[type="file"]').setInputFiles({ name: 'b.png', mimeType: 'image/png', buffer: photoB })
+await page.getByRole('button', { name: 'Tirar outra' }).click()
+await takeLivePhoto(page, photoB)
 await page.waitForTimeout(700)
 await page.locator('.deck-modal-actions .btn-primary').first().click()
 await page.waitForTimeout(2500)

@@ -1,0 +1,185 @@
+// Foto de prova só pela câmera ao vivo + avisos da água + líquido que não é água.
+// Usa a câmera falsa do próprio Chromium (--use-fake-device-for-media-stream).
+// Executar: npx tsx scripts/verify-camera-live.mjs   (dev server em :5173)
+import { chromium } from 'playwright'
+import { readFileSync } from 'node:fs'
+import { fillSignupAndAccept } from './_onboard.mjs'
+
+const base = process.env.PERFECT_URL || 'http://localhost:5173'
+const results = []
+const check = (name, ok, extra = '') => {
+  results.push(ok)
+  console.log(`${ok ? 'OK  ' : 'FALHA'} ${name}${extra ? ` — ${extra}` : ''}`)
+}
+
+// ---- 0) estático: o componente de captura não aceita arquivo/galeria ----
+const src = readFileSync(new URL('../src/components/PhotoCapture.tsx', import.meta.url), 'utf8')
+check('PhotoCapture sem <input type="file">', !/type=["']file["']/.test(src))
+check('PhotoCapture sem capture=/accept= (galeria)', !/\bcapture=/.test(src) && !/\baccept=/.test(src))
+check('PhotoCapture usa getUserMedia', src.includes('getUserMedia'))
+check('foto de teste só em build de desenvolvimento', /import\.meta\.env\.DEV/.test(src))
+
+const browser = await chromium.launch({
+  args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+})
+
+async function session(label, { init, body }) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['camera'] })
+  const page = await context.newPage()
+  const t0 = new Date()
+  const at = (d, h, m, s = 0) => new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + d, h, m, s)
+  const api = { mode: 'ok', requests: [] }
+  await page.addInitScript(() => {
+    window.__streams = []
+    const md = navigator.mediaDevices
+    if (md?.getUserMedia) {
+      const real = md.getUserMedia.bind(md)
+      md.getUserMedia = async (c) => {
+        const s = await real(c)
+        window.__streams.push(s)
+        return s
+      }
+    }
+  })
+  if (init) await page.addInitScript(init)
+  await page.route('**/api/verify-photo', async (route) => {
+    api.requests.push(JSON.parse(route.request().postData() || '{}'))
+    const verdict =
+      api.mode === 'ok'
+        ? { approved: true, confidence: 0.9, message: 'Água ok: vi água no recipiente (90%).' }
+        : { approved: false, confidence: 0.9, message: 'O líquido que vejo é amarelo, não é água. Carta reprovada: a missão pede água.' }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(verdict) })
+  })
+  await page.clock.install({ time: at(0, 15, 0) })
+  await page.goto(`${base}/onboarding`, { waitUntil: 'domcontentloaded' })
+  await page.evaluate(() => localStorage.clear())
+  await page.reload({ waitUntil: 'networkidle' })
+  await fillSignupAndAccept(page, 'Maria Teste', '70')
+  await page.getByRole('button', { name: 'Continuar para a rotina' }).click()
+  await page.getByRole('button', { name: 'Concluir e entrar' }).click()
+  await page.getByText('Dia de preparação').waitFor()
+  await page.clock.setFixedTime(at(2, 6, 1))
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.waitForTimeout(700)
+  const card = () =>
+    page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('zero-ao-topo-mvp-v1'))
+      const c = Object.values(s.dayQueues)
+        .flatMap((q) => q.cards)
+        .filter((x) => x.challengeId.endsWith('-agua-manha'))
+        .at(-1)
+      return { status: c.status, coins: c.coinsAwarded }
+    })
+  const openCard = async () => {
+    const tile = page.locator('button.deck-card', { hasText: 'Água' }).first()
+    await tile.scrollIntoViewIfNeeded()
+    await tile.click()
+    await page.locator('.deck-modal-scroll').waitFor()
+    await page.waitForTimeout(600)
+  }
+  const liveTracks = () =>
+    page.evaluate(() => window.__streams.flatMap((s) => s.getTracks()).filter((t) => t.readyState === 'live').length)
+  console.log(`\n== ${label}`)
+  await body({ page, api, card, openCard, liveTracks })
+  await context.close()
+}
+
+await session('Fluxo normal: câmera ao vivo, avisos, reprovação por líquido e nova foto', {
+  async body({ page, api, card, openCard, liveTracks }) {
+    await openCard()
+    check('não existe campo de arquivo no cartão', (await page.locator('input[type="file"]').count()) === 0)
+    const waterNote = await page.locator('[data-photo-note="water"]').innerText()
+    check('aviso: câmera só confere água, não mede ml', /não mede a quantidade de ml/i.test(waterNote) && /imagem é verdadeira/i.test(waterNote), waterNote)
+    check('dica: foto de cima com a garrafa aberta', /de cima/i.test(await page.locator('.photo-capture-empty').innerText()) && /garrafa aberta/i.test(await page.locator('.photo-capture-empty').innerText()))
+    check('aviso: sem galeria', /galeria/i.test(await page.locator('[data-photo-note="live-only"]').innerText()))
+    check('concluir bloqueado sem foto', await page.locator('.deck-modal-actions .btn-primary').first().isDisabled())
+
+    await page.getByRole('button', { name: 'Abrir câmera' }).click()
+    const shutter = page.getByRole('button', { name: 'Tirar foto' })
+    await shutter.waitFor()
+    const dims = await page.locator('video.photo-capture-video').evaluate((v) => ({ w: v.videoWidth, h: v.videoHeight }))
+    check('vídeo ao vivo aparece com imagem', dims.w > 0 && dims.h > 0, JSON.stringify(dims))
+    check('1 faixa de câmera ativa', (await liveTracks()) === 1)
+    check('concluir segue bloqueado até tirar a foto', await page.locator('.deck-modal-actions .btn-primary').first().isDisabled())
+
+    await shutter.click()
+    await page.locator('img.photo-capture-shot').waitFor()
+    check('foto congelada aparece', (await page.locator('img.photo-capture-shot').getAttribute('src'))?.startsWith('data:image/jpeg'))
+    check('câmera desligada depois da foto', (await liveTracks()) === 0)
+    check('botão libera "Concluir carta"', /Concluir carta/.test(await page.locator('.deck-modal-actions .btn-primary').first().innerText()))
+
+    // IA diz que o líquido não é água → reprova, mostra a cor, carta continua ativa
+    api.mode = 'reject'
+    await page.locator('.deck-modal-actions .btn-primary').first().click()
+    await page.waitForTimeout(2500)
+    const bodyText = await page.locator('.deck-modal-actions').innerText()
+    check('reprovação mostra a cor e "não é água"', /amarelo/.test(bodyText) && /não é água/.test(bodyText), bodyText.split('\n')[0])
+    const c1 = await card()
+    check('carta fica ativa (não conclui)', c1.status === 'active' || c1.status === 'analyzing', JSON.stringify(c1))
+    const req = api.requests.at(-1)
+    check('enviado ao verificador como carta de água', req?.mode === 'agua', String(req?.mode))
+    check('foto enviada é JPEG da câmera', req?.photoDataUrl?.startsWith('data:image/jpeg'), String(req?.photoDataUrl).slice(0, 24))
+
+    // tirar outra foto e ser aprovada
+    api.mode = 'ok'
+    await page.getByRole('button', { name: 'Tirar outra' }).click()
+    check('"Tirar outra" volta à câmera (sem galeria)', (await page.locator('input[type="file"]').count()) === 0 && (await page.getByRole('button', { name: 'Abrir câmera' }).count()) === 1)
+    await page.getByRole('button', { name: 'Abrir câmera' }).click()
+    await page.getByRole('button', { name: 'Tirar foto' }).click()
+    await page.locator('img.photo-capture-shot').waitFor()
+    await page.locator('.deck-modal-actions .btn-primary').first().click()
+    await page.waitForTimeout(2500)
+    const c2 = await card()
+    check('nova foto aprovada → carta concluída com moedas', c2.status === 'completed' && c2.coins > 0, JSON.stringify(c2))
+    check('nenhuma câmera ficou ligada', (await liveTracks()) === 0)
+  },
+})
+
+await session('Fechar o cartão com a câmera ligada desliga a câmera', {
+  async body({ page, openCard, liveTracks }) {
+    await openCard()
+    await page.getByRole('button', { name: 'Abrir câmera' }).click()
+    await page.getByRole('button', { name: 'Tirar foto' }).waitFor()
+    check('câmera ligada', (await liveTracks()) === 1)
+    await page.locator('.deck-modal-close').click()
+    await page.waitForTimeout(1200)
+    check('ao fechar o cartão a câmera desliga', (await liveTracks()) === 0)
+  },
+})
+
+await session('Câmera negada: bloqueia e explica, sem alternativa de arquivo', {
+  init: () => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      throw new DOMException('negado', 'NotAllowedError')
+    }
+  },
+  async body({ page, openCard }) {
+    await openCard()
+    await page.getByRole('button', { name: 'Abrir câmera' }).click()
+    await page.locator('[data-camera-error]').waitFor()
+    const msg = await page.locator('[data-camera-error]').innerText()
+    check('mensagem de câmera bloqueada', /câmera está bloqueada/i.test(msg) && /não dá para concluir/i.test(msg), msg)
+    check('sem foto, concluir continua bloqueado', await page.locator('.deck-modal-actions .btn-primary').first().isDisabled())
+    check('continua sem campo de arquivo', (await page.locator('input[type="file"]').count()) === 0)
+    check('pode tentar abrir a câmera de novo', (await page.getByRole('button', { name: 'Abrir câmera' }).count()) === 1)
+  },
+})
+
+await session('Aparelho sem câmera ao vivo: bloqueia e explica', {
+  init: () => {
+    Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true })
+  },
+  async body({ page, openCard }) {
+    await openCard()
+    await page.getByRole('button', { name: 'Abrir câmera' }).click()
+    await page.locator('[data-camera-error]').waitFor()
+    const msg = await page.locator('[data-camera-error]').innerText()
+    check('mensagem de câmera indisponível', /não permite usar a câmera ao vivo/i.test(msg), msg)
+    check('concluir bloqueado', await page.locator('.deck-modal-actions .btn-primary').first().isDisabled())
+  },
+})
+
+await browser.close()
+const fail = results.filter((x) => !x).length
+console.log(`\n${results.length - fail}/${results.length} verificações ok`)
+process.exit(fail ? 1 : 0)

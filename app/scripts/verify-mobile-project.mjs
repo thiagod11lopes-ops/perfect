@@ -47,7 +47,7 @@ check('ícone Android: fundo escuro do tema', read('android/app/src/main/res/val
 // iOS
 check('ios/ gerado (App + Package.swift)', has('ios/App/App/Info.plist') && existsSync(join(root, 'ios/App/CapApp-SPM/Package.swift')))
 const plist = read('ios/App/App/Info.plist')
-for (const key of ['NSCameraUsageDescription', 'NSPhotoLibraryUsageDescription', 'NSUserNotificationsUsageDescription']) {
+for (const key of ['NSCameraUsageDescription', 'NSUserNotificationsUsageDescription']) {
   check(`Info.plist: ${key}`, plist.includes(key))
 }
 check('ios: plugin de notificações no Package.swift', read('ios/App/CapApp-SPM/Package.swift').toLowerCase().includes('localnotifications'))

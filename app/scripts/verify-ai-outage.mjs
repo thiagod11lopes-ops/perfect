@@ -1,6 +1,7 @@
 // Item 2: perdão quando a IA falha (carta pendente + janela pelo horário da captura).
 import { chromium } from 'playwright'
 import { fillSignupAndAccept } from './_onboard.mjs'
+import { installFakeCamera, takeLivePhoto } from './_fakeCamera.mjs'
 
 const base = process.env.PERFECT_URL || 'http://localhost:5173'
 const browser = await chromium.launch()
@@ -12,6 +13,7 @@ const check = (name, ok, extra = '') => {
 
 async function session(label, body) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  await installFakeCamera(page)
   const t0 = new Date()
   const at = (d, h, m, s = 0) => new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + d, h, m, s)
   const api = { mode: 'ok', calls: 0 }
@@ -53,7 +55,7 @@ async function session(label, body) {
     await tile.click()
     await page.locator('.deck-modal-scroll').waitFor()
     await page.waitForTimeout(700)
-    await page.locator('input[type="file"]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: photo })
+    await takeLivePhoto(page, photo)
     await page.waitForTimeout(700)
   }
   const submit = async () => {

@@ -72,8 +72,30 @@ export async function dataUrlToThumbnail(
 }
 
 /**
- * Lê uma foto escolhida/tirada pelo usuário e devolve um JPEG (data URL) reduzido.
+ * Congela o quadro atual da câmera ao vivo e devolve um JPEG (data URL) reduzido.
  * Mantém a proporção; nunca amplia.
+ */
+export function videoFrameToResizedDataUrl(
+  video: HTMLVideoElement,
+  maxSide: number = PROOF_MAX_SIDE,
+  quality: number = PROOF_JPEG_QUALITY,
+): string {
+  const w = video.videoWidth
+  const h = video.videoHeight
+  if (w < 1 || h < 1) throw new Error('A câmera ainda não está pronta. Aguarde a imagem aparecer.')
+  const scale = Math.min(1, maxSide / Math.max(w, h))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(w * scale))
+  canvas.height = Math.max(1, Math.round(h * scale))
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Não consegui processar a foto neste aparelho.')
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/jpeg', quality)
+}
+
+/**
+ * Reduz um arquivo de imagem a um JPEG (data URL). Não é usado para fotos de prova
+ * (elas vêm só da câmera ao vivo); fica para tratar imagens já existentes no aparelho.
  */
 export async function fileToResizedDataUrl(
   file: File,

@@ -7830,14 +7830,29 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   justify-self: center;
 }
 
-/* Input real fica fora da tela; o botão "Abrir câmera" o aciona. */
-.photo-capture-input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  overflow: hidden;
-  pointer-events: none;
+/* Câmera ao vivo (a prova nunca vem da galeria). */
+.photo-capture-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+}
+
+.photo-capture-note {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--muted);
+  text-align: center;
+}
+
+.photo-capture-note-strong {
+  color: #ffd2a8;
+  font-weight: 700;
+  background: rgba(240, 112, 0, 0.1);
+  border: 1px solid rgba(240, 112, 0, 0.3);
+  border-radius: 10px;
+  padding: 0.4rem 0.55rem;
 }
 
 .exercise-demo-tabs {

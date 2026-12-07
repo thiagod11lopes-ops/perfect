@@ -34,7 +34,7 @@ O app abre o mesmo site (build de `dist`, base `/`) dentro de um WebView e ganha
 ## iOS (precisa de um Mac)
 1. Em `app/`: `npm ci`, depois `npm run mobile:ios` (abre o Xcode). Capacitor 9 usa Swift Package Manager (sem CocoaPods).
 2. Em *Signing & Capabilities* escolha o seu Team e confirme o Bundle Identifier.
-3. `Info.plist` já traz os textos de câmera, galeria e notificações (exigidos pela Apple).
+3. `Info.plist` já traz os textos de câmera e notificações (sem galeria: as provas só usam a câmera ao vivo) (exigidos pela Apple).
 4. Gere o ícone (1024×1024) em `ios/App/App/Assets.xcassets/AppIcon.appiconset` (o atual é o padrão do Capacitor).
 5. Teste em iPhone real e envie pelo TestFlight.
 
