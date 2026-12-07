@@ -634,7 +634,7 @@ export function enrichDayChallenges(
         coins: waterMl >= WATER_CARD_ML ? WATER_CARD_COINS : Math.round(WATER_CARD_COINS / 2),
         title: `Água · ${formatWaterMl(waterMl)}`,
         description: '',
-        proofHint: 'Fotografe de cima o copo ou a garrafa com água.',
+        proofHint: '',
         kind: 'agua',
       }
     }

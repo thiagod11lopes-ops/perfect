@@ -1597,7 +1597,7 @@ function CardModal({
               </div>
             </div>
 
-            <p className="proof-hint">{card.proofHint}</p>
+            {card.proofHint.trim() ? <p className="proof-hint">{card.proofHint}</p> : null}
 
             <div className="deck-modal-main">
               {locked ? (

@@ -1783,7 +1783,7 @@ function migrateState(raw: Partial<AppState> & { challengeProofs?: unknown }): A
           ...(isWater
             ? {
                 description: '',
-                proofHint: 'Fotografe de cima o copo ou a garrafa com água.',
+                proofHint: '',
               }
             : {}),
         }
