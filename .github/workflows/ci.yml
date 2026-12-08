@@ -13,19 +13,24 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Cache local do Chromium (Linux ou self-hosted Windows/macOS).
+  PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.pw-browsers
+
 jobs:
-  # Tipos, lint, build, economia do jogo, projeto nativo e PWA (sem navegador de teste, exceto o PWA).
+  # Tipos, lint, build, economia do jogo, projeto nativo e PWA.
   static:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.PERFECT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 20
     defaults:
       run:
+        shell: bash
         working-directory: app
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24' # o CLI do Capacitor exige Node >= 24
+          node-version: '24' # Capacitor CLI exige Node >= 24
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
@@ -46,42 +51,60 @@ jobs:
           npx cap sync
       - name: Projeto Android/iOS (configuração, permissões, ícones)
         run: node scripts/verify-mobile-project.mjs
+      - name: Cache Playwright
+        uses: actions/cache@v4
+        id: pw-cache
+        with:
+          path: .pw-browsers
+          key: pw-${{ runner.os }}-${{ hashFiles('app/package-lock.json') }}
+      - name: Chromium (download)
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Chromium (deps do sistema, cache hit)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium || true
       - name: PWA (manifest, service worker, offline)
         run: |
-          npx playwright install --with-deps chromium
           npx vite build --mode ghpages --outDir ../.tmp-pages-check
-          npx vite preview --mode ghpages --outDir ../.tmp-pages-check --port 4174 &
+          npx vite preview --mode ghpages --outDir ../.tmp-pages-check --port 4174 > ../vite-pwa.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:4174/perfect/ >/dev/null && break; sleep 1; done
           PERFECT_URL=http://localhost:4174/perfect/ node scripts/verify-pwa.mjs
 
-  # Fluxos de ponta a ponta no navegador (Playwright), um script por job, contra o servidor de desenvolvimento.
+  # E2E em 3 lotes (antes: 18 jobs × npm ci + Chromium = fila enorme no plano gratuito).
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.PERFECT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        script:
-          - verify-ai-outage
-          - verify-ai-timeout
-          - verify-activity-gemini
-          - verify-lost-card-review
-          - verify-duplicate-photo
-          - verify-camera-live
-          - verify-phone-ui
-          - verify-app-clock
-          - verify-privacy-data
-          - verify-onboarding-flow
-          - verify-cycle-end
-          - verify-prize
-          - verify-start-date-flow
-          - verify-now-banner
-          - verify-gate-modal
-          - verify-calendar-ics
-          - verify-persist-photos
-          - verify-meal-card-sync
+        include:
+          - name: photo-ai
+            scripts: >-
+              verify-ai-outage
+              verify-ai-timeout
+              verify-activity-gemini
+              verify-duplicate-photo
+              verify-camera-live
+              verify-persist-photos
+          - name: flows
+            scripts: >-
+              verify-onboarding-flow
+              verify-privacy-data
+              verify-start-date-flow
+              verify-cycle-end
+              verify-prize
+              verify-app-clock
+              verify-phone-ui
+          - name: cards
+            scripts: >-
+              verify-lost-card-review
+              verify-now-banner
+              verify-gate-modal
+              verify-calendar-ics
+              verify-meal-card-sync
     defaults:
       run:
+        shell: bash
         working-directory: app
     steps:
       - uses: actions/checkout@v4
@@ -91,22 +114,41 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - name: Cache Playwright
+        uses: actions/cache@v4
+        id: pw-cache
+        with:
+          path: .pw-browsers
+          key: pw-${{ runner.os }}-${{ hashFiles('app/package-lock.json') }}
+      - name: Chromium (download)
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Chromium (deps do sistema, cache hit)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium || true
       - name: Servidor de desenvolvimento
         run: |
           npx vite --port 5173 --strictPort > ../vite.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:5173/ >/dev/null && break; sleep 1; done
-      - name: ${{ matrix.script }}
-        run: npx tsx scripts/${{ matrix.script }}.mjs
+      - name: E2E (${{ matrix.name }})
+        run: |
+          set -e
+          for script in ${{ matrix.scripts }}; do
+            echo "::group::$script"
+            npx tsx "scripts/${script}.mjs"
+            echo "::endgroup::"
+          done
       - name: Log do servidor (em caso de falha)
         if: failure()
         run: tail -n 60 ../vite.log || true
 
-  # Backend Firebase nos emuladores (Auth, Firestore, Functions): regras, cota, login por e-mail,
-  # backup, restauração, conflito, apagar conta e relógio do servidor.
+  # Backend Firebase nos emuladores.
   firebase:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.PERFECT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -121,8 +163,20 @@ jobs:
       - name: Dependências do app
         working-directory: app
         run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - name: Cache Playwright
+        uses: actions/cache@v4
+        id: pw-cache
+        with:
+          path: .pw-browsers
+          key: pw-${{ runner.os }}-${{ hashFiles('app/package-lock.json') }}
+      - name: Chromium (download)
+        if: steps.pw-cache.outputs.cache-hit != 'true'
         working-directory: app
+        run: npx playwright install --with-deps chromium
+      - name: Chromium (deps do sistema, cache hit)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        working-directory: app
+        run: npx playwright install-deps chromium || true
       - name: Dependências das Functions
         working-directory: firebase/functions
         run: npm ci
