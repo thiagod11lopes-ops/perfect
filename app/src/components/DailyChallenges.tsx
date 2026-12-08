@@ -490,6 +490,8 @@ export function DailyChallenges({
   }
 
   const onCapturePhoto = (dataUrl: string, shotAt: number) => {
+    // busy imediato: evita o toque do “Tirar foto” vazar para o backdrop e fechar a carta.
+    setBusy(true)
     setError('')
     setPreview(dataUrl)
     setCapturedAt(shotAt)
@@ -888,11 +890,13 @@ export function DailyChallenges({
     if (!canCompleteCard(activeCard)) {
       setPhotoVerifyStatus('rejected')
       setError('Esta carta não pode ser concluída agora.')
+      setBusy(false)
       return
     }
     if (state.consents?.aiPhotos !== true) {
       setPhotoVerifyStatus('rejected')
       setError('Autorize o envio de fotos para a IA em Mais → Privacidade e termos para concluir cartas com foto.')
+      setBusy(false)
       return
     }
     if (
@@ -901,7 +905,9 @@ export function DailyChallenges({
       shotAt >= activeCard.deadlineAt
     ) {
       dispatch({ type: 'EXPIRE_OVERDUE_CARDS', dateKey: ctx.dateKey, minutes: clockMinutes })
-      finishCloseModal()
+      setPhotoVerifyStatus('rejected')
+      setError('O tempo desta carta acabou. Tire a foto dentro da janela.')
+      setBusy(false)
       return
     }
 
@@ -956,7 +962,7 @@ export function DailyChallenges({
       if (live) await waitScanFloor()
 
       if (verdict.unavailable) {
-        // Modal fechado não cancela: a foto já foi enviada e fica pendente.
+        // Foto guardada para conferir depois — modal permanece aberto com o resultado.
         savePendingPhoto(pendingPhotoKey(ctx.dateKey, challengeId), photoDataUrl)
         if (photoHash) recordPhotoHash(hashKey, photoHash)
         dispatch({
@@ -967,7 +973,10 @@ export function DailyChallenges({
           aiMessage: verdict.message,
         })
         setHoldNotice(verdict.message)
-        if (live) finishCloseModal()
+        if (live) {
+          setPhotoVerifyStatus('held')
+          setError(verdict.message)
+        }
         return
       }
       if (verdict.approved) {
@@ -1602,6 +1611,7 @@ function CardModal({
     <ExpandFlipShell
       origin={origin}
       label={card.title}
+      lockBackdrop={photoScanning || busy}
       frontClassName={`${urgent ? 'is-urgent' : ''} ${locked ? 'is-locked-view' : ''} ${late ? 'is-late-view' : ''}`.trim()}
       onExited={onExited}
     >

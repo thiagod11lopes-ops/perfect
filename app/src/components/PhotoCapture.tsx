@@ -17,7 +17,7 @@ const sceneCopy: Record<PhotoScene, { label: string; hint: string; note?: string
 /** Aviso fixo nas demais cartas: a prova é só a câmera ao vivo, nunca a galeria. */
 const LIVE_ONLY_NOTE = 'Foto na hora, com a câmera do aparelho — sem galeria.'
 
-export type PhotoVerifyStatus = 'idle' | 'scanning' | 'approved' | 'rejected'
+export type PhotoVerifyStatus = 'idle' | 'scanning' | 'approved' | 'rejected' | 'held'
 
 function cameraErrorMessage(err: unknown): string {
   const name = err instanceof DOMException || err instanceof Error ? err.name : ''
@@ -59,6 +59,7 @@ export function PhotoCapture({
   const scanning = verifyStatus === 'scanning'
   const approved = verifyStatus === 'approved'
   const rejected = verifyStatus === 'rejected'
+  const held = verifyStatus === 'held'
   const blocked = disabled || scanning
 
   const stopStream = useCallback(() => {
@@ -161,7 +162,7 @@ export function PhotoCapture({
       </div>
 
       <div
-        className={`photo-capture-viewfinder${scanning ? ' is-scanning' : ''}${approved ? ' is-approved' : ''}${rejected ? ' is-rejected' : ''}`}
+        className={`photo-capture-viewfinder${scanning ? ' is-scanning' : ''}${approved ? ' is-approved' : ''}${rejected ? ' is-rejected' : ''}${held ? ' is-held' : ''}`}
         aria-label={copy.hint}
         data-verify-status={verifyStatus}
       >
@@ -218,6 +219,14 @@ export function PhotoCapture({
               ✕
             </div>
             <p className="photo-verify-label is-bad">Não aprovada</p>
+          </div>
+        ) : null}
+        {preview && held ? (
+          <div className="photo-verify-overlay is-held" data-photo-verify="held" aria-live="polite">
+            <div className="photo-verify-stamp is-held" aria-hidden>
+              …
+            </div>
+            <p className="photo-verify-label is-held">Foto guardada · conferência depois</p>
           </div>
         ) : null}
       </div>

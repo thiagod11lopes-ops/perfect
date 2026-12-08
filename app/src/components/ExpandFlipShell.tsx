@@ -38,6 +38,7 @@ export function ExpandFlipShell({
   origin,
   label,
   busy = false,
+  lockBackdrop = false,
   frontClassName = '',
   children,
   onExited,
@@ -45,6 +46,8 @@ export function ExpandFlipShell({
   origin: CardOrigin
   label: string
   busy?: boolean
+  /** Impede fechar pelo fundo (ex.: durante a conferência da foto), sem bloquear o ✕. */
+  lockBackdrop?: boolean
   frontClassName?: string
   children: (requestClose: () => void) => ReactNode
   onExited: () => void
@@ -118,6 +121,7 @@ export function ExpandFlipShell({
         type="button"
         className="deck-modal-backdrop"
         aria-label="Fechar"
+        disabled={lockBackdrop || busy}
         onClick={requestClose}
       />
       <div

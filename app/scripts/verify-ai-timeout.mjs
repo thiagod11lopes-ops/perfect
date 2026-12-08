@@ -70,7 +70,8 @@ await session('Servidor trava → timeout de 20 s → carta pendente', async ({ 
   await page.waitForTimeout(1000)
   const c = await card()
   check('após 20 s vira pendente (não trava)', c.status === 'analyzing' && c.pending, JSON.stringify(c))
-  check('modal fechou sozinho', (await page.locator('.deck-modal-scroll').count()) === 0)
+  check('mostra resultado na foto (guardada)', (await page.locator('[data-photo-verify="held"]').count()) === 1)
+  check('modal permanece aberto com o resultado', (await page.locator('.deck-modal-scroll').count()) === 1)
   const body = await page.locator('body').innerText()
   check('nenhuma mensagem técnica na tela', !/proxy|failed to fetch|aborted|http 5/i.test(body))
   check('chamou o servidor 1 vez', api.calls === 1, String(api.calls))
@@ -98,9 +99,9 @@ await session('Fechar o modal durante a espera e reabrir', async ({ page, api, c
 await session('Servidor 500: mensagem amigável em português', async ({ page, api, openAndPhoto }) => {
   api.mode = '500'
   await openAndPhoto()
-  await page.locator('.deck-hold-notice').waitFor({ timeout: 25_000 })
-  const notice = await page.locator('.deck-hold-notice').innerText()
-  check('mensagem amigável', /verificador/i.test(notice) && !/500|proxy/i.test(notice), notice.replace(/\s+/g, ' '))
+  await page.locator('[data-photo-verify="held"]').waitFor({ timeout: 25_000 })
+  const notice = await page.locator('.deck-modal-scroll .form-error, [data-photo-verify="held"]').first().innerText()
+  check('mensagem amigável', /verificador|guardada|confer/i.test(notice) && !/500|proxy/i.test(notice), notice.replace(/\s+/g, ' '))
 })
 
 await browser.close()
