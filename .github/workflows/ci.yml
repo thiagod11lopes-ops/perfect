@@ -40,13 +40,21 @@ jobs:
         with:
           path: .pw-browsers
           key: pw-${{ runner.os }}-${{ hashFiles('app/package-lock.json') }}
-      # --with-deps numa etapa só pode travar no apt; separa deps (rápido) do download do browser.
+      # --with-deps numa etapa só pode travar no apt; separa deps do download do browser.
       - name: Chromium (deps do sistema)
-        timeout-minutes: 3
-        run: npx playwright install-deps chromium
+        timeout-minutes: 10
+        run: |
+          for i in 1 2 3; do
+            if timeout 180 npx playwright install-deps chromium; then
+              exit 0
+            fi
+            echo "install-deps falhou/travou (tentativa $i); nova tentativa…"
+            sleep 8
+          done
+          exit 1
       - name: Chromium (browser)
         if: steps.pw-cache.outputs.cache-hit != 'true'
-        timeout-minutes: 4
+        timeout-minutes: 6
         run: npx playwright install chromium
       - name: TypeScript
         run: npx tsc -b
@@ -78,6 +86,8 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
+      # Evita 3× apt install-deps ao mesmo tempo (espelho Ubuntu costuma estourar o timeout).
+      max-parallel: 2
       matrix:
         include:
           - name: photo-ai
@@ -123,11 +133,19 @@ jobs:
           path: .pw-browsers
           key: pw-${{ runner.os }}-${{ hashFiles('app/package-lock.json') }}
       - name: Chromium (deps do sistema)
-        timeout-minutes: 3
-        run: npx playwright install-deps chromium
+        timeout-minutes: 10
+        run: |
+          for i in 1 2 3; do
+            if timeout 180 npx playwright install-deps chromium; then
+              exit 0
+            fi
+            echo "install-deps falhou/travou (tentativa $i); nova tentativa…"
+            sleep 8
+          done
+          exit 1
       - name: Chromium (browser)
         if: steps.pw-cache.outputs.cache-hit != 'true'
-        timeout-minutes: 4
+        timeout-minutes: 6
         run: npx playwright install chromium
       - name: Servidor de desenvolvimento
         run: |
@@ -173,12 +191,20 @@ jobs:
           path: .pw-browsers
           key: pw-${{ runner.os }}-${{ hashFiles('app/package-lock.json') }}
       - name: Chromium (deps do sistema)
-        timeout-minutes: 3
+        timeout-minutes: 10
         working-directory: app
-        run: npx playwright install-deps chromium
+        run: |
+          for i in 1 2 3; do
+            if timeout 180 npx playwright install-deps chromium; then
+              exit 0
+            fi
+            echo "install-deps falhou/travou (tentativa $i); nova tentativa…"
+            sleep 8
+          done
+          exit 1
       - name: Chromium (browser)
         if: steps.pw-cache.outputs.cache-hit != 'true'
-        timeout-minutes: 4
+        timeout-minutes: 6
         working-directory: app
         run: npx playwright install chromium
       - name: Dependências das Functions
