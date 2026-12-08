@@ -489,7 +489,10 @@ export function DailyChallenges({
     setReviewView(null)
   }
 
-  const onCapturePhoto = (dataUrl: string, shotAt: number) => {
+  const onCapturePhoto = (dataUrl: string, _deviceShotAt: number) => {
+    // Sempre o relógio do app (admin/teste ou aparelho+servidor) — nunca Date.now() cru,
+    // senão no modo admin a foto parece “depois do prazo” e a carta fecha/reprova à toa.
+    const shotAt = nowMs
     // busy imediato: evita o toque do “Tirar foto” vazar para o backdrop e fechar a carta.
     setBusy(true)
     setError('')
@@ -1082,20 +1085,13 @@ export function DailyChallenges({
   const showStarFlight = starRevealAnimating && starCards.length > 0
 
   const activeWorkoutTiming = activeCard ? workoutTimingFor(activeCard) : null
-  const activeWindowPhase = activeCard
-    ? getWindowPhase(
-        ctx.dateKey,
-        activeCard.windowStartMinutes,
-        activeCard.windowEndMinutes,
-        nowMs,
-      )
-    : null
+  // Fora da janela (carta locked): lê a missão, sem câmera.
+  // Carta expirada nem abre o modal (openCard). Treino principal pode antecipar/atrasar.
   const modalLocked =
     !!activeCard &&
     !isGameCard(activeCard) &&
     !isMainWorkoutCard(activeCard) &&
-    activeCard.status === 'locked' &&
-    activeWindowPhase === 'past'
+    activeCard.status === 'locked'
   const remainLabel =
     activeWorkoutTiming === 'past'
       ? 'Em atraso'
