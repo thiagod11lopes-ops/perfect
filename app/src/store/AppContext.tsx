@@ -211,12 +211,18 @@ const CAPTURE_GRACE_MS = 3 * 60_000
 type WindowStateOpts = {
   devMode?: boolean
   devGameCardReplayEpoch?: number
+  /**
+   * Só no SET_DEV_CLOCK: reaplica o baralho ao horário (futuro sem tarja;
+   * passado verde/vermelho). Fora disso, sorteio DEV mantém tarjas.
+   */
+  devClockScrub?: boolean
 }
 
-function windowStateOpts(state: AppState): WindowStateOpts {
+function windowStateOpts(state: AppState, extra?: Pick<WindowStateOpts, 'devClockScrub'>): WindowStateOpts {
   return {
     devMode: state.devMode,
     devGameCardReplayEpoch: state.devGameCardReplayEpoch,
+    ...extra,
   }
 }
 
@@ -270,10 +276,17 @@ function applyWindowState(
   // Treino principal: antecipar ou atrasar ainda permite concluir (não vira Carta Perdida).
   if (isMainWorkoutCard(card)) {
     // Concluída (incl. antecipação) permanece estável — tarja verde e moedas.
-    if (card.status === 'completed') return card
+    // No scrub do relógio admin: futuro volta ao verso sem tarja.
+    if (card.status === 'completed') {
+      if (opts?.devMode && opts.devClockScrub && before) return lockCard(card)
+      return card
+    }
     // Não interrompe análise em andamento (foto / verificação).
     if (card.status === 'analyzing') return card
     if (before) {
+      if (opts?.devMode && opts.devClockScrub && (card.status === 'active' || card.status === 'expired')) {
+        return lockCard(card)
+      }
       return card
     }
     // Na janela ou em atraso: permanece ativa para concluir (+ penalidade só no atraso).
@@ -308,17 +321,26 @@ function applyWindowState(
       }
       return card
     }
-    // Rotina no DEV (ex.: sorteio “cartas concluídas”): tarja verde fixa até mudar o dia.
+    // Scrub do relógio admin: futuro sem tarja. Caso contrário DEV mantém verde (sorteio).
+    if (opts?.devMode && opts.devClockScrub && before) return lockCard(card)
     if (opts?.devMode) return card
     if (before) return card
     return card
   }
 
   // Perdida: estável no passado / no minuto final pós-timer.
-  // Se o relógio voltar para dentro da janela (ainda com tempo), reativa (verde).
+  // Se o relógio voltar para dentro da janela (ainda com tempo), reativa.
   if (card.status === 'expired') {
-    // Rotina no DEV: tarja vermelha fixa (não reativa ao ajustar horário).
-    if (opts?.devMode) return card
+    if (opts?.devMode) {
+      // Scrub: futuro → verso; na janela → reabre; passado → vermelha.
+      if (opts.devClockScrub) {
+        if (before) return lockCard(card)
+        if (inWindow && nowMs < windowDeadline) return activateCard(card, dateKey)
+        return card
+      }
+      // Tick/sorteio: tarja vermelha fixa até scrub ou mudar o dia.
+      return card
+    }
     if (before) return lockCard(card)
     if (inWindow && nowMs < windowDeadline) return activateCard(card, dateKey)
     return card
@@ -343,7 +365,8 @@ function applyWindowState(
   }
 
   if (before) {
-    // Antes da janela: verso normal — sem cadeado / “aguardando” (qualquer hora, dev ou não).
+    // Antes da janela: verso normal. No scrub, limpa ativa residual do horário antigo.
+    if (opts?.devMode && opts.devClockScrub && card.status === 'active') return lockCard(card)
     return card
   }
 
@@ -1366,13 +1389,13 @@ function reduceCore(state: AppState, action: Action): AppState {
         ? resetGameCardsInQueues(interimWithEpoch, [dateKey])
         : interim.dayQueues
       // Ao mudar o horário de teste: libera a janela atual e marca perdidas as que já passaram
-      // (tarja vermelha); concluídas ficam verdes; futuras continuam no verso.
+      // (tarja vermelha); concluídas ficam verdes; futuras continuam no verso (sem tarja).
       const queueForSync = dayQueues[dateKey]
       let coinsDelta =
         prevQueue && queueForSync
           ? coinsDeltaAfterSync(prevQueue.cards, queueForSync.cards)
           : 0
-      if (queueForSync) {
+      if (queueForSync && (dayChanged || timeChanged || action.time !== undefined || action.day !== undefined)) {
         const clockOpts = {
           startDate: interimWithEpoch.startDate,
           devMode: true,
@@ -1383,7 +1406,7 @@ function reduceCore(state: AppState, action: Action): AppState {
         }
         const minutes = resolveAppMinutes(clockOpts)
         const nowMs = resolveAppDate(clockOpts).getTime()
-        const wOpts = windowStateOpts(interimWithEpoch)
+        const wOpts = windowStateOpts(interimWithEpoch, { devClockScrub: true })
         const synced = expireOverdue(
           syncUnlocks(queueForSync, minutes, nowMs, wOpts),
           minutes,
@@ -1629,6 +1652,7 @@ function reduceCore(state: AppState, action: Action): AppState {
         Math.random,
         reserveLastRoutine.size ? reserveLastRoutine : undefined,
       )
+      // Sorteio pinta o dia; sync sem scrub mantém tarjas (completed/expired fixos no DEV).
       const cardsQueue = expireOverdue(
         syncUnlocks({ ...queue, cards: outcome.cards }, simMinutes, nowMs, wOpts),
         simMinutes,
