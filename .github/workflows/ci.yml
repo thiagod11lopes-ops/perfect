@@ -34,6 +34,20 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
+      - name: Cache Playwright
+        uses: actions/cache@v4
+        id: pw-cache
+        with:
+          path: .pw-browsers
+          key: pw-${{ runner.os }}-${{ hashFiles('app/package-lock.json') }}
+      # --with-deps numa etapa só pode travar no apt; separa deps (rápido) do download do browser.
+      - name: Chromium (deps do sistema)
+        timeout-minutes: 3
+        run: npx playwright install-deps chromium
+      - name: Chromium (browser)
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 4
+        run: npx playwright install chromium
       - name: TypeScript
         run: npx tsc -b
       - name: Lint (src e scripts)
@@ -51,18 +65,6 @@ jobs:
           npx cap sync
       - name: Projeto Android/iOS (configuração, permissões, ícones)
         run: node scripts/verify-mobile-project.mjs
-      - name: Cache Playwright
-        uses: actions/cache@v4
-        id: pw-cache
-        with:
-          path: .pw-browsers
-          key: pw-${{ runner.os }}-${{ hashFiles('app/package-lock.json') }}
-      - name: Chromium (download)
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-      - name: Chromium (deps do sistema, cache hit)
-        if: steps.pw-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium || true
       - name: PWA (manifest, service worker, offline)
         run: |
           npx vite build --mode ghpages --outDir ../.tmp-pages-check
@@ -120,12 +122,13 @@ jobs:
         with:
           path: .pw-browsers
           key: pw-${{ runner.os }}-${{ hashFiles('app/package-lock.json') }}
-      - name: Chromium (download)
+      - name: Chromium (deps do sistema)
+        timeout-minutes: 3
+        run: npx playwright install-deps chromium
+      - name: Chromium (browser)
         if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-      - name: Chromium (deps do sistema, cache hit)
-        if: steps.pw-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium || true
+        timeout-minutes: 4
+        run: npx playwright install chromium
       - name: Servidor de desenvolvimento
         run: |
           npx vite --port 5173 --strictPort > ../vite.log 2>&1 &
@@ -169,14 +172,15 @@ jobs:
         with:
           path: .pw-browsers
           key: pw-${{ runner.os }}-${{ hashFiles('app/package-lock.json') }}
-      - name: Chromium (download)
+      - name: Chromium (deps do sistema)
+        timeout-minutes: 3
+        working-directory: app
+        run: npx playwright install-deps chromium
+      - name: Chromium (browser)
         if: steps.pw-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 4
         working-directory: app
-        run: npx playwright install --with-deps chromium
-      - name: Chromium (deps do sistema, cache hit)
-        if: steps.pw-cache.outputs.cache-hit == 'true'
-        working-directory: app
-        run: npx playwright install-deps chromium || true
+        run: npx playwright install chromium
       - name: Dependências das Functions
         working-directory: firebase/functions
         run: npm ci
