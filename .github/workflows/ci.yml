@@ -134,6 +134,9 @@ jobs:
       - name: Regras da verificação de água (sem rede)
         working-directory: firebase
         run: node test/water-verdict.mjs
+      - name: Regras da verificação de refeição ≥70% (sem rede)
+        working-directory: firebase
+        run: node test/meal-verdict.mjs
       - name: Backend (Functions, cota e regras do Firestore)
         working-directory: firebase
         run: |

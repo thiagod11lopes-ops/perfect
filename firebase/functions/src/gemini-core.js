@@ -56,50 +56,118 @@ async function callGeminiJson(apiKey, { system, userText, photoDataUrl }) {
   return parseModelJson(text)
 }
 
-function formatMealVerdict(result, mealTitle) {
-  const matched = (result.matchedItems || []).filter(Boolean)
-  const missing = (result.missingItems || []).filter(Boolean)
-  const parts = []
+/** Fração mínima dos itens do cardápio que precisam aparecer na foto (70%). */
+export const MEAL_MIN_MATCH_RATIO = 0.7
 
-  if (result.approved) {
-    parts.push(`${mealTitle} ok`)
-    if (matched.length) parts.push(`vi: ${matched.slice(0, 5).join(', ')}`)
-    if (missing.length) parts.push(`não vi com clareza: ${missing.slice(0, 3).join(', ')}`)
-  } else if (!result.isFoodPlate) {
-    parts.push(result.message || 'A foto não parece um prato de comida do cardápio.')
-  } else {
-    parts.push(result.message || `${mealTitle} não confere com o cardápio.`)
-    if (matched.length) parts.push(`encontrei: ${matched.slice(0, 4).join(', ')}`)
-    if (missing.length) parts.push(`faltou: ${missing.slice(0, 4).join(', ')}`)
-  }
-
-  const conf =
-    typeof result.confidence === 'number' && Number.isFinite(result.confidence)
-      ? ` · ${Math.round(Math.min(1, Math.max(0, result.confidence)) * 100)}%`
-      : ''
-  return `${parts.join(' · ')}${conf}`
+function normMealItem(value) {
+  return String(value ?? '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
-function clientApproveMeal(result, expectedCount) {
-  if (!result.isFoodPlate) return false
-  const matched = result.matchedItems?.length ?? 0
-  if (expectedCount <= 0) return Boolean(result.approved)
-  const ratio = matched / expectedCount
-  if (ratio >= 0.5) return true
-  if (result.approved && ratio >= 0.35) return true
-  if (result.approved && matched >= 2 && expectedCount <= 4) return true
-  return false
+function expectedMealNames(expectedItems) {
+  if (!Array.isArray(expectedItems)) return []
+  return expectedItems
+    .map((item) => (typeof item === 'string' ? item : item?.name))
+    .map((name) => String(name ?? '').trim())
+    .filter(Boolean)
+}
+
+/** Cruza o que a IA disse ter visto com a lista oficial do cardápio. */
+export function matchMealItems(expectedNames, matchedFromModel) {
+  const claimed = (matchedFromModel || []).map(normMealItem).filter(Boolean)
+  const matched = []
+  const missing = []
+  for (const name of expectedNames) {
+    const needle = normMealItem(name)
+    if (!needle) continue
+    const hit = claimed.some(
+      (c) => c === needle || c.includes(needle) || needle.includes(c),
+    )
+    if (hit) matched.push(name)
+    else missing.push(name)
+  }
+  return { matched, missing }
+}
+
+/**
+ * Decide a refeição a partir dos itens casados pela IA.
+ * Aprova com ≥ 70% do cardápio visível; abaixo disso lista o que falta para passar.
+ */
+export function evaluateMealResult(result, expectedItems, mealTitle = 'Refeição') {
+  const expectedNames = expectedMealNames(expectedItems)
+  if (!expectedNames.length) {
+    return {
+      approved: false,
+      confidence: 0.2,
+      matchRatio: 0,
+      matchedItems: [],
+      missingItems: [],
+      message: 'Não achei o cardápio desta refeição para comparar.',
+    }
+  }
+
+  const r = result && typeof result === 'object' ? result : {}
+  const confRaw = Number(r.confidence)
+  const conf = Number.isFinite(confRaw) ? Math.min(1, Math.max(0, confRaw)) : 0.4
+
+  if (r.isFoodPlate !== true) {
+    return {
+      approved: false,
+      confidence: conf,
+      matchRatio: 0,
+      matchedItems: [],
+      missingItems: expectedNames,
+      message:
+        (typeof r.message === 'string' && r.message.trim()) ||
+        'A foto não parece um prato de comida do cardápio. Enquadre a refeição completa.',
+    }
+  }
+
+  const { matched, missing } = matchMealItems(expectedNames, r.matchedItems)
+  const matchRatio = matched.length / expectedNames.length
+  const pct = Math.round(matchRatio * 100)
+  const approved = matchRatio + 1e-9 >= MEAL_MIN_MATCH_RATIO
+  const confidence = Number.isFinite(confRaw)
+    ? conf
+    : approved
+      ? Math.max(0.7, matchRatio)
+      : Math.min(0.55, matchRatio + 0.15)
+
+  if (approved) {
+    const parts = [`${mealTitle} ok · ${pct}% do cardápio`]
+    if (matched.length) parts.push(`vi: ${matched.slice(0, 6).join(', ')}`)
+    if (missing.length) parts.push(`sem exigir agora: ${missing.slice(0, 3).join(', ')}`)
+    return {
+      approved: true,
+      confidence,
+      matchRatio,
+      matchedItems: matched,
+      missingItems: missing,
+      message: parts.join(' · '),
+    }
+  }
+
+  const need = missing.length ? missing.join(', ') : 'mais itens do cardápio'
+  return {
+    approved: false,
+    confidence,
+    matchRatio,
+    matchedItems: matched,
+    missingItems: missing,
+    message: `${mealTitle}: ${pct}% do cardápio (mínimo 70%). Para aprovar, inclua: ${need}.`,
+  }
 }
 
 async function verifyDieta(apiKey, body) {
   const mealTitle = body.mealTitle || 'Refeição'
   const items = Array.isArray(body.expectedItems) ? body.expectedItems : []
   if (!items.length) {
-    return {
-      approved: false,
-      confidence: 0.2,
-      message: 'Não achei o cardápio desta refeição para comparar.',
-    }
+    return evaluateMealResult({}, items, mealTitle)
   }
 
   const expectedList = items
@@ -108,18 +176,19 @@ async function verifyDieta(apiKey, body) {
 
   const result = await callGeminiJson(apiKey, {
     system: [
-      'Você verifica fotos de refeições de um desafio de dieta.',
+      'Você analisa fotos de refeições de um desafio de dieta.',
       'Compare a foto com a lista esperada do cardápio.',
-      'NÃO calcule calorias.',
-      'Seja tolerante a ângulo, porção e preparo (ex.: frango desfiado vs peito).',
-      'Aprove se a foto for um prato/refeição e a maior parte dos itens esperados estiver presente ou claramente sugerida.',
-      'Rejeite se não for comida, se for só bebida, ou se o prato for claramente outro cardápio.',
+      'NÃO calcule calorias e NÃO decida a aprovação final (o servidor calcula a % ).',
+      'Seja tolerante a ângulo, porção e preparo (ex.: frango desfiado vs peito grelhado).',
+      'Para cada item da lista: se aparecer ou estiver claramente sugerido na foto, coloque em matchedItems;',
+      'se não aparecer, coloque em missingItems. Use nomes próximos aos da lista.',
+      'isFoodPlate=false só se não for comida / for só bebida / for foto de tela ou outro prato sem relação.',
       'Responda só JSON válido com as chaves pedidas.',
     ].join(' '),
     userText: [
       `Desafio: ${body.challengeTitle || mealTitle}`,
       `Refeição: ${mealTitle}`,
-      'Itens esperados do cardápio:',
+      'Itens esperados do cardápio (avalie TODOS):',
       expectedList,
       '',
       'Retorne JSON:',
@@ -128,21 +197,15 @@ async function verifyDieta(apiKey, body) {
       '  "detectedItems": string[],',
       '  "matchedItems": string[],',
       '  "missingItems": string[],',
-      '  "approved": boolean,',
       '  "confidence": number,',
       '  "message": string',
       '}',
-      'matchedItems/missingItems devem usar nomes próximos aos da lista esperada.',
+      'Todo item esperado deve aparecer em matchedItems OU missingItems (não omita).',
     ].join('\n'),
     photoDataUrl: body.photoDataUrl,
   })
 
-  const approved = clientApproveMeal(result, items.length)
-  return {
-    approved,
-    confidence: Math.min(1, Math.max(0, Number(result.confidence) || (approved ? 0.75 : 0.4))),
-    message: formatMealVerdict({ ...result, approved }, mealTitle),
-  }
+  return evaluateMealResult(result, items, mealTitle)
 }
 
 /** Confiança mínima da IA para aceitar uma foto de água. */
