@@ -19,6 +19,7 @@ import { StarCardsFlightField } from './StarCardsIntroOverlay'
 import { dataUrlToThumbnail } from '../utils/imageResize'
 import { resolvePhotoScene } from '../utils/photoScene'
 import { PhotoCapture, type PhotoVerifyStatus } from './PhotoCapture'
+import { CheckoutRoutineForm } from './CheckoutRoutineForm'
 import { NowCardsBanner } from './NowCardsBanner'
 import { CardContentPanel } from './CardContentPanel'
 import { weekFromChallengeId, type WeekNum } from '../data/coinEconomy'
@@ -63,9 +64,13 @@ import {
 } from '../data/specialCardRoulette'
 import {
   getRoutineForWeekday,
+  isRoutineComplete,
+  nextWeekdayIndex,
   resolveRoutineMinutes,
+  syncSleepEndWithWake,
   toleranceForKind,
   windowDurationMin,
+  type DailyRoutine,
 } from '../data/routine'
 import type { WordSearchLevel } from '../data/wordSearchLevels'
 import {
@@ -207,6 +212,7 @@ export function DailyChallenges({
   const [capturedAt, setCapturedAt] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [checkoutDraft, setCheckoutDraft] = useState<DailyRoutine | null>(null)
   const [holdNotice, setHoldNotice] = useState('')
   /** idle → scanning (animação + IA) → approved | rejected. Concluir só após approved. */
   const [photoVerifyStatus, setPhotoVerifyStatus] = useState<PhotoVerifyStatus>('idle')
@@ -306,6 +312,7 @@ export function DailyChallenges({
     setCapturedAt(null)
     setError('')
     setBusy(false)
+    setCheckoutDraft(null)
     const finaleChainActive =
       Boolean(state.challengeFinaleAwaitingCoins) ||
       Boolean(state.challengeFinalePending)
@@ -333,6 +340,16 @@ export function DailyChallenges({
   const activeCard = queue?.cards.find((c) => c.challengeId === activeId) ?? null
   modalOpenForRef.current = modalOpen ? activeId : null
   const activeGameId = activeCard ? gameIdFromChallengeId(activeCard.challengeId) : null
+  const isCheckoutCard = Boolean(activeCard?.challengeId.endsWith('-check-noite'))
+  const checkoutWeekday = useMemo(() => nextWeekdayIndex(weekday), [weekday])
+
+  useEffect(() => {
+    if (!modalOpen || !isCheckoutCard) {
+      if (!modalOpen) setCheckoutDraft(null)
+      return
+    }
+    setCheckoutDraft(getRoutineForWeekday(state.routine, checkoutWeekday))
+  }, [modalOpen, isCheckoutCard, state.routine, checkoutWeekday])
 
   const workoutVisionMission = useMemo(() => {
     if (activeGameId !== 'workout-vision') return null
@@ -480,6 +497,7 @@ export function DailyChallenges({
     setCapturedAt(null)
     setError('')
     setBusy(false)
+    setCheckoutDraft(null)
     setPhotoVerifyStatus('idle')
     setPendingApproval(null)
     setWordSearchStartLevel(null)
@@ -878,13 +896,32 @@ export function DailyChallenges({
       finishCloseModal()
       return
     }
+    if (activeCard.challengeId.endsWith('-check-noite')) {
+      if (!checkoutDraft || !isRoutineComplete(checkoutDraft)) {
+        setError('Preencha os horários obrigatórios de amanhã para confirmar a rotina.')
+        return
+      }
+      const synced = syncSleepEndWithWake(checkoutDraft)
+      dispatch({
+        type: 'SET_ROUTINE',
+        routine: {
+          ...state.routine,
+          [checkoutWeekday]: synced,
+        },
+      })
+    }
     const label = activeCard.confirmLabel || 'Confirmar'
     const stamp = clockDate.toLocaleTimeString('pt-BR', {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
     })
-    completeCard(activeCard, `${label} às ${stamp} — sem verificação por foto.`)
+    completeCard(
+      activeCard,
+      activeCard.challengeId.endsWith('-check-noite')
+        ? `Rotina de amanhã confirmada às ${stamp}.`
+        : `${label} às ${stamp} — sem verificação por foto.`,
+    )
   }
 
   /** Após a foto: anima a conferência e chama a IA. Só libera Concluir se aprovar. */
@@ -1316,6 +1353,9 @@ export function DailyChallenges({
               locked={modalLocked}
               workoutTiming={activeWorkoutTiming}
               allowGalleryImport={state.devMode}
+              checkoutWeekday={isCheckoutCard ? checkoutWeekday : null}
+              checkoutDraft={isCheckoutCard ? checkoutDraft : null}
+              onCheckoutDraftChange={setCheckoutDraft}
               onExited={finishCloseModal}
               onCapture={onCapturePhoto}
               onRetake={resetPhotoFlow}
@@ -1559,6 +1599,9 @@ function CardModal({
   locked,
   workoutTiming,
   allowGalleryImport = false,
+  checkoutWeekday = null,
+  checkoutDraft = null,
+  onCheckoutDraftChange,
   onExited,
   onCapture,
   onRetake,
@@ -1578,12 +1621,16 @@ function CardModal({
   locked: boolean
   workoutTiming: WorkoutTiming | null
   allowGalleryImport?: boolean
+  checkoutWeekday?: ReturnType<typeof nextWeekdayIndex> | null
+  checkoutDraft?: DailyRoutine | null
+  onCheckoutDraftChange?: (next: DailyRoutine) => void
   onExited: () => void
   onCapture: (dataUrl: string, capturedAt: number) => void
   onRetake: () => void
   onSubmit: () => void
   onConfirm: () => void
 }) {
+  const isCheckout = Boolean(card.challengeId.endsWith('-check-noite'))
   const isConfirm = card.proofMode === 'confirm'
   const confirmLabel = card.confirmLabel || 'Confirmar'
   const anticipate = workoutTiming === 'before'
@@ -1697,7 +1744,14 @@ function CardModal({
             {card.proofHint.trim() ? <p className="proof-hint">{card.proofHint}</p> : null}
 
             <div className="deck-modal-main">
-              {locked ? (
+              {isCheckout && checkoutDraft && checkoutWeekday != null ? (
+                <CheckoutRoutineForm
+                  weekday={checkoutWeekday}
+                  value={checkoutDraft}
+                  disabled={locked || busy}
+                  onChange={(next) => onCheckoutDraftChange?.(next)}
+                />
+              ) : locked ? (
                 <div className="deck-locked-confirm">
                   <div>
                     <strong>Aguardando horário</strong>

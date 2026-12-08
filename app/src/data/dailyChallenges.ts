@@ -366,11 +366,14 @@ function buildWeekDayDeck(week: Week): DailyChallenge[] {
       scheduleKey: 'sleep',
       scheduleOffsetMin: -60,
       title: 'Check-out do dia',
-      description: 'Revise o dia, organize o amanhã e encerre com constância.',
-      proofHint: 'Selfie noturna ou print do resumo do dia.',
+      description:
+        'Confira e ajuste a rotina de amanhã. Só ao confirmar a carta as mudanças e as moedas valem; sem concluir, amanhã segue o onboarding.',
+      proofHint: '',
       coins: 20,
       durationMin: 120,
       kind: 'habito',
+      proofMode: 'confirm',
+      confirmLabel: 'Confirmar rotina de amanhã',
     }),
     card({
       id: `${w}-sono`,
@@ -640,7 +643,10 @@ export function enrichDayChallenges(
     if (c.id.endsWith('-check-noite')) {
       return {
         ...c,
-        description: `Check-out · semana ${week} (${diet.phase}). Revise refeições, treino/missão e prepare o amanhã.`,
+        description: `Check-out · semana ${week} (${diet.phase}). Confira os horários de amanhã, edite se precisar e confirme para ganhar as moedas.`,
+        proofHint: '',
+        proofMode: 'confirm' as const,
+        confirmLabel: 'Confirmar rotina de amanhã',
       }
     }
 

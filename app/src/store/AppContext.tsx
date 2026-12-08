@@ -1793,6 +1793,7 @@ function migrateState(raw: Partial<AppState> & { challengeProofs?: unknown }): A
           c.proofMode === 'confirm' ||
           id.endsWith('-acorde') ||
           id.endsWith('-sono') ||
+          id.endsWith('-check-noite') ||
           id.endsWith('-jejum-inicio') ||
           id.endsWith('-jejum-fim')
             ? ('confirm' as const)
@@ -1803,11 +1804,13 @@ function migrateState(raw: Partial<AppState> & { challengeProofs?: unknown }): A
             ? 'Acordado'
             : id.endsWith('-sono')
               ? 'Iniciar Sono'
-              : id.endsWith('-jejum-inicio')
-                ? 'Iniciar Jejum'
-                : id.endsWith('-jejum-fim')
-                  ? 'Finalizar Jejum'
-                  : undefined)
+              : id.endsWith('-check-noite')
+                ? 'Confirmar rotina de amanhã'
+                : id.endsWith('-jejum-inicio')
+                  ? 'Iniciar Jejum'
+                  : id.endsWith('-jejum-fim')
+                    ? 'Finalizar Jejum'
+                    : undefined)
         const isWater = c.kind === 'agua' || /-(agua|agua-)/.test(id) || id.includes('-agua')
         return {
           ...c,

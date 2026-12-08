@@ -10,7 +10,6 @@ type VerifyMode = 'dieta' | 'agua' | 'atividade'
 
 export type ActivityKind =
   | 'treino'
-  | 'checkout'
   | 'abdominais'
   | 'aula'
   | 'habito'
@@ -18,7 +17,6 @@ export type ActivityKind =
 /** Tipo de comprovação (treino/hábitos com foto) a partir do id da carta. */
 export function activityKindFromChallengeId(challengeId: string): ActivityKind {
   if (challengeId.endsWith('-treino')) return 'treino'
-  if (challengeId.endsWith('-check-noite')) return 'checkout'
   if (challengeId.endsWith('-abs')) return 'abdominais'
   if (challengeId.endsWith('-aula')) return 'aula'
   return 'habito'

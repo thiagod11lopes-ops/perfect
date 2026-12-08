@@ -161,6 +161,11 @@ export function getRoutineForWeekday(
   return day ? cloneDailyRoutine(day) : cloneDailyRoutine(exampleRoutine)
 }
 
+/** Dia da semana seguinte (0=Dom … 6=Sáb). */
+export function nextWeekdayIndex(weekday: number): WeekdayIndex {
+  return asWeekdayIndex(weekday + 1)
+}
+
 /** Sono da noite anterior (para madrugada overnight). */
 export function sleepForChallengeDateKey(weekly: WeeklyRoutine, now: Date): TimeInterval {
   const yesterday = asWeekdayIndex(now.getDay() - 1)

@@ -6945,6 +6945,25 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   letter-spacing: 0.02em;
 }
 
+.checkout-routine-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  width: 100%;
+  text-align: left;
+}
+
+.checkout-routine-heading {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.checkout-routine-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
 .deck-modal-actions {
   flex-shrink: 0;
   display: flex;

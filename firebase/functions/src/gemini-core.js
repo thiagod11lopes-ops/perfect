@@ -307,13 +307,6 @@ const ACTIVITY_RULES = {
       'comida, selfie casual sem contexto de exercício (sofá, cama, escritório), paisagens aleatórias, prints de redes sociais ou imagens tiradas da internet',
     screens: true,
   },
-  checkout: {
-    label: 'check-out do dia (selfie noturna ou print do resumo do dia)',
-    accept:
-      'selfie ou foto da pessoa à noite em casa, ou print/foto de tela mostrando resumo do dia, agenda, diário, lista de tarefas ou o próprio resumo do app',
-    reject: 'comida, paisagens aleatórias, imagens da internet ou fotos sem relação com encerrar o dia',
-    screens: true,
-  },
   abdominais: {
     label: 'abdominais (execução do exercício)',
     accept:
