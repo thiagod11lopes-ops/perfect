@@ -5604,21 +5604,18 @@ html.phone-ui #root {
   gap: 0.3rem;
 }
 
-/* Relógio digital do app (mesmo horário das cartas) */
+/* Relógio digital: mesmo tamanho/formato dos números das moedas */
 .app-digital-clock {
   display: block;
   margin: 0;
   padding: 0;
-  font-family: var(--font-display), 'Bebas Neue', sans-serif;
-  font-size: clamp(1.85rem, 7.2vw, 2.75rem);
-  font-weight: 400;
-  letter-spacing: 0.06em;
-  line-height: 0.9;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
-  color: #ffe7c8;
-  text-shadow:
-    0 0 18px rgba(240, 112, 0, 0.35),
-    0 1px 0 rgba(0, 0, 0, 0.45);
+  color: #ffe0bf;
   user-select: none;
 }
 
@@ -5631,8 +5628,7 @@ html.phone-ui #root {
 }
 
 .phone-app .app-digital-clock {
-  font-size: clamp(1.7rem, 8vw, 2.45rem);
-  letter-spacing: 0.08em;
+  font-size: 0.72rem;
 }
 
 .home-hero-card {
@@ -5688,6 +5684,8 @@ html.phone-ui #root {
 .home-hero-coins .app-digital-clock {
   align-self: center;
   text-align: center;
+  font-size: 1.05rem;
+  font-weight: 800;
 }
 
 .coin-economy-panel {
@@ -5784,6 +5782,11 @@ html.phone-ui #root {
 
 .phone-app .home-hero-coins .coin-chip-value {
   font-size: 0.95rem;
+}
+
+.phone-app .home-hero-coins .app-digital-clock {
+  font-size: 0.95rem;
+  font-weight: 800;
 }
 
 .home-coin-balance {
