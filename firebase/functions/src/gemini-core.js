@@ -307,13 +307,6 @@ const ACTIVITY_RULES = {
       'comida, selfie casual sem contexto de exercício (sofá, cama, escritório), paisagens aleatórias, prints de redes sociais ou imagens tiradas da internet',
     screens: true,
   },
-  movimento: {
-    label: 'movimento leve (caminhada, mobilidade ou alongamento)',
-    accept:
-      'pessoa caminhando ou se alongando, tênis, rua/parque/calçada, tapete de alongamento ou ambiente claramente de movimento',
-    reject: 'comida, objetos aleatórios sem relação, telas de redes sociais ou imagens da internet',
-    screens: true,
-  },
   descanso: {
     label: 'descanso ativo (alongamento, caminhada leve, yoga, respiração ou pausa consciente)',
     accept:

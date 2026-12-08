@@ -205,35 +205,6 @@ function buildWeekDayDeck(week: Week): DailyChallenge[] {
       kind: 'agua',
     }),
     card({
-      id: `${w}-movimento`,
-      week,
-      band: 'manha',
-      unlockHour: 7,
-      scheduleKey: 'wake',
-      scheduleOffsetMin: 45,
-      title:
-        week === 1
-          ? 'Movimento de adaptação'
-          : week === 2
-            ? 'Mobilidade + passos'
-            : week === 3
-              ? 'Ativação pré-treino'
-              : 'Movimento de superação',
-      description:
-        week === 1
-          ? 'Caminhada leve ou alongamento (5–10 min) — fase Adaptação.'
-          : week === 2
-            ? 'Mobilidade articular + 5–10 min de passos rápidos — fase Evolução.'
-            : week === 3
-              ? 'Ativação dinâmica (5–10 min) antes do dia intenso — fase Aceleração.'
-              : 'Mobilidade completa (8–12 min) para aguentar a semana final — fase Superação.',
-      proofHint: 'Foto do movimento / tênis / ambiente.',
-      coins: 10,
-      durationMin: 120,
-      kind: 'habito',
-    }),
-
-    card({
       id: `${w}-treino`,
       week,
       band: 'dia',
