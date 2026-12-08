@@ -373,6 +373,11 @@ export function More() {
           <span><strong>Progresso e fotos</strong><br /><span className="muted">Peso e registros semanais</span></span>
           <span className="muted">abrir</span>
         </Link>
+        <Link to={path('/missao')} className="check-row">
+          <span className="check-box">★</span>
+          <span><strong>Missões semanais</strong><br /><span className="muted">Panorama jejum, água e superação</span></span>
+          <span className="muted">abrir</span>
+        </Link>
         <button type="button" className="check-row" onClick={() => setTab('shop')}>
           <span className="check-box">🛒</span>
           <span><strong>Lista de compras</strong><br /><span className="muted">4 semanas com checklist</span></span>

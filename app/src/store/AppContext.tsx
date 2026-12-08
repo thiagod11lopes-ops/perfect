@@ -85,6 +85,7 @@ export const STORAGE_KEY = 'zero-ao-topo-mvp-v1'
 
 const emptyProfile: Profile = {
   name: '',
+  nickname: '',
   birthDate: '',
   age: '',
   sex: '',
@@ -98,6 +99,7 @@ const emptyProfile: Profile = {
 
 const devProfile: Profile = {
   name: 'Ana Desenvolvedora',
+  nickname: 'AnaDev',
   birthDate: '1994-08-22',
   age: '31',
   sex: 'F',
@@ -1270,6 +1272,7 @@ function reduceCore(state: AppState, action: Action): AppState {
         startDate: toISODate(start),
         profile: {
           name: 'Participante Demo',
+          nickname: 'DemoTopo',
           birthDate: '1992-05-14',
           age: '33',
           sex: 'F',

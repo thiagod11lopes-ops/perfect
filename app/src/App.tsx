@@ -13,8 +13,10 @@ import { Admin } from './pages/Admin'
 import { Diet } from './pages/Diet'
 import { Home } from './pages/Home'
 import { Privacy, Terms } from './pages/Legal'
+import { LeaderboardSyncHost } from './components/LeaderboardSyncHost'
 import { Mission } from './pages/Mission'
 import { More } from './pages/More'
+import { Ranking } from './pages/Ranking'
 import { Onboarding } from './pages/Onboarding'
 import { Prize } from './pages/Prize'
 import { Progress } from './pages/Progress'
@@ -78,6 +80,7 @@ function AppRoutes() {
       <Route index element={<Home />} />
       <Route path="dieta" element={<Diet />} />
       <Route path="treino" element={<Workout />} />
+      <Route path="ranking" element={<Ranking />} />
       <Route path="missao" element={<Mission />} />
       <Route path="progresso" element={<Progress />} />
       <Route path="premio" element={<Prize />} />
@@ -108,6 +111,7 @@ function AppRoutes() {
         <Route path="/" element={<Home />} />
         <Route path="/dieta" element={<Diet />} />
         <Route path="/treino" element={<Workout />} />
+        <Route path="/ranking" element={<Ranking />} />
         <Route path="/missao" element={<Mission />} />
         <Route path="/progresso" element={<Progress />} />
         <Route path="/premio" element={<Prize />} />
@@ -148,6 +152,7 @@ export default function App() {
           <LoginGate>
             <AppRoutes />
             <ChallengeFinaleHost />
+            <LeaderboardSyncHost />
             <ConsentGate />
           </LoginGate>
         </CoinsDisplayProvider>

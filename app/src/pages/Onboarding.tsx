@@ -1,8 +1,10 @@
-import { useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { brand, goldenRules } from '../data/content'
+import { nicknameFormatError } from '../data/nickname'
 import { publicUrl } from '../utils/publicUrl'
+import { checkNicknameAvailability, claimNicknameRemote } from '../utils/leaderboardApi'
 import {
   cloneDailyRoutine,
   completedWeekdayCount,
@@ -39,6 +41,7 @@ import { scrollPhoneContentToTop } from '../utils/scrollPhoneToTop'
 
 const blank: Profile = {
   name: '',
+  nickname: '',
   birthDate: '',
   age: '',
   sex: '',
@@ -52,6 +55,7 @@ const blank: Profile = {
 
 const exampleProfile: Profile = {
   name: 'Cristiano Santos',
+  nickname: 'CrisTopo',
   birthDate: '1985-05-14',
   age: '40',
   sex: 'M',
@@ -83,6 +87,9 @@ export function Onboarding() {
   const [accepted, setAccepted] = useState(false)
   const [acceptedLegal, setAcceptedLegal] = useState(false)
   const [acceptedAi, setAcceptedAi] = useState(false)
+  const [nickStatus, setNickStatus] = useState<'idle' | 'checking' | 'ok' | 'taken' | 'error'>('idle')
+  const [nickRemoteError, setNickRemoteError] = useState('')
+  const [claimBusy, setClaimBusy] = useState(false)
   useLayoutEffect(() => {
     if (step !== 2 && step !== 3) return
     scrollPhoneContentToTop()
@@ -181,16 +188,56 @@ export function Onboarding() {
     flashCopy(`Rotina copiada de ${WEEKDAY_META[previousDay].short}`)
   }
 
-  const start = () => {
-    if (!profileValid) {
+  useEffect(() => {
+    const raw = profile.nickname
+    const format = nicknameFormatError(raw)
+    if (format) {
+      setNickStatus('idle')
+      setNickRemoteError('')
+      return
+    }
+    setNickStatus('checking')
+    setNickRemoteError('')
+    const t = window.setTimeout(() => {
+      void checkNicknameAvailability(raw).then((r) => {
+        if (nicknameFormatError(profile.nickname)) return
+        if (!r.ok && r.error) {
+          setNickStatus('error')
+          setNickRemoteError(r.error)
+          return
+        }
+        if (r.available) {
+          setNickStatus('ok')
+          setNickRemoteError('')
+        } else {
+          setNickStatus('taken')
+          setNickRemoteError(r.error || 'Este apelido já está em uso.')
+        }
+      })
+    }, 450)
+    return () => window.clearTimeout(t)
+  }, [profile.nickname])
+
+  const start = async () => {
+    if (!profileValid || nickStatus === 'taken' || nickStatus === 'checking') {
       setShowProfileErrors(true)
       setStep(1)
       return
     }
     if (!isWeeklyRoutineComplete(weekly)) return
+    setClaimBusy(true)
+    const claimed = await claimNicknameRemote(profile.nickname)
+    setClaimBusy(false)
+    if (!claimed.ok) {
+      setShowProfileErrors(true)
+      setStep(1)
+      setNickStatus('taken')
+      setNickRemoteError(claimed.error || 'Não foi possível reservar o apelido.')
+      return
+    }
     dispatch({
       type: 'COMPLETE_ONBOARDING',
-      profile,
+      profile: { ...profile, nickname: claimed.nickname || profile.nickname.trim() },
       routine: weekly,
       startDate,
       consents: { version: LEGAL_CONFIG.version, acceptedAt: new Date().toISOString(), aiPhotos: acceptedAi },
@@ -275,6 +322,40 @@ export function Onboarding() {
                   <label htmlFor="profile-name">Nome completo</label>
                   <input id="profile-name" value={profile.name} onChange={(e) => update('name', e.target.value)} placeholder="Seu nome" autoComplete="name" />
                   {fieldError('name') ? <p className="field-error" role="alert">{fieldError('name')}</p> : null}
+                </div>
+                <div
+                  className={`field${
+                    fieldError('nickname') || nickStatus === 'taken' || (showProfileErrors && nickRemoteError)
+                      ? ' has-error'
+                      : ''
+                  }`}
+                >
+                  <label htmlFor="profile-nickname">Apelido no ranking</label>
+                  <input
+                    id="profile-nickname"
+                    value={profile.nickname}
+                    onChange={(e) => update('nickname', e.target.value)}
+                    placeholder="Ex.: TopoFit"
+                    autoComplete="off"
+                    maxLength={16}
+                    spellCheck={false}
+                  />
+                  <p className="muted" style={{ margin: '0.3rem 0 0', fontSize: '0.8rem' }}>
+                    Público no placar. Único no app · 3–16 caracteres · sem espaços.
+                  </p>
+                  {fieldError('nickname') ? (
+                    <p className="field-error" role="alert">{fieldError('nickname')}</p>
+                  ) : nickStatus === 'checking' ? (
+                    <p className="muted" style={{ margin: '0.3rem 0 0', fontSize: '0.8rem' }}>
+                      Verificando disponibilidade…
+                    </p>
+                  ) : nickStatus === 'ok' ? (
+                    <p className="muted" style={{ margin: '0.3rem 0 0', fontSize: '0.8rem', color: 'var(--ok, #3ecf8e)' }}>
+                      Apelido disponível.
+                    </p>
+                  ) : nickRemoteError ? (
+                    <p className="field-error" role="alert">{nickRemoteError}</p>
+                  ) : null}
                 </div>
                 <div className={`field${fieldError('birthDate') ? ' has-error' : ''}`}>
                   <label htmlFor="profile-birth">Nascimento (18 anos ou mais)</label>
@@ -372,7 +453,7 @@ export function Onboarding() {
                   className="btn btn-primary"
                   type="button"
                   onClick={() => {
-                    if (!profileValid) {
+                    if (!profileValid || nickStatus !== 'ok') {
                       setShowProfileErrors(true)
                       return
                     }
@@ -636,11 +717,11 @@ export function Onboarding() {
                 <button
                   className="btn btn-primary"
                   type="button"
-                  disabled={!isWeeklyRoutineComplete(weekly)}
-                  onClick={start}
+                  disabled={!isWeeklyRoutineComplete(weekly) || claimBusy}
+                  onClick={() => void start()}
                   style={{ flex: 1 }}
                 >
-                  Concluir e entrar
+                  {claimBusy ? 'Reservando apelido…' : 'Concluir e entrar'}
                 </button>
               </div>
             </div>

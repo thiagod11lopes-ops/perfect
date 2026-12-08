@@ -13081,3 +13081,52 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   font-size: 1.15rem;
   font-weight: 700;
 }
+
+/* ===== Ranking ===== */
+.ranking-page .ranking-list {
+  gap: 0.55rem;
+}
+
+.ranking-ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.ranking-row {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr) auto;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.55rem 0.65rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.ranking-row.is-me {
+  border-color: rgba(255, 138, 26, 0.45);
+  background: rgba(255, 138, 26, 0.08);
+}
+
+.ranking-pos {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.85rem;
+}
+
+.ranking-nick {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ranking-coins {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 0.9rem;
+}

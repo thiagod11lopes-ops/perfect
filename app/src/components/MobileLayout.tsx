@@ -21,7 +21,7 @@ export function MobileLayout() {
     { to: path('/treino'), label: 'Treino', ico: '🏋' },
     { to: path('/dieta'), label: 'Dieta', ico: '🍽' },
     { to: path('/'), label: 'Hoje', end: true as const },
-    { to: path('/missao'), label: 'Missão', ico: '★' },
+    { to: path('/ranking'), label: 'Ranking', ico: '#' },
     { to: path('/mais'), label: 'Mais', ico: '☰' },
   ]
 

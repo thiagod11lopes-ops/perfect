@@ -1,7 +1,8 @@
 import { MIN_AGE_YEARS } from './healthScreening'
+import { nicknameFormatError } from './nickname'
 import type { Profile } from './types'
 
-export type ProfileField = 'name' | 'birthDate' | 'sex' | 'weight' | 'height' | 'goalKg'
+export type ProfileField = 'name' | 'nickname' | 'birthDate' | 'sex' | 'weight' | 'height' | 'goalKg'
 export type ProfileErrors = Partial<Record<ProfileField, string>>
 
 export const WEIGHT_RANGE_KG = { min: 30, max: 300 } as const
@@ -38,6 +39,9 @@ export function validateProfile(profile: Profile, today: Date = new Date()): Pro
   const errors: ProfileErrors = {}
 
   if (profile.name.trim().length < 2) errors.name = 'Informe seu nome.'
+
+  const nickErr = nicknameFormatError(profile.nickname ?? '')
+  if (nickErr) errors.nickname = nickErr
 
   if (!profile.birthDate) {
     errors.birthDate = 'Informe sua data de nascimento.'

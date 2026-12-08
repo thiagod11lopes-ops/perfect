@@ -333,6 +333,19 @@ export async function getApiToken(): Promise<string | null> {
   }
 }
 
+/** Token só de conta real (e-mail/Google) — ranking/apelido não aceitam anônimo. */
+export async function getAccountApiToken(): Promise<string | null> {
+  const fb = await ready()
+  if (!fb) return null
+  try {
+    const user = realUser(fb)
+    if (!user) return null
+    return (await user.getIdToken()) ?? null
+  } catch {
+    return null
+  }
+}
+
 // ───────────────────────── backup (Firestore) ─────────────────────────
 
 /** Estado sem fotos (a nuvem guarda só progresso, textos e configurações). */
@@ -449,6 +462,12 @@ export async function deleteRemoteAccount(): Promise<Result> {
     return { ok: true }
   }
   try {
+    try {
+      const { purgeLeaderboardRemote } = await import('./leaderboardApi')
+      await purgeLeaderboardRemote()
+    } catch {
+      // ranking é complementar; não bloqueia exclusão da conta
+    }
     await withTimeout(fb.fsMod.deleteDoc(backupRef(fb, user.uid)))
     await withTimeout(fb.authMod.deleteUser(user))
     setAuth(null)

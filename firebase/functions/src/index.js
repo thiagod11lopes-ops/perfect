@@ -4,6 +4,7 @@
  *  GET  /time           horário do servidor (anti relógio adulterado)
  *  POST /verify-photo   verificação de foto com Gemini, exige login (inclusive anônimo)
  *                       e aplica limite diário POR USUÁRIO e um teto global diário.
+ *  GET  /nickname/check · POST /nickname/claim · POST /leaderboard/sync · GET /leaderboard
  *
  * Conta (e-mail/senha, Google), backup e exclusão de conta ficam direto no Firebase
  * Auth/Firestore (ver firestore.rules); não passam por aqui.
@@ -14,6 +15,13 @@ import { initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import { FieldValue, getFirestore } from 'firebase-admin/firestore'
 import { handleVerifyPhoto } from './gemini-core.js'
+import {
+  checkNicknameAvailable,
+  claimNickname,
+  fetchLeaderboard,
+  purgeLeaderboardUser,
+  syncLeaderboardScores,
+} from './leaderboard.js'
 
 initializeApp()
 
@@ -54,7 +62,12 @@ async function authenticate(req) {
   if (!m) return null
   try {
     const decoded = await getAuth().verifyIdToken(m[1])
-    return { uid: decoded.uid }
+    const provider = decoded.firebase?.sign_in_provider || ''
+    return {
+      uid: decoded.uid,
+      anonymous: provider === 'anonymous',
+      emailVerified: decoded.email_verified === true,
+    }
   } catch {
     return null
   }
@@ -127,6 +140,85 @@ export const api = onRequest(
       } catch (err) {
         const detail = err instanceof Error ? err.message : 'erro desconhecido'
         res.status(200).json(unavailable(`Falha na verificação Gemini: ${detail}`))
+      }
+      return
+    }
+
+    const db = () => getFirestore()
+
+    if (path === '/nickname/check' && (req.method === 'GET' || req.method === 'POST')) {
+      try {
+        const user = await authenticate(req)
+        const nickname =
+          req.method === 'GET' ? String(req.query.nickname || '') : String(req.body?.nickname || '')
+        const result = await checkNicknameAvailable(db(), nickname, user?.uid)
+        res.status(200).json(result)
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : 'erro'
+        res.status(500).json({ ok: false, available: false, error: detail })
+      }
+      return
+    }
+
+    if (path === '/nickname/claim' && req.method === 'POST') {
+      try {
+        const user = await authenticate(req)
+        if (!user || user.anonymous) {
+          res.status(401).json({ ok: false, error: 'Entre com e-mail ou Google para escolher o apelido.' })
+          return
+        }
+        const result = await claimNickname(db(), user.uid, String(req.body?.nickname || ''))
+        res.status(result.ok ? 200 : 409).json(result)
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : 'erro'
+        res.status(500).json({ ok: false, error: detail })
+      }
+      return
+    }
+
+    if (path === '/leaderboard/sync' && req.method === 'POST') {
+      try {
+        const user = await authenticate(req)
+        if (!user || user.anonymous) {
+          res.status(401).json({ ok: false, error: 'Entre com e-mail ou Google para atualizar o ranking.' })
+          return
+        }
+        const result = await syncLeaderboardScores(db(), user.uid, req.body || {})
+        res.status(result.ok ? 200 : 400).json(result)
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : 'erro'
+        res.status(500).json({ ok: false, error: detail })
+      }
+      return
+    }
+
+    if (path === '/leaderboard/me' && req.method === 'DELETE') {
+      try {
+        const user = await authenticate(req)
+        if (!user || user.anonymous) {
+          res.status(401).json({ ok: false, error: 'Sessão expirada.' })
+          return
+        }
+        const result = await purgeLeaderboardUser(db(), user.uid)
+        res.status(200).json(result)
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : 'erro'
+        res.status(500).json({ ok: false, error: detail })
+      }
+      return
+    }
+
+    if (path === '/leaderboard' && req.method === 'GET') {
+      try {
+        const user = await authenticate(req)
+        const board = String(req.query.board || 'total')
+        const limit = Number(req.query.limit) || 50
+        const result = await fetchLeaderboard(db(), { board, limit, uid: user?.uid })
+        res.set('Cache-Control', 'no-store')
+        res.status(200).json(result)
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : 'erro'
+        res.status(500).json({ ok: false, error: detail })
       }
       return
     }

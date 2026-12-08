@@ -9,7 +9,7 @@ const links = [
   { to: '/', label: 'Hoje', ico: '◉' },
   { to: '/dieta', label: 'Dieta', ico: '🍽' },
   { to: '/treino', label: 'Treino', ico: '🏋' },
-  { to: '/missao', label: 'Missão', ico: '★' },
+  { to: '/ranking', label: 'Ranking', ico: '#' },
   { to: '/mais', label: 'Mais', ico: '☰' },
 ]
 

@@ -107,6 +107,8 @@ export interface WeekSubstitutions {
 
 export interface Profile {
   name: string
+  /** Apelido público do ranking (único no sistema). */
+  nickname: string
   birthDate: string
   age: string
   sex: Sex | ''
