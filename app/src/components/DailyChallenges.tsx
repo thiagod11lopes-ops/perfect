@@ -1315,6 +1315,7 @@ export function DailyChallenges({
               photoVerifyStatus={photoVerifyStatus}
               locked={modalLocked}
               workoutTiming={activeWorkoutTiming}
+              allowGalleryImport={state.devMode}
               onExited={finishCloseModal}
               onCapture={onCapturePhoto}
               onRetake={resetPhotoFlow}
@@ -1557,6 +1558,7 @@ function CardModal({
   photoVerifyStatus,
   locked,
   workoutTiming,
+  allowGalleryImport = false,
   onExited,
   onCapture,
   onRetake,
@@ -1575,6 +1577,7 @@ function CardModal({
   photoVerifyStatus: PhotoVerifyStatus
   locked: boolean
   workoutTiming: WorkoutTiming | null
+  allowGalleryImport?: boolean
   onExited: () => void
   onCapture: (dataUrl: string, capturedAt: number) => void
   onRetake: () => void
@@ -1723,6 +1726,9 @@ function CardModal({
                   disabled={busy && !photoScanning}
                   preview={preview}
                   verifyStatus={photoVerifyStatus}
+                  allowGalleryImport={
+                    allowGalleryImport && (card.kind === 'agua' || card.kind === 'dieta')
+                  }
                   onCapture={onCapture}
                   onRetake={onRetake}
                 />

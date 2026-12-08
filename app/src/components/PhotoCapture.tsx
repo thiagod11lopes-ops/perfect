@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { videoFrameToResizedDataUrl } from '../utils/imageResize'
+import { fileToResizedDataUrl, videoFrameToResizedDataUrl } from '../utils/imageResize'
 import type { PhotoScene } from '../utils/photoScene'
 
 const sceneCopy: Record<PhotoScene, { label: string; hint: string; note?: string }> = {
@@ -38,6 +38,8 @@ export function PhotoCapture({
   disabled = false,
   preview,
   verifyStatus = 'idle',
+  /** Modo administrador: permite importar arquivo (água/alimentação) além da câmera. */
+  allowGalleryImport = false,
   onCapture,
   onRetake,
 }: {
@@ -46,11 +48,13 @@ export function PhotoCapture({
   preview: string | null
   /** Animação de conferência em cima da foto (após o clique em Tirar foto). */
   verifyStatus?: PhotoVerifyStatus
+  allowGalleryImport?: boolean
   onCapture: (dataUrl: string, capturedAt: number) => void
   onRetake: () => void
 }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const mountedRef = useRef(true)
   const [state, setState] = useState<'off' | 'starting' | 'live'>('off')
   const [ready, setReady] = useState(false)
@@ -61,6 +65,7 @@ export function PhotoCapture({
   const rejected = verifyStatus === 'rejected'
   const held = verifyStatus === 'held'
   const blocked = disabled || scanning
+  const canImport = allowGalleryImport && (scene === 'water' || scene === 'meal')
 
   const stopStream = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop())
@@ -153,10 +158,32 @@ export function PhotoCapture({
     if (dataUrl) onCapture(dataUrl, Date.now())
   }
 
+  const importFromFile = async (file: File | undefined) => {
+    if (!canImport || blocked || !file) return
+    setCamError('')
+    try {
+      stopStream()
+      setReady(false)
+      setState('off')
+      const dataUrl = await fileToResizedDataUrl(file)
+      if (!mountedRef.current) return
+      onCapture(dataUrl, Date.now())
+    } catch (err) {
+      if (!mountedRef.current) return
+      setCamError(err instanceof Error ? err.message : 'Não consegui abrir essa imagem.')
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
   const cameraOn = state !== 'off' && !preview
 
   return (
-    <div className={`photo-capture${blocked ? ' is-disabled' : ''}`} data-camera-state={state}>
+    <div
+      className={`photo-capture${blocked ? ' is-disabled' : ''}`}
+      data-camera-state={state}
+      data-admin-import={canImport ? '1' : '0'}
+    >
       <div className="photo-capture-top">
         <span className="photo-capture-badge">{copy.label}</span>
       </div>
@@ -240,11 +267,28 @@ export function PhotoCapture({
           {LIVE_ONLY_NOTE}
         </p>
       )}
+      {canImport ? (
+        <p className="photo-capture-note" data-photo-note="admin-import" role="note">
+          Modo administrador: você também pode importar uma imagem para testar.
+        </p>
+      ) : null}
 
       {camError ? (
         <p className="form-error" role="alert" data-camera-error>
           {camError}
         </p>
+      ) : null}
+
+      {canImport ? (
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          className="sr-only"
+          data-admin-file-input
+          tabIndex={-1}
+          onChange={(e) => void importFromFile(e.target.files?.[0])}
+        />
       ) : null}
 
       <div className="photo-capture-controls">
@@ -276,6 +320,17 @@ export function PhotoCapture({
             {state === 'starting' ? 'Abrindo câmera…' : 'Abrir câmera'}
           </button>
         )}
+        {canImport && !preview && state === 'off' ? (
+          <button
+            type="button"
+            className="btn btn-ghost btn-block"
+            disabled={blocked}
+            data-admin-import-btn
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Importar imagem
+          </button>
+        ) : null}
         {import.meta.env.DEV && !preview && state === 'off' ? (
           <button type="button" className="btn btn-ghost btn-sm" disabled={blocked} onClick={() => void captureTestPhoto()}>
             Foto de teste (somente dev)

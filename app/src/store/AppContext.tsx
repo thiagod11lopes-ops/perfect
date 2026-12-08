@@ -1350,6 +1350,7 @@ function reduceCore(state: AppState, action: Action): AppState {
         devDay: nextDay,
         devTime: nextTime,
         devClockAnchoredAt,
+        devClockPaused,
       }
       const replayBump = dayChanged || timeChanged
       const nextReplayEpoch = replayBump
@@ -1361,14 +1362,37 @@ function reduceCore(state: AppState, action: Action): AppState {
       }
       const dateKey = effectiveQueueDateKey(interimWithEpoch)
       const prevQueue = interim.dayQueues[dateKey]
-      const dayQueues = replayBump
+      let dayQueues = replayBump
         ? resetGameCardsInQueues(interimWithEpoch, [dateKey])
         : interim.dayQueues
-      const nextQueue = dayQueues[dateKey]
-      const coinsDelta =
-        prevQueue && nextQueue
-          ? coinsDeltaAfterSync(prevQueue.cards, nextQueue.cards)
+      // Ao mudar o horário de teste: libera a janela atual e marca perdidas as que já passaram
+      // (tarja vermelha); concluídas ficam verdes; futuras continuam no verso.
+      const queueForSync = dayQueues[dateKey]
+      let coinsDelta =
+        prevQueue && queueForSync
+          ? coinsDeltaAfterSync(prevQueue.cards, queueForSync.cards)
           : 0
+      if (queueForSync) {
+        const clockOpts = {
+          startDate: interimWithEpoch.startDate,
+          devMode: true,
+          devDay: nextDay,
+          devTime: nextTime,
+          devClockAnchoredAt,
+          devClockPaused,
+        }
+        const minutes = resolveAppMinutes(clockOpts)
+        const nowMs = resolveAppDate(clockOpts).getTime()
+        const wOpts = windowStateOpts(interimWithEpoch)
+        const synced = expireOverdue(
+          syncUnlocks(queueForSync, minutes, nowMs, wOpts),
+          minutes,
+          nowMs,
+          wOpts,
+        )
+        coinsDelta += coinsDeltaAfterSync(queueForSync.cards, synced.cards)
+        dayQueues = { ...dayQueues, [dateKey]: synced }
+      }
       return {
         ...state,
         devDay: nextDay,
