@@ -12,10 +12,17 @@ const check = (name, ok, extra = '') => {
   console.log(`${ok ? 'OK  ' : 'FALHA'} ${name}${extra ? ` — ${extra}` : ''}`)
 }
 
-// ---- 0) estático: o componente de captura não aceita arquivo/galeria ----
+// ---- 0) estático: fluxo normal = câmera; arquivo só atrás de allowGalleryImport (admin) ----
 const src = readFileSync(new URL('../src/components/PhotoCapture.tsx', import.meta.url), 'utf8')
-check('PhotoCapture sem <input type="file">', !/type=["']file["']/.test(src))
-check('PhotoCapture sem capture=/accept= (galeria)', !/\bcapture=/.test(src) && !/\baccept=/.test(src))
+const fileInputs = src.match(/type=["']file["']/g) || []
+check(
+  'arquivo/galeria só com allowGalleryImport (admin)',
+  src.includes('allowGalleryImport') &&
+    src.includes('data-admin-file-input') &&
+    /canImport\s*\?\s*\(/.test(src) &&
+    fileInputs.length === 1 &&
+    !/\bcapture=/.test(src),
+)
 check('PhotoCapture usa getUserMedia', src.includes('getUserMedia'))
 check('foto de teste só em build de desenvolvimento', /import\.meta\.env\.DEV/.test(src))
 
