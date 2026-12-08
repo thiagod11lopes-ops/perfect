@@ -1,5 +1,5 @@
 /** Gerador de foto de teste (canvas). Usado só em desenvolvimento, via import dinâmico sob import.meta.env.DEV. */
-export type SimPhotoScene = 'meal' | 'workout' | 'water' | 'habit'
+export type SimPhotoScene = 'meal' | 'workout' | 'water' | 'habit' | 'pre_gym'
 
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
@@ -120,6 +120,30 @@ function paintHabit(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.stroke()
 }
 
+/** Pessoa com roupa esportiva + garrafa (carta pré-treino). */
+function paintPreGym(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const cx = w / 2
+  const cy = h * 0.46
+  ctx.fillStyle = '#2a2a30'
+  ctx.beginPath()
+  ctx.arc(cx - 20, cy - 50, 58, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#3ecf8e'
+  ctx.beginPath()
+  ctx.ellipse(cx - 20, cy + 85, 95, 78, 0, Math.PI, 0)
+  ctx.fill()
+  ctx.fillStyle = 'rgba(120, 190, 255, 0.45)'
+  drawRoundedRect(ctx, cx + 70, cy - 40, 54, 130, 16)
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)'
+  ctx.lineWidth = 4
+  drawRoundedRect(ctx, cx + 70, cy - 40, 54, 130, 16)
+  ctx.stroke()
+  ctx.fillStyle = 'rgba(90, 170, 255, 0.6)'
+  drawRoundedRect(ctx, cx + 76, cy + 10, 42, 70, 10)
+  ctx.fill()
+}
+
 export function renderSimPhoto(scene: SimPhotoScene, watermark: string) {
   const canvas = document.createElement('canvas')
   canvas.width = 720
@@ -136,6 +160,7 @@ export function renderSimPhoto(scene: SimPhotoScene, watermark: string) {
   if (scene === 'meal') paintMeal(ctx, canvas.width, canvas.height)
   else if (scene === 'workout') paintWorkout(ctx, canvas.width, canvas.height)
   else if (scene === 'water') paintWater(ctx, canvas.width, canvas.height)
+  else if (scene === 'pre_gym') paintPreGym(ctx, canvas.width, canvas.height)
   else paintHabit(ctx, canvas.width, canvas.height)
 
   // Marca d'água — horário da captura
