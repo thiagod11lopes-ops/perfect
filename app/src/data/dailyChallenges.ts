@@ -333,26 +333,13 @@ function buildWeekDayDeck(week: Week): DailyChallenge[] {
       kind: 'agua',
     }),
     card({
-      id: `${w}-ceia`,
-      week,
-      band: 'noite',
-      unlockHour: 21,
-      scheduleKey: 'ceia',
-      title: 'Ceia',
-      description: `Última refeição leve do dia — semana ${week}.`,
-      proofHint: 'Foto da ceia.',
-      coins: 30,
-      durationMin: 120,
-      kind: 'dieta',
-    }),
-    card({
       id: `${w}-agua-ceia`,
       week,
       band: 'noite',
       unlockHour: 21,
       scheduleKey: 'ceia',
       title: 'Água',
-      description: 'Hidratação na ceia.',
+      description: 'Hidratação no fim da noite.',
       proofHint: 'Foto da garrafa após beber.',
       coins: 10,
       durationMin: 120,
@@ -610,14 +597,6 @@ export function enrichDayChallenges(
         ...c,
         description: baseDesc,
         proofHint: `Foto do ${mealTitle} completo do cardápio.`,
-      }
-    }
-
-    if (c.id.endsWith('-ceia')) {
-      return {
-        ...c,
-        description: `Ceia leve da fase ${diet.phase} (${diet.kcal} kcal/dia). Opção sugerida: chá sem açúcar + fruta pequena, sem ultrapassar o cardápio do jantar.`,
-        proofHint: 'Foto da ceia leve.',
       }
     }
 
