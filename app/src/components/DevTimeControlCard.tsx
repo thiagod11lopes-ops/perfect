@@ -3,7 +3,7 @@ import { buildDayChallenges } from '../data/dailyChallenges'
 import { mergeRoutineWithStarCards } from '../data/dayGames'
 import { weekFromChallengeId, type WeekNum } from '../data/coinEconomy'
 import type { DailyChallenge } from '../data/dailyChallenges'
-import { getRoutineForWeekday } from '../data/routine'
+import { getRoutineForWeekday, resolveRoutineMinutes } from '../data/routine'
 import { useAppClock } from '../hooks/useAppClock'
 import { useApp } from '../store/AppContext'
 import { useCoinsDisplay } from './CoinsDisplay'
@@ -122,10 +122,18 @@ export function DevTimeControlCard() {
       dayRoutine,
       state.profile.weight,
     )
-    return mergeRoutineWithStarCards(base, deckWeek, weekday)
+    const treinoStartMin = resolveRoutineMinutes(dayRoutine, 'treino', 'start')
+    return mergeRoutineWithStarCards(base, deckWeek, weekday, {
+      isRest: ctx.isRest,
+      treinoStartMin,
+    })
   }, [deckWeek, weekday, ctx.isRest, ctx.letter, dayRoutine, state.profile.weight])
   const routineCardCount = useMemo(
-    () => dayChallenges.filter((c: DailyChallenge) => c.kind !== 'jogo').length,
+    () =>
+      dayChallenges.filter(
+        (c: DailyChallenge) =>
+          c.kind !== 'jogo' && !c.id.includes('estrela-pre-treino'),
+      ).length,
     [dayChallenges],
   )
 

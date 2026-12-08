@@ -173,7 +173,11 @@ export function DailyChallenges({
       dayRoutine,
       state.profile.weight,
     )
-    return mergeRoutineWithStarCards(base, deckWeek, weekday)
+    const treinoStartMin = resolveRoutineMinutes(dayRoutine, 'treino', 'start')
+    return mergeRoutineWithStarCards(base, deckWeek, weekday, {
+      isRest: ctx.isRest,
+      treinoStartMin,
+    })
   }, [deckWeek, weekday, ctx.isRest, ctx.letter, dayRoutine, ctx.dateKey, state.profile.weight])
 
   const queue = state.dayQueues[ctx.dateKey]
@@ -814,6 +818,40 @@ export function DailyChallenges({
     })
   }
 
+  const settleScratch = (card: DayCard, reward: number) => {
+    const aiMessage =
+      reward > 0
+        ? `Raspadinha: prêmio de ${reward} moedas.`
+        : 'Raspadinha: sem trio desta vez.'
+    const fromBalance = state.coins
+    const toBalance = fromBalance + reward
+    setWeekUnlockFlushPaused(true)
+    setWaterMissionFlushPaused(true)
+    noteCoinCrossing(fromBalance, toBalance)
+    dispatch({
+      type: 'FINISH_CARD_SUCCESS',
+      dateKey: ctx.dateKey,
+      challengeId: card.challengeId,
+      photoDataUrl: '',
+      aiMessage,
+      coinsAwarded: reward,
+    })
+    setDisplayCoins(fromBalance)
+    if (reward > 0) {
+      setCoinCelebrating(true)
+      setCelebration({
+        amount: reward,
+        fromBalance,
+        toBalance,
+        title: card.title,
+        kind: card.kind,
+        mode: 'reward',
+        challengeId: card.challengeId,
+      })
+    }
+    finishCloseModal()
+  }
+
   const settleWordSearch = (
     card: DayCard,
     payload: import('./SpecialCardWordSearch').WordSearchWinPayload,
@@ -1347,6 +1385,12 @@ export function DailyChallenges({
                   queue?.cards.find((c) => c.challengeId === activeCard.challengeId) ?? activeCard
                 settleQuiz(live, payload.reward)
               }}
+              dateKey={ctx.dateKey}
+              onScratchWin={(reward) => {
+                const live =
+                  queue?.cards.find((c) => c.challengeId === activeCard.challengeId) ?? activeCard
+                settleScratch(live, reward)
+              }}
             />,
             document.querySelector('.phone-app') ?? document.body,
           )
@@ -1521,7 +1565,8 @@ function DeckTile({
     gameId === 'neonophis' ||
     gameId === 'memory-match' ||
     gameId === 'word-search' ||
-    gameId === 'quiz'
+    gameId === 'quiz' ||
+    gameId === 'scratch-card'
   const entertainmentChallenge = roletaChallenge || skillChallenge
   const gameStarBack = entertainmentChallenge
   const timeLabel = card.pendingVerification

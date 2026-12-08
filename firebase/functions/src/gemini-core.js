@@ -321,6 +321,14 @@ const ACTIVITY_RULES = {
     reject: 'comida, selfies sem contexto de aula/academia, objetos aleatórios ou imagens da internet',
     screens: false,
   },
+  pre_gym: {
+    label: 'a caminho do treino (roupa de academia + garrafa de água)',
+    accept:
+      'pessoa vestida com roupa esportiva/academia (legging, short, top, camisa dry-fit, tênis etc.) E segurando ou mostrando claramente uma garrafa de água — pode ser selfie em casa, rua ou carro; não precisa estar dentro da academia',
+    reject:
+      'roupa casual sem aparência de treino, ausência de garrafa de água, só a garrafa sem pessoa/roupa, comida, prints de redes sociais ou imagens da internet',
+    screens: false,
+  },
   habito: {
     label: 'hábito do desafio',
     accept: 'foto que mostre claramente a pessoa ou o ambiente realizando o hábito descrito',

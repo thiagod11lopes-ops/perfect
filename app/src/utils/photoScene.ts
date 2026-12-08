@@ -1,4 +1,4 @@
-export type PhotoScene = 'meal' | 'workout' | 'water' | 'habit'
+export type PhotoScene = 'meal' | 'workout' | 'water' | 'habit' | 'pre_gym'
 
 export function resolvePhotoScene(card: {
   kind: string
@@ -6,6 +6,9 @@ export function resolvePhotoScene(card: {
   challengeId: string
 }): PhotoScene {
   const id = `${card.challengeId} ${card.title}`.toLowerCase()
+  if (card.challengeId.includes('estrela-pre-treino') || id.includes('caminho do treino')) {
+    return 'pre_gym'
+  }
   if (card.kind === 'treino' || id.includes('treino')) return 'workout'
   if (card.kind === 'agua' || id.includes('água') || id.includes('agua')) return 'water'
   if (

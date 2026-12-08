@@ -23,6 +23,7 @@ import {
 } from './SpecialCardWordSearch'
 import { SpecialCardQuiz, type QuizWinPayload } from './SpecialCardQuiz'
 import { SpecialCardWordSearchIntro } from './SpecialCardWordSearchIntro'
+import { SpecialCardScratch } from './SpecialCardScratch'
 import type { WordSearchLevel } from '../data/wordSearchLevels'
 import type { NeonophisCompletePayload } from './SpecialCardNeonophis'
 import type { PerfectSnakeWinRewardPayload } from './PerfectSnakeEmbed'
@@ -32,6 +33,7 @@ type DayGameEmbedProps = {
   balance: number
   phaseBusy?: boolean
   sessionKey?: string
+  dateKey?: string
   debugContext?: RouletteDebugContext
   onBusyChange?: (busy: boolean) => void
   missionTitle?: string
@@ -59,6 +61,7 @@ type DayGameEmbedProps = {
   onWordSearchWin?: (payload: WordSearchWinPayload) => void
   onQuizWin?: (payload: QuizWinPayload) => void
   onQuizLose?: () => void
+  onScratchWin?: (reward: number) => void
 }
 
 /** Minijogo do dia — roleta integrada (slot) ou iframe legado. */
@@ -67,6 +70,7 @@ export function DayGameEmbed({
   balance,
   phaseBusy,
   sessionKey,
+  dateKey,
   debugContext,
   onBusyChange,
   missionTitle,
@@ -94,9 +98,22 @@ export function DayGameEmbed({
   onWordSearchWin,
   onQuizWin,
   onQuizLose,
+  onScratchWin,
 }: DayGameEmbedProps) {
   const game = getDayGame(gameIdFromChallengeId(challengeId))
   const gameId = gameIdFromChallengeId(challengeId)
+
+  if (gameId === 'scratch-card') {
+    return (
+      <div className="day-game-embed day-game-embed--scratch-card">
+        <SpecialCardScratch
+          dateKey={dateKey ?? sessionKey ?? challengeId}
+          disabled={phaseBusy}
+          onWin={(reward) => onScratchWin?.(reward)}
+        />
+      </div>
+    )
+  }
 
   if (gameId === 'workout-vision' && workoutVisionExercise) {
     return (

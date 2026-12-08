@@ -12,10 +12,12 @@ export type ActivityKind =
   | 'treino'
   | 'abdominais'
   | 'aula'
+  | 'pre_gym'
   | 'habito'
 
 /** Tipo de comprovação (treino/hábitos com foto) a partir do id da carta. */
 export function activityKindFromChallengeId(challengeId: string): ActivityKind {
+  if (challengeId.includes('estrela-pre-treino')) return 'pre_gym'
   if (challengeId.endsWith('-treino')) return 'treino'
   if (challengeId.endsWith('-abs')) return 'abdominais'
   if (challengeId.endsWith('-aula')) return 'aula'

@@ -53,16 +53,19 @@ function maxStarGamePayout(gameId) {
     case 'quiz':
     case 'neonophis':
       return base
+    case 'scratch-card':
+      return Math.max(base, 60)
     default:
       return base
   }
 }
 
-function starMaxForWeekday(weekday) {
-  const wv = maxStarGamePayout('workout-vision')
+function starMaxForWeekday(weekday, isRest) {
   const ent = entertainmentGameForWeekday(weekday)
   const entMax = maxStarGamePayout(ent)
-  return wv + entMax
+  // 2ª estrela: raspadinha (descanso) ou foto pré-treino (20)
+  const second = isRest ? maxStarGamePayout('scratch-card') : 20
+  return entMax + second
 }
 
 let globalMax = 0
@@ -74,7 +77,7 @@ for (const week of [1, 2, 3, 4]) {
       const isRest = weekday === 0 // só domingo é descanso (workouts.ts)
       const cards = getTodayChallenges(week, weekday, isRest)
       const routine = cards.reduce((s, c) => s + (c.coins || 0), 0)
-      const stars = starMaxForWeekday(weekday)
+      const stars = starMaxForWeekday(weekday, isRest)
       const total = routine + stars
       if (total > globalMax) {
         globalMax = total

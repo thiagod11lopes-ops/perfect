@@ -11,6 +11,10 @@ const sceneCopy: Record<PhotoScene, { label: string; hint: string; note?: string
     // Confere água real, não mede ml; foto só ao vivo (sem galeria).
     note: 'Confere se a foto é real e mostra água. Não mede ml. Tirada na hora, sem galeria.',
   },
+  pre_gym: {
+    label: 'Foto a caminho',
+    hint: 'Roupa de academia e a garrafa de água na mão — mostre que está indo treinar.',
+  },
   habit: { label: 'Foto do check-in', hint: 'Tire uma foto que comprove a missão.' },
 }
 

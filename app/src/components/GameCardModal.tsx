@@ -45,6 +45,9 @@ type GameCardModalProps = {
   onWordSearchLevelPick?: (level: WordSearchLevel) => void
   onWordSearchWin?: (payload: WordSearchWinPayload) => void
   onQuizWin?: (payload: QuizWinPayload) => void
+  onScratchWin?: (reward: number) => void
+  /** dateKey do baralho (raspadinha determinística do dia). */
+  dateKey?: string
   /** Origem da carta no baralho (mesmo flip expand + rotateY da rotina). */
   openOrigin: CardOrigin
 }
@@ -73,6 +76,8 @@ export function GameCardModal({
   onWordSearchLevelPick,
   onWordSearchWin,
   onQuizWin,
+  onScratchWin,
+  dateKey,
   openOrigin,
 }: GameCardModalProps) {
   const [rouletteBusy, setRouletteBusy] = useState(false)
@@ -85,6 +90,7 @@ export function GameCardModal({
   const [memoryBusy, setMemoryBusy] = useState(false)
   const [wordSearchBusy, setWordSearchBusy] = useState(false)
   const [quizBusy, setQuizBusy] = useState(false)
+  const [scratchBusy, setScratchBusy] = useState(false)
   const [flipUnflipping, setFlipUnflipping] = useState(false)
   const [flipShrinking, setFlipShrinking] = useState(false)
   const [flipOpenExpanded, setFlipOpenExpanded] = useState(false)
@@ -100,15 +106,25 @@ export function GameCardModal({
   const isMemoryCard = gameId === 'memory-match'
   const isWordSearchCard = gameId === 'word-search'
   const isQuizCard = gameId === 'quiz'
+  const isScratchCard = gameId === 'scratch-card'
   const flipBackLabel = isWorkoutVisionCard ? 'Desafio do dia' : 'Moedas extras'
   const skillEmbedActive =
     (isSkillCard && skillPhase === 'embed') ||
     (isMemoryCard && memoryPhase === 'play') ||
     (isWordSearchCard && !!wordSearchLevel) ||
-    isQuizCard
-  const modalBusy = busy || rouletteBusy || wvBusy || skillBusy || memoryBusy || wordSearchBusy || quizBusy
-  const pocketGameHeader = isWordSearchCard || isQuizCard
-  const pocketGameTitle = isQuizCard ? 'Quiz' : 'Caça palavras'
+    isQuizCard ||
+    isScratchCard
+  const modalBusy =
+    busy ||
+    rouletteBusy ||
+    wvBusy ||
+    skillBusy ||
+    memoryBusy ||
+    wordSearchBusy ||
+    quizBusy ||
+    scratchBusy
+  const pocketGameHeader = isWordSearchCard || isQuizCard || isScratchCard
+  const pocketGameTitle = isQuizCard ? 'Quiz' : isScratchCard ? 'Raspadinha' : 'Caça palavras'
 
   useEffect(() => {
     setShownCoins(balance)
@@ -125,6 +141,7 @@ export function GameCardModal({
     setMemoryBusy(false)
     setWordSearchBusy(false)
     setQuizBusy(false)
+    setScratchBusy(false)
     setFlipUnflipping(false)
     setFlipShrinking(false)
     setFlipOpenExpanded(false)
@@ -225,11 +242,12 @@ export function GameCardModal({
     isSkillCard || isMemoryCard || isWordSearchCard || isQuizCard
       ? 'game-card-modal-panel--neonophis'
       : '',
-    isMemoryCard || isWordSearchCard || isQuizCard
+    isMemoryCard || isWordSearchCard || isQuizCard || isScratchCard
       ? 'game-card-modal-panel--memory-match'
       : '',
     isWordSearchCard ? 'game-card-modal-panel--word-search' : '',
     isQuizCard ? 'game-card-modal-panel--quiz' : '',
+    isScratchCard ? 'game-card-modal-panel--scratch-card' : '',
     skillEmbedActive ? 'game-card-modal-panel--neonophis-embed' : '',
   ]
     .filter(Boolean)
@@ -248,6 +266,7 @@ export function GameCardModal({
             'game-card-modal-head',
             isWordSearchCard ? 'game-card-modal-head--word-search' : '',
             isQuizCard ? 'game-card-modal-head--quiz' : '',
+            isScratchCard ? 'game-card-modal-head--scratch' : '',
           ]
             .filter(Boolean)
             .join(' ')}
@@ -256,7 +275,11 @@ export function GameCardModal({
             <>
               <h2
                 className={`display h2 ${
-                  isQuizCard ? 'game-card-modal-quiz-title' : 'game-card-modal-wordsearch-title'
+                  isQuizCard
+                    ? 'game-card-modal-quiz-title'
+                    : isScratchCard
+                      ? 'game-card-modal-scratch-title'
+                      : 'game-card-modal-wordsearch-title'
                 }`}
               >
                 {pocketGameTitle}
@@ -264,7 +287,11 @@ export function GameCardModal({
               <PageCoinsChip
                 showClock={false}
                 className={
-                  isQuizCard ? 'game-card-modal-quiz-coins' : 'game-card-modal-wordsearch-coins'
+                  isQuizCard
+                    ? 'game-card-modal-quiz-coins'
+                    : isScratchCard
+                      ? 'game-card-modal-scratch-coins'
+                      : 'game-card-modal-wordsearch-coins'
                 }
               />
               <div className="game-card-modal-actions">
@@ -317,7 +344,12 @@ export function GameCardModal({
             challengeId={card.challengeId}
             balance={balance}
             sessionKey={playSessionKey}
-            phaseBusy={rouletteBusy}
+            dateKey={dateKey}
+            phaseBusy={rouletteBusy || scratchBusy}
+            onScratchWin={(reward) => {
+              setScratchBusy(true)
+              onScratchWin?.(reward)
+            }}
             debugContext={{
               sessionKey: playSessionKey,
               cardStatus: card.status,
@@ -365,6 +397,7 @@ export function GameCardModal({
               else if (isMemoryCard) setMemoryBusy(next)
               else if (isWordSearchCard) setWordSearchBusy(next)
               else if (isQuizCard) setQuizBusy(next)
+              else if (isScratchCard) setScratchBusy(next)
               else setRouletteBusy(next)
             }}
           />

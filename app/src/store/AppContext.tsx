@@ -39,6 +39,7 @@ import { logChallengeFinaleFinishTrace } from '../data/challengeFinaleDebug'
 import {
   gameIdFromChallengeId,
   isGameCard,
+  isFreePlayStarCard,
   isStarExtraCard,
   isWorkoutVisionCard,
 } from '../data/dayGames'
@@ -255,9 +256,9 @@ function applyWindowState(
     card.windowEndMinutes,
   )
 
-  // Cartas-estrela (jogos interativos): sem fila por horário, sempre jogáveis.
-  // Desafio do dia (WorkoutVision) segue a janela do treino — não entra aqui.
-  if (isStarExtraCard(card)) {
+  // Estrelas free-play (jogos + raspadinha): jogáveis o dia todo.
+  // Pré-treino (foto) e Desafio do dia seguem a própria janela.
+  if (isFreePlayStarCard(card)) {
     if (card.status === 'completed') {
       if (opts?.devMode) {
         const epoch = opts.devGameCardReplayEpoch ?? 0
