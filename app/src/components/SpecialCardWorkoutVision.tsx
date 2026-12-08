@@ -36,7 +36,7 @@ export function SpecialCardWorkoutVision({
     return (
       <div className="wv-day-challenge wv-day-challenge--later">
         <p className="wv-day-challenge-lead">
-          Você tem até o horário de dormir ({sleepDeadlineLabel}) para realizar essa tarefa.
+          Você tem até o fim da janela do treino ({sleepDeadlineLabel}) para realizar essa tarefa.
         </p>
         <p className="muted wv-day-challenge-note">
           A carta continua pendente no baralho. Volte quando estiver pronto.

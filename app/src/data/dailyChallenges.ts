@@ -205,6 +205,25 @@ function buildWeekDayDeck(week: Week): DailyChallenge[] {
       kind: 'agua',
     }),
     card({
+      id: `${w}-jogo-workout-vision`,
+      week,
+      band: 'dia',
+      unlockHour: 6,
+      scheduleKey: 'treino',
+      scheduleEdge: 'start',
+      flexible: true,
+      skipRestDay: true,
+      title: 'Desafio do dia',
+      description:
+        'Filmagem com WorkoutVision: faça o exercício do treino de hoje e confirme as repetições — na mesma janela do treino.',
+      proofHint: 'Toque em Fazer agora, filme a série e conclua quando confirmar as reps.',
+      coins: 30,
+      durationMin: 720,
+      kind: 'jogo',
+      proofMode: 'game',
+      confirmLabel: 'Concluir desafio',
+    }),
+    card({
       id: `${w}-treino`,
       week,
       band: 'dia',
@@ -773,6 +792,8 @@ export function applyRoutineToChallenges(
     let description = c.description
     if (c.scheduleKey === 'treino' && c.id.endsWith('-treino')) {
       description = `${c.description} Janela da rotina: ${range}.`
+    } else if (c.scheduleKey === 'treino' && c.id.includes('workout-vision')) {
+      description = `${c.description} Janela do treino: ${range}.`
     } else if (c.scheduleKey === 'treino' && c.id.endsWith('-aula')) {
       description = `${c.description} Janela: ${range}.`
     } else if (c.scheduleKey === 'sleep' && c.id.endsWith('-sono')) {

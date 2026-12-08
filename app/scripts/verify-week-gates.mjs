@@ -42,9 +42,8 @@ const profiles = [
   ['Perfeito', () => true, 'passa'],
   ['Só confirma acordar e dormir', (c) => /-(acorde|sono)$/.test(c.id), 'coins'],
   ['Só água, hábitos e missões (sem treino/dieta)', (c) => c.kind === 'agua' || isHabit(c), 'coins'],
-  // Sem movimento/descanso/ceia o total fica < 3000 antes do piso de essencial.
-  ['Come e dorme certo, nunca treina', (c) => c.kind !== 'treino', 'coins'],
-  ['Treina e dorme, ignora dieta', (c) => c.kind !== 'dieta', 'coins'],
+  ['Come e dorme certo, nunca treina', (c) => c.kind !== 'treino', 'treino'],
+  ['Treina e dorme, ignora dieta', (c) => c.kind !== 'dieta', 'dieta'],
   ['Treina e come, ignora o sono', (c) => !/-sono$/.test(c.id), 'sono'],
   ['Essencial perfeito, sem água', (c) => c.kind !== 'agua', 'passa'],
   [

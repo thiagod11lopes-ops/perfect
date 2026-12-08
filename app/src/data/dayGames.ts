@@ -160,8 +160,6 @@ export const ENTERTAINMENT_GAME_CYCLE: DayGameId[] = [
   'word-search',
 ]
 
-const DAILY_WORKOUT_GAME: DayGameId = 'workout-vision'
-
 export function weekdayFromDateKey(dateKey: string): number {
   const [y, m, d] = dateKey.split('-').map(Number)
   return new Date(y, m - 1, d).getDay()
@@ -177,9 +175,26 @@ export function entertainmentGameForWeekday(weekday: number): DayGameId {
   return ENTERTAINMENT_GAME_CYCLE[fromMon % ENTERTAINMENT_GAME_CYCLE.length]!
 }
 
-/** Sempre desafio filmado + um jogo do ciclo de entretenimento. */
+/** Cartas-estrela: só jogos interativos (sem WorkoutVision). */
 export function dailyStarGameIds(weekday: number): DayGameId[] {
-  return [DAILY_WORKOUT_GAME, entertainmentGameForWeekday(weekday)]
+  return [entertainmentGameForWeekday(weekday)]
+}
+
+export function isWorkoutVisionCard(card: {
+  challengeId?: string
+  kind?: string
+  proofMode?: string
+}): boolean {
+  return gameIdFromChallengeId(card.challengeId ?? '') === 'workout-vision'
+}
+
+/** Estrela / “moedas extras” — não inclui o Desafio do dia (rotina de treino). */
+export function isStarExtraCard(card: {
+  challengeId?: string
+  kind?: string
+  proofMode?: string
+}): boolean {
+  return isGameCard(card) && !isWorkoutVisionCard(card)
 }
 
 export function enabledDayGames(): DayGameDef[] {
@@ -218,7 +233,7 @@ export function buildGameChallenge(week: 1 | 2 | 3 | 4, game: DayGameDef): Daily
   }
 }
 
-/** Exatamente 2 cartas-estrela do dia (desafio + entretenimento do ciclo). */
+/** Uma carta-estrela do dia (jogo interativo do ciclo). */
 export function buildDailyStarChallenges(
   week: 1 | 2 | 3 | 4,
   weekday: number,

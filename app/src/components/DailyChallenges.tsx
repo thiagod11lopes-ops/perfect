@@ -49,6 +49,8 @@ import {
 import {
   gameIdFromChallengeId,
   isGameCard,
+  isStarExtraCard,
+  isWorkoutVisionCard,
   mergeRoutineWithStarCards,
 } from '../data/dayGames'
 import { DayChallengeBackArt } from './DayChallengeBackArt'
@@ -178,8 +180,8 @@ export function DailyChallenges({
   const orderedCards = useMemo(() => {
     const list = (queue?.cards ?? []).filter((c) => !c.challengeId.includes('doodle-jump'))
     return [...list].sort((a, b) => {
-      const aStar = isGameCard(a)
-      const bStar = isGameCard(b)
+      const aStar = isStarExtraCard(a)
+      const bStar = isStarExtraCard(b)
       if (aStar !== bStar) return aStar ? 1 : -1
       if (!aStar && a.windowStartMinutes !== b.windowStartMinutes) {
         return a.windowStartMinutes - b.windowStartMinutes
@@ -187,15 +189,29 @@ export function DailyChallenges({
       if (!aStar && a.windowEndMinutes !== b.windowEndMinutes) {
         return a.windowEndMinutes - b.windowEndMinutes
       }
+      if (
+        isWorkoutVisionCard(a) &&
+        b.challengeId.endsWith('-treino') &&
+        a.windowStartMinutes === b.windowStartMinutes
+      ) {
+        return -1
+      }
+      if (
+        isWorkoutVisionCard(b) &&
+        a.challengeId.endsWith('-treino') &&
+        a.windowStartMinutes === b.windowStartMinutes
+      ) {
+        return 1
+      }
       return a.challengeId.localeCompare(b.challengeId)
     })
   }, [queue?.cards])
   const routineCards = useMemo(
-    () => orderedCards.filter((c) => !isGameCard(c)),
+    () => orderedCards.filter((c) => !isStarExtraCard(c)),
     [orderedCards],
   )
   const starCards = useMemo(
-    () => orderedCards.filter((c) => isGameCard(c)),
+    () => orderedCards.filter((c) => isStarExtraCard(c)),
     [orderedCards],
   )
   const [tick, setTick] = useState(0)
@@ -1104,6 +1120,9 @@ export function DailyChallenges({
     : -1
 
   const sleepDeadlineLabel = dayRoutine.sleep?.start?.trim() || '23:00'
+  const workoutVisionDeadlineLabel = activeCard && isWorkoutVisionCard(activeCard)
+    ? formatWindowRange(activeCard.windowStartMinutes, activeCard.windowEndMinutes)
+    : sleepDeadlineLabel
   const sleepStartMin = resolveRoutineMinutes(dayRoutine, 'sleep', 'start')
   // Atualiza a cada tick do relógio do app (real ou DEV) — evita useMemo preso em nowMs antigo.
   void tick
@@ -1294,7 +1313,7 @@ export function DailyChallenges({
                 settleGameRoulette(live, outcome)
               }}
               workoutVisionExercise={workoutVisionMission ?? undefined}
-              sleepDeadlineLabel={sleepDeadlineLabel}
+              sleepDeadlineLabel={workoutVisionDeadlineLabel}
               onWorkoutVisionComplete={(payload) => {
                 const live =
                   queue?.cards.find((c) => c.challengeId === activeCard.challengeId) ?? activeCard
@@ -1494,6 +1513,7 @@ function DeckTile({
   // locked / active / analyzing — sempre viráveis (sem cadeado)
   const canConfirm = card.status === 'active' || card.status === 'analyzing'
   const special = isGameCard(card)
+  const starExtra = isStarExtraCard(card)
   const gameId = special ? gameIdFromChallengeId(card.challengeId) : null
   const dayChallenge = gameId === 'workout-vision'
   const roletaChallenge = gameId === 'slot-machine'
@@ -1503,7 +1523,7 @@ function DeckTile({
     gameId === 'word-search' ||
     gameId === 'quiz'
   const entertainmentChallenge = roletaChallenge || skillChallenge
-  const gameStarBack = dayChallenge || entertainmentChallenge
+  const gameStarBack = entertainmentChallenge
   const timeLabel = card.pendingVerification
     ? 'Verificação pendente'
     : card.windowKind === 'interval'
@@ -1519,7 +1539,7 @@ function DeckTile({
   return (
     <button
       type="button"
-      className={`deck-card is-back${canConfirm ? ' is-current' : ''}${special ? ' is-special' : ''}${gameStarBack ? ' is-day-challenge' : ''}${hideSchedule ? ' deck-card--star-row' : ''}${starLostVisual ? ' is-lost' : ''}${hidden ? ' is-launching' : ''}`}
+      className={`deck-card is-back${canConfirm ? ' is-current' : ''}${starExtra ? ' is-special' : ''}${dayChallenge ? ' is-workout-challenge' : ''}${gameStarBack ? ' is-day-challenge' : ''}${hideSchedule ? ' deck-card--star-row' : ''}${starLostVisual ? ' is-lost' : ''}${hidden ? ' is-launching' : ''}`}
       role="listitem"
       data-challenge-id={card.challengeId}
       aria-label={
@@ -1546,15 +1566,13 @@ function DeckTile({
             </span>
           )}
           <span
-            className={`deck-back-label${canConfirm ? ' is-live' : ''}${special && !dayChallenge && !skillChallenge ? ' is-special-label' : ''}${dayChallenge || skillChallenge ? ' is-day-challenge-label' : ''}`}
+            className={`deck-back-label${canConfirm ? ' is-live' : ''}${starExtra && !skillChallenge ? ' is-special-label' : ''}${skillChallenge ? ' is-day-challenge-label' : ''}`}
           >
             {dayChallenge
               ? 'Desafio do dia'
               : entertainmentChallenge
                 ? 'Moedas extras'
-                : special
-                  ? 'Carta especial'
-                  : card.title}
+                : card.title}
           </span>
           {hideSchedule && gameStarBack && starCountdownLabel ? (
             <span className="deck-star-limit-block">

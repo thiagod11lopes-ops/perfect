@@ -36,7 +36,12 @@ import {
   shouldTriggerChallengeFinale,
 } from '../data/challengeFinale'
 import { logChallengeFinaleFinishTrace } from '../data/challengeFinaleDebug'
-import { gameIdFromChallengeId, isGameCard } from '../data/dayGames'
+import {
+  gameIdFromChallengeId,
+  isGameCard,
+  isStarExtraCard,
+  isWorkoutVisionCard,
+} from '../data/dayGames'
 import {
   exampleWeeklyRoutine,
   emptyWeeklyRoutine,
@@ -250,8 +255,9 @@ function applyWindowState(
     card.windowEndMinutes,
   )
 
-  // Cartas-estrela (desafio + moedas extras): sem fila por horário, sempre jogáveis.
-  if (isGameCard(card)) {
+  // Cartas-estrela (jogos interativos): sem fila por horário, sempre jogáveis.
+  // Desafio do dia (WorkoutVision) segue a janela do treino — não entra aqui.
+  if (isStarExtraCard(card)) {
     if (card.status === 'completed') {
       if (opts?.devMode) {
         const epoch = opts.devGameCardReplayEpoch ?? 0
@@ -460,14 +466,29 @@ function mergePreservedCard(base: DayCard, prev: DayCard | undefined): DayCard {
 
 function sortCardsBySchedule(cards: DayCard[]): DayCard[] {
   return [...cards].sort((a, b) => {
-    const aStar = isGameCard(a)
-    const bStar = isGameCard(b)
+    const aStar = isStarExtraCard(a)
+    const bStar = isStarExtraCard(b)
     if (aStar !== bStar) return aStar ? 1 : -1
     if (!aStar && a.windowStartMinutes !== b.windowStartMinutes) {
       return a.windowStartMinutes - b.windowStartMinutes
     }
     if (!aStar && a.windowEndMinutes !== b.windowEndMinutes) {
       return a.windowEndMinutes - b.windowEndMinutes
+    }
+    // Desafio do dia imediatamente antes do treino (mesmo horário).
+    if (
+      isWorkoutVisionCard(a) &&
+      b.challengeId.endsWith('-treino') &&
+      a.windowStartMinutes === b.windowStartMinutes
+    ) {
+      return -1
+    }
+    if (
+      isWorkoutVisionCard(b) &&
+      a.challengeId.endsWith('-treino') &&
+      a.windowStartMinutes === b.windowStartMinutes
+    ) {
+      return 1
     }
     return a.challengeId.localeCompare(b.challengeId)
   })
