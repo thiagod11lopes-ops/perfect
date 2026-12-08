@@ -589,8 +589,8 @@ export function Onboarding() {
                 <div className="form-section">
                   <p className="form-section-title">Opcionais: trabalho, descanso, lazer e estudo</p>
                   <p className="form-hint">
-                    Pode deixar em branco. Se preencher, informe início e fim. Sem o descanso, as
-                    cartas de dia de descanso abrem às 06:00.
+                    Pode deixar em branco. Se preencher, informe início e fim. Sem o horário de
+                    descanso, a água do descanso abre às 06:00.
                   </p>
                   {agendaIntervals.map((f) => (
                     <div className="routine-interval" key={f.key}>

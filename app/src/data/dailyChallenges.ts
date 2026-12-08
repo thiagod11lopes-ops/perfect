@@ -221,22 +221,6 @@ function buildWeekDayDeck(week: Week): DailyChallenge[] {
       kind: 'treino',
     }),
     card({
-      id: `${w}-descanso`,
-      week,
-      band: 'dia',
-      unlockHour: 6,
-      scheduleKey: 'descanso',
-      scheduleEdge: 'start',
-      flexible: true,
-      onlyRestDay: true,
-      title: 'Dia de descanso ativo',
-      description: 'Recuperação na sua janela de descanso: caminhada leve, alongamento ou pausa consciente.',
-      proofHint: 'Foto do momento de recuperação.',
-      coins: 100,
-      durationMin: 720,
-      kind: 'habito',
-    }),
-    card({
       id: `${w}-almoco`,
       week,
       band: 'dia',
@@ -643,13 +627,6 @@ export function enrichDayChallenges(
         title: `Treino ${opts.letter}`,
         description: summarizeWorkout(week, opts.letter),
         proofHint: `Foto no treino ${opts.letter} ou ao final da sessão.`,
-      }
-    }
-
-    if (c.id.endsWith('-descanso') && opts.isRest) {
-      return {
-        ...c,
-        description: `Dia de descanso ativo · fase ${diet.phase}. Caminhada leve, alongamento ou pausa consciente na janela de descanso da rotina.`,
       }
     }
 

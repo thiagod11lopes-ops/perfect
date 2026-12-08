@@ -307,13 +307,6 @@ const ACTIVITY_RULES = {
       'comida, selfie casual sem contexto de exercício (sofá, cama, escritório), paisagens aleatórias, prints de redes sociais ou imagens tiradas da internet',
     screens: true,
   },
-  descanso: {
-    label: 'descanso ativo (alongamento, caminhada leve, yoga, respiração ou pausa consciente)',
-    accept:
-      'pessoa alongando, caminhando leve, praticando yoga/respiração, ou ambiente claramente de recuperação (tapete, parque, natureza com a pessoa presente)',
-    reject: 'comida, objetos aleatórios, telas de redes sociais ou imagens da internet',
-    screens: true,
-  },
   checkout: {
     label: 'check-out do dia (selfie noturna ou print do resumo do dia)',
     accept:
