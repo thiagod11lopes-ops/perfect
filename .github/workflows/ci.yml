@@ -19,8 +19,9 @@ env:
 
 jobs:
   # Tipos, lint, build, economia do jogo, projeto nativo e PWA.
+  # ubuntu-latest virou 26.04; Playwright <1.61 quebra no install-deps (apt exit 100).
   static:
-    runs-on: ${{ vars.PERFECT_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.PERFECT_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
     defaults:
       run:
@@ -39,19 +40,11 @@ jobs:
         id: pw-cache
         with:
           path: .pw-browsers
-          key: pw-${{ runner.os }}-${{ hashFiles('app/package-lock.json') }}
+          key: pw-ubuntu2404-${{ hashFiles('app/package-lock.json') }}
       # --with-deps numa etapa só pode travar no apt; separa deps do download do browser.
       - name: Chromium (deps do sistema)
-        timeout-minutes: 10
-        run: |
-          for i in 1 2 3; do
-            if timeout 180 npx playwright install-deps chromium; then
-              exit 0
-            fi
-            echo "install-deps falhou/travou (tentativa $i); nova tentativa…"
-            sleep 8
-          done
-          exit 1
+        timeout-minutes: 8
+        run: npx playwright install-deps chromium
       - name: Chromium (browser)
         if: steps.pw-cache.outputs.cache-hit != 'true'
         timeout-minutes: 6
@@ -82,12 +75,10 @@ jobs:
 
   # E2E em 3 lotes (antes: 18 jobs × npm ci + Chromium = fila enorme no plano gratuito).
   e2e:
-    runs-on: ${{ vars.PERFECT_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.PERFECT_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      # Evita 3× apt install-deps ao mesmo tempo (espelho Ubuntu costuma estourar o timeout).
-      max-parallel: 2
       matrix:
         include:
           - name: photo-ai
@@ -131,18 +122,10 @@ jobs:
         id: pw-cache
         with:
           path: .pw-browsers
-          key: pw-${{ runner.os }}-${{ hashFiles('app/package-lock.json') }}
+          key: pw-ubuntu2404-${{ hashFiles('app/package-lock.json') }}
       - name: Chromium (deps do sistema)
-        timeout-minutes: 10
-        run: |
-          for i in 1 2 3; do
-            if timeout 180 npx playwright install-deps chromium; then
-              exit 0
-            fi
-            echo "install-deps falhou/travou (tentativa $i); nova tentativa…"
-            sleep 8
-          done
-          exit 1
+        timeout-minutes: 8
+        run: npx playwright install-deps chromium
       - name: Chromium (browser)
         if: steps.pw-cache.outputs.cache-hit != 'true'
         timeout-minutes: 6
@@ -165,7 +148,7 @@ jobs:
 
   # Backend Firebase nos emuladores.
   firebase:
-    runs-on: ${{ vars.PERFECT_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ vars.PERFECT_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 25
     defaults:
       run:
@@ -189,19 +172,11 @@ jobs:
         id: pw-cache
         with:
           path: .pw-browsers
-          key: pw-${{ runner.os }}-${{ hashFiles('app/package-lock.json') }}
+          key: pw-ubuntu2404-${{ hashFiles('app/package-lock.json') }}
       - name: Chromium (deps do sistema)
-        timeout-minutes: 10
+        timeout-minutes: 8
         working-directory: app
-        run: |
-          for i in 1 2 3; do
-            if timeout 180 npx playwright install-deps chromium; then
-              exit 0
-            fi
-            echo "install-deps falhou/travou (tentativa $i); nova tentativa…"
-            sleep 8
-          done
-          exit 1
+        run: npx playwright install-deps chromium
       - name: Chromium (browser)
         if: steps.pw-cache.outputs.cache-hit != 'true'
         timeout-minutes: 6
