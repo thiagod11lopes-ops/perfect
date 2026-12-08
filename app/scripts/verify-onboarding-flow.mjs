@@ -24,6 +24,7 @@ const onRules = () => page.getByText('10 regras de ouro').first().isVisible().ca
 // 1) vazio: todos os obrigatórios acusam erro e não avança
 await next.click()
 check('nome obrigatório', await has(/Informe seu nome\./))
+check('apelido obrigatório', await has(/Apelido com pelo menos/))
 check('nascimento obrigatório', await has(/Informe sua data de nascimento\./))
 check('sexo obrigatório', await has(/Informe o sexo\./))
 check('peso obrigatório', await has(/Informe seu peso em kg\./))
@@ -33,6 +34,7 @@ check('não avança com cadastro vazio', !(await onRules()))
 
 // 2) menor de 18 anos
 await page.fill('#profile-name', 'Maria Teste')
+await page.fill('#profile-nickname', `Maria${Date.now().toString(36)}`.slice(0, 16))
 const year = new Date().getFullYear()
 await page.fill('#profile-birth', `${year - 17}-01-01`)
 check('menor de 18 é barrado', await has(/apenas para maiores de 18 anos/))
@@ -75,6 +77,7 @@ check('sem liberação médica não avança', !(await onRules()))
 await page.locator('#medical-clearance').check()
 
 // 6) avança com liberação; termos exigem 3 aceites
+await page.getByText('Apelido disponível').waitFor({ timeout: 15_000 })
 await next.click()
 await page.getByText('10 regras de ouro').first().waitFor({ timeout: 5000 }).catch(() => {})
 check('avança com liberação médica marcada', await onRules())
