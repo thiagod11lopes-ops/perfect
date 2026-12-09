@@ -7306,6 +7306,8 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .deck-brief__text {
+  position: relative;
+  display: grid;
   margin: 0;
   padding-left: 0.55rem;
   font-family: var(--font-display), system-ui, sans-serif;
@@ -7315,6 +7317,95 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   letter-spacing: -0.01em;
   color: #fff8f1;
   text-wrap: pretty;
+}
+
+.deck-brief__text-ghost,
+.deck-brief__text-live {
+  grid-area: 1 / 1;
+}
+
+.deck-brief__text-ghost {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.deck-brief__text-live {
+  min-width: 0;
+}
+
+.deck-brief__caret {
+  display: inline-block;
+  width: 0.08em;
+  height: 0.95em;
+  margin-left: 0.08em;
+  vertical-align: -0.08em;
+  border-radius: 999px;
+  background: #ffc078;
+  box-shadow: 0 0 10px rgba(255, 176, 80, 0.85);
+  animation: deck-brief-caret 0.72s steps(1, end) infinite;
+}
+
+.deck-brief__text.is-typing .deck-brief__text-live,
+.deck-brief__text.is-shimmer .deck-brief__text-live {
+  background-image: linear-gradient(
+    105deg,
+    #fff4e8 0%,
+    #ffe0b5 22%,
+    #ffffff 38%,
+    #ffb45c 55%,
+    #fff8f0 72%,
+    #ffd9a0 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 10px rgba(255, 168, 72, 0.35));
+}
+
+.deck-brief__text.is-shimmer .deck-brief__text-live {
+  animation: deck-brief-shine 3.2s ease-in-out infinite;
+}
+
+.deck-brief__text.is-typing .deck-brief__text-live {
+  animation: deck-brief-shine 2.4s linear infinite;
+}
+
+@keyframes deck-brief-caret {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes deck-brief-shine {
+  0%,
+  100% {
+    background-position: 0% center;
+  }
+  50% {
+    background-position: 100% center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-brief__caret {
+    animation: none;
+    opacity: 0;
+  }
+
+  .deck-brief__text.is-typing .deck-brief__text-live,
+  .deck-brief__text.is-shimmer .deck-brief__text-live {
+    animation: none;
+    background-image: none;
+    color: #fff8f1;
+    filter: none;
+  }
 }
 
 .proof-hint.deck-brief-hint {

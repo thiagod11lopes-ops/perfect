@@ -21,6 +21,7 @@ import { resolvePhotoScene } from '../utils/photoScene'
 import { PhotoCapture, type PhotoVerifyStatus } from './PhotoCapture'
 import { CheckoutRoutineForm } from './CheckoutRoutineForm'
 import { NowCardsBanner } from './NowCardsBanner'
+import { DeckBriefText } from './DeckBriefText'
 import { CardContentPanel } from './CardContentPanel'
 import { weekFromChallengeId, type WeekNum } from '../data/coinEconomy'
 import {
@@ -1771,7 +1772,7 @@ function CardModal({
             {card.description.trim() ? (
               <section className="deck-brief" aria-label="O que fazer">
                 <p className="deck-brief__eyebrow">O que fazer</p>
-                <p className="deck-brief__text">{card.description}</p>
+                <DeckBriefText text={card.description} />
               </section>
             ) : null}
             <CardContentPanel card={card} />
@@ -1955,7 +1956,7 @@ function ReviewCardModal({
             {card.description.trim() ? (
               <section className="deck-brief" aria-label="O que fazer">
                 <p className="deck-brief__eyebrow">O que fazer</p>
-                <p className="deck-brief__text">{card.description}</p>
+                <DeckBriefText text={card.description} />
               </section>
             ) : null}
             <CardContentPanel card={card} />
