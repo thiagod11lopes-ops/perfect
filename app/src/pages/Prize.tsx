@@ -10,7 +10,7 @@ function formatDate(d: Date) {
   return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
-function PrizeCard({ prize }: { prize: PrizeRecord }) {
+export function PrizeCard({ prize }: { prize: PrizeRecord }) {
   const { dispatch } = useApp()
   const [copied, setCopied] = useState(false)
   const expired = isPrizeExpired(prize)
