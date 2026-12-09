@@ -9,7 +9,11 @@ export function resolvePhotoScene(card: {
   if (card.challengeId.includes('estrela-story') || id.includes('story do desafio')) {
     return 'story'
   }
-  if (card.challengeId.includes('estrela-pre-treino') || id.includes('caminho do treino')) {
+  if (
+    card.challengeId.includes('caminho-treino') ||
+    card.challengeId.includes('estrela-pre-treino') ||
+    id.includes('caminho do treino')
+  ) {
     return 'pre_gym'
   }
   if (card.kind === 'treino' || id.includes('treino')) return 'workout'

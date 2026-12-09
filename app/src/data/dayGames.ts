@@ -199,8 +199,15 @@ export function isWorkoutVisionCard(card: {
   return gameIdFromChallengeId(card.challengeId ?? '') === 'workout-vision'
 }
 
+/** Carta comum de foto a caminho da academia (rotina, não estrela). */
+export function isPreGymCard(card: { challengeId?: string }): boolean {
+  const id = card.challengeId ?? ''
+  return id.includes('caminho-treino') || id.includes('estrela-pre-treino')
+}
+
+/** @deprecated Use isPreGymCard */
 export function isPreGymStarCard(card: { challengeId?: string }): boolean {
-  return (card.challengeId ?? '').includes('estrela-pre-treino')
+  return isPreGymCard(card)
 }
 
 /** Missões de foto com janela (abs / aula coletiva). */
@@ -222,26 +229,27 @@ export function isScratchStarCard(card: {
   return gameIdFromChallengeId(card.challengeId ?? '') === 'scratch-card'
 }
 
-/** Estrela / “moedas extras” — não inclui o Desafio do dia (rotina de treino). */
+/** Estrela / “moedas extras” — não inclui Desafio do dia nem A caminho do treino. */
 export function isStarExtraCard(card: {
   challengeId?: string
   kind?: string
   proofMode?: string
 }): boolean {
-  if (isPreGymStarCard(card) || isMissionStarCard(card) || isStoryStarCard(card)) return true
+  if (isPreGymCard(card)) return false
+  if (isMissionStarCard(card) || isStoryStarCard(card)) return true
   return isGameCard(card) && !isWorkoutVisionCard(card)
 }
 
 /**
  * Estrelas jogáveis o dia todo (jogos + raspadinha + Story).
- * Pré-treino e missões abs/aula seguem a própria janela.
+ * Missões abs/aula seguem a própria janela.
  */
 export function isFreePlayStarCard(card: {
   challengeId?: string
   kind?: string
   proofMode?: string
 }): boolean {
-  return isStarExtraCard(card) && !isPreGymStarCard(card) && !isMissionStarCard(card)
+  return isStarExtraCard(card) && !isMissionStarCard(card)
 }
 
 export function enabledDayGames(): DayGameDef[] {
@@ -257,19 +265,23 @@ export function enabledDayGames(): DayGameDef[] {
 }
 
 const PRE_GYM_COINS = 20
-const PRE_GYM_WINDOW_MIN = 30
+/** Abre sempre 1h antes do início do treino. */
+const PRE_GYM_LEAD_MIN = 60
 
-/** Foto: a caminho da academia (roupa + garrafa), 30 min antes do treino. */
-export function buildPreGymStarChallenge(
+/**
+ * Carta comum da rotina: foto a caminho da academia.
+ * Disponível de 1h antes do treino até o fim da janela de treino.
+ */
+export function buildPreGymChallenge(
   week: 1 | 2 | 3 | 4,
   treinoStartMin: number,
+  treinoEndMin: number,
 ): DailyChallenge {
-  const start = (treinoStartMin - PRE_GYM_WINDOW_MIN + 1440) % 1440
-  const end = treinoStartMin
-  const durationMin =
-    end >= start ? end - start : PRE_GYM_WINDOW_MIN
+  const start = (treinoStartMin - PRE_GYM_LEAD_MIN + 1440) % 1440
+  const end = ((treinoEndMin % 1440) + 1440) % 1440
+  const durationMin = end >= start ? end - start : 1440 - start + end
   return {
-    id: `w${week}-estrela-pre-treino`,
+    id: `w${week}-caminho-treino`,
     week,
     band: 'dia',
     unlockHour: Math.floor(start / 60) % 24,
@@ -278,7 +290,8 @@ export function buildPreGymStarChallenge(
     windowEndMinutes: end,
     windowKind: 'interval',
     flexible: true,
-    title: '✦ A caminho do treino',
+    skipRestDay: true,
+    title: 'A caminho do treino',
     description:
       'Tire uma foto com roupa de academia e a garrafa de água na mão — mostre que está indo treinar.',
     proofHint: 'Selfie ou foto de corpo: roupa esportiva + garrafa de água visível na mão.',
@@ -287,6 +300,15 @@ export function buildPreGymStarChallenge(
     kind: 'habito',
     proofMode: 'photo',
   }
+}
+
+/** @deprecated Use buildPreGymChallenge */
+export function buildPreGymStarChallenge(
+  week: 1 | 2 | 3 | 4,
+  treinoStartMin: number,
+  treinoEndMin: number = treinoStartMin,
+): DailyChallenge {
+  return buildPreGymChallenge(week, treinoStartMin, treinoEndMin)
 }
 
 export function buildScratchStarChallenge(week: 1 | 2 | 3 | 4): DailyChallenge {
@@ -323,6 +345,8 @@ export type BuildStarOpts = {
   isRest?: boolean
   /** Início do treino (minutos do dia); obrigatório em dia de treino. */
   treinoStartMin?: number | null
+  /** Fim do treino (minutos do dia); usado na carta A caminho do treino. */
+  treinoEndMin?: number | null
   /** Horário de acordar (minutos do dia); usado na estrela de abdominais. */
   wakeMin?: number | null
 }
@@ -417,7 +441,7 @@ export function buildStoryStarChallenge(week: 1 | 2 | 3 | 4): DailyChallenge {
   }
 }
 
-/** Estrelas do dia: jogo + (pré-treino | raspadinha) + missões estrela da semana. */
+/** Estrelas do dia: jogo + raspadinha (descanso) + missões estrela da semana. */
 export function buildDailyStarChallenges(
   week: 1 | 2 | 3 | 4,
   weekday: number,
@@ -428,11 +452,7 @@ export function buildDailyStarChallenges(
     .filter((g): g is DayGameDef => g != null && g.enabled)
     .map((game) => buildGameChallenge(week, game))
 
-  const second: DailyChallenge | null = opts.isRest
-    ? buildScratchStarChallenge(week)
-    : typeof opts.treinoStartMin === 'number'
-      ? buildPreGymStarChallenge(week, opts.treinoStartMin)
-      : null
+  const restScratch = opts.isRest ? buildScratchStarChallenge(week) : null
 
   const missionStars: DailyChallenge[] = []
   if (!opts.isRest) {
@@ -455,7 +475,11 @@ export function buildDailyStarChallenges(
     missionStars.push(buildStoryStarChallenge(week))
   }
 
-  return [...entertainment, ...(second ? [second] : []), ...missionStars]
+  return [...entertainment, ...(restScratch ? [restScratch] : []), ...missionStars]
+}
+
+function isLegacyOrCurrentPreGymId(id: string) {
+  return id.includes('caminho-treino') || id.includes('estrela-pre-treino')
 }
 
 /** Rotina cronometrada + cartas-estrela sempre no fim (fora da fila por horário). */
@@ -465,11 +489,29 @@ export function mergeRoutineWithStarCards(
   weekday: number,
   opts: BuildStarOpts = {},
 ): DailyChallenge[] {
-  const routineIds = new Set(routineChallenges.map((c) => c.id))
+  const routine = routineChallenges.filter((c) => !isLegacyOrCurrentPreGymId(c.id))
+  if (
+    !opts.isRest &&
+    typeof opts.treinoStartMin === 'number' &&
+    typeof opts.treinoEndMin === 'number'
+  ) {
+    routine.push(buildPreGymChallenge(week, opts.treinoStartMin, opts.treinoEndMin))
+    routine.sort((a, b) => {
+      if (a.windowStartMinutes !== b.windowStartMinutes) {
+        return a.windowStartMinutes - b.windowStartMinutes
+      }
+      if (a.windowEndMinutes !== b.windowEndMinutes) {
+        return a.windowEndMinutes - b.windowEndMinutes
+      }
+      return a.id.localeCompare(b.id)
+    })
+  }
+
+  const routineIds = new Set(routine.map((c) => c.id))
   const stars = buildDailyStarChallenges(week, weekday, opts).filter(
     (c) => !routineIds.has(c.id),
   )
-  return [...routineChallenges, ...stars]
+  return [...routine, ...stars]
 }
 
 /** @deprecated Use mergeRoutineWithStarCards */
@@ -484,7 +526,7 @@ export function injectDailyGameCard(
     challenges.filter(
       (c) =>
         !/-jogo-/.test(c.id) &&
-        !c.id.includes('estrela-pre-treino') &&
+        !isLegacyOrCurrentPreGymId(c.id) &&
         !c.id.includes('estrela-abs') &&
         !c.id.includes('estrela-aula') &&
         !c.id.includes('estrela-story'),
