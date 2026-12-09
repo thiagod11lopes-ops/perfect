@@ -13131,7 +13131,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   font-size: 0.9rem;
 }
 
-/* ===== Progresso / fotos de evolução ===== */
+/* ===== Progresso / fotos de evoluÃ§Ã£o ===== */
 .progress-photos-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
