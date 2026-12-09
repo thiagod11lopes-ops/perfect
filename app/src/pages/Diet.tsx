@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PageCoinsChip } from '../components/CoinsDisplay'
+import { ShoppingListPanel } from '../components/ShoppingListPanel'
 import { getEffectiveDiet } from '../data/adminContent'
 import { getSubstitutions, mealLabels, substitutionNote } from '../data/substitutions'
 import type { MealKey } from '../data/types'
@@ -16,12 +17,23 @@ export function Diet() {
   useAdminContent()
   const [week, setWeek] = useState<1 | 2 | 3 | 4>(ctx.week)
   const [showSubs, setShowSubs] = useState(false)
+  const [showShop, setShowShop] = useState(false)
   const diet = getEffectiveDiet(week)
   const subs = getSubstitutions(week)
   const day = getDay(ctx.dateKey)
   const isCurrent = week === ctx.week
   /** Só mostra Feito/Pendente quando o desafio já começou. */
   const trackable = isCurrent && ctx.started
+
+  if (showShop) {
+    return (
+      <ShoppingListPanel
+        week={week}
+        onWeekChange={setWeek}
+        onBack={() => setShowShop(false)}
+      />
+    )
+  }
 
   return (
     <div className="stack fade-in">
@@ -46,6 +58,16 @@ export function Diet() {
       <div className="row" style={{ flexWrap: 'wrap' }}>
         <button type="button" className={`btn btn-sm ${showSubs ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setShowSubs((v) => !v)}>
           {showSubs ? 'Ver cardápio' : 'Guia de substituições'}
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm btn-ghost"
+          onClick={() => {
+            setShowSubs(false)
+            setShowShop(true)
+          }}
+        >
+          Lista de compras
         </button>
         {!isCurrent && <span className="stat-chip">Visualização — check-in só na semana atual</span>}
       </div>

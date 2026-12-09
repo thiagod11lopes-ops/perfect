@@ -4,7 +4,6 @@ import { AdminControlCard } from '../components/AdminControl'
 import { CalendarRemindersButton } from '../components/CalendarRemindersButton'
 import { PageCoinsChip } from '../components/CoinsDisplay'
 import { brand, goldenRules, hydrationDrinks } from '../data/content'
-import { getShopping } from '../data/shopping'
 import { resetWeekUnlockCelebrationState } from '../data/weekUnlockCelebrate'
 import { useAppBase } from '../hooks/useAppBase'
 import { useAppClock } from '../hooks/useAppClock'
@@ -13,7 +12,7 @@ import { DEV_TOOLS_ENABLED } from '../utils/devTools'
 import { formatCoins } from '../utils/format'
 import { publicUrl } from '../utils/publicUrl'
 
-type Tab = 'menu' | 'rules' | 'shop' | 'water' | 'dev'
+type Tab = 'menu' | 'rules' | 'water' | 'dev'
 
 export function More() {
   const { state, dispatch } = useApp()
@@ -21,13 +20,10 @@ export function More() {
   const navigate = useNavigate()
   const { ctx, devMode, devDay, devTime, devTimeLive, setDevDay, setDevTime } = useAppClock()
   const [tab, setTab] = useState<Tab>('menu')
-  const [week, setWeek] = useState<1 | 2 | 3 | 4>(ctx.week)
   const [simDay, setSimDay] = useState(1)
   const [simTime, setSimTime] = useState('08:00:00')
   const [simCoins, setSimCoins] = useState(0)
   const [devCoinsDraft, setDevCoinsDraft] = useState(String(state.coins))
-  const shop = getShopping(week)
-  const checked = state.shopping[String(week)] ?? {}
 
   const startDev = (day = simDay, time = simTime, coins = simCoins) => {
     const safeDay = Math.min(28, Math.max(1, Number(day) || 1))
@@ -87,52 +83,6 @@ export function More() {
               <strong>{d.name}</strong>
               <span className="muted">{d.tip}</span>
             </div>
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  if (tab === 'shop') {
-    const done = shop.items.filter((i) => checked[i.id]).length
-    return (
-      <div className="stack fade-in">
-        <button type="button" className="btn btn-ghost btn-sm" style={{ width: 'fit-content' }} onClick={() => setTab('menu')}>
-          ← Voltar
-        </button>
-        <h1 className="display h1">Lista de compras</h1>
-        <div className="pill-tabs">
-          {([1, 2, 3, 4] as const).map((w) => (
-            <button key={w} type="button" className={week === w ? 'active' : ''} onClick={() => setWeek(w)}>
-              Semana {w}
-            </button>
-          ))}
-        </div>
-        <div className="card accent stack-sm">
-          <p className="eyebrow">Semana {week} · {shop.phase}</p>
-          <p style={{ margin: 0 }}>Meta {shop.kcal} kcal/dia</p>
-          <div className="row" style={{ flexWrap: 'wrap' }}>
-            <span className="stat-chip">Usados {shop.costUsed}</span>
-            <span className="stat-chip orange">Comprar {shop.costBuy}</span>
-            <span className="stat-chip">{done}/{shop.items.length}</span>
-          </div>
-        </div>
-        <div className="stack-sm">
-          {shop.items.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`check-row ${checked[item.id] ? 'done' : ''}`}
-              onClick={() => dispatch({ type: 'TOGGLE_SHOP', week, id: item.id })}
-            >
-              <span className="check-box">{checked[item.id] ? '✓' : ''}</span>
-              <span>
-                <strong>{item.name}</strong>
-                <br />
-                <span className="muted">{item.weeklyTotal}</span>
-              </span>
-              <span className="muted">{item.buy}</span>
-            </button>
           ))}
         </div>
       </div>
@@ -378,11 +328,6 @@ export function More() {
           <span><strong>Missões semanais</strong><br /><span className="muted">Panorama jejum, água e superação</span></span>
           <span className="muted">abrir</span>
         </Link>
-        <button type="button" className="check-row" onClick={() => setTab('shop')}>
-          <span className="check-box">🛒</span>
-          <span><strong>Lista de compras</strong><br /><span className="muted">4 semanas com checklist</span></span>
-          <span className="muted">abrir</span>
-        </button>
         <button type="button" className="check-row" onClick={() => setTab('rules')}>
           <span className="check-box">✦</span>
           <span><strong>10 regras de ouro</strong><br /><span className="muted">Orientações dos 28 dias</span></span>
