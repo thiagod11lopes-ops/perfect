@@ -8420,13 +8420,21 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-.game-preview-shot__img {
+.game-preview-shot__img,
+.game-preview-shot__video {
   display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 10;
   object-fit: cover;
   object-position: center;
+  background: #000;
+}
+
+.game-preview-shot--video .game-preview-shot__video {
+  object-fit: contain;
+  object-position: center center;
+  pointer-events: none;
 }
 
 .phone-app .game-preview-shot {
