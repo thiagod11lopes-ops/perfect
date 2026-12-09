@@ -799,7 +799,7 @@ type Action =
   | { type: 'QUIT_PROGRAM' }
 
 /**
- * Dia 28: se a carta de sono expirar sem confirmação (janela de 10 min), o ciclo
+ * Dia 28: se a carta de sono expirar sem confirmação (janela de 30 min), o ciclo
  * encerra mesmo assim — com o resultado calculado (moedas + essencial).
  */
 function withFinaleOnSonoExpiry(prev: AppState, next: AppState, dateKey: string): AppState {

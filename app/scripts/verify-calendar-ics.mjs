@@ -69,10 +69,10 @@ if (occ !== r.expected) fail(`ocorrências ${occ} != cartas esperadas ${r.expect
 if (r.occurrenceCount !== r.expected) fail('occurrenceCount divergente')
 if (!(r.fromCount < r.expected && r.fromCount > 0)) fail(`fromDateKey não filtrou (${r.fromCount})`)
 
-// Check-in às 06:00 na segunda, 10 min, repetindo 4 semanas
+// Check-in às 06:00 na segunda, 30 min, repetindo 4 semanas
 const checkin = events.find((e) => /Check-in da manhã/.test(e.summary) && e.start === '20261207T060000')
 if (!checkin) fail('check-in de segunda 06:00 ausente')
-if (checkin.end !== '20261207T061000') fail(`fim do check-in: ${checkin.end}`)
+if (checkin.end !== '20261207T063000') fail(`fim do check-in: ${checkin.end}`)
 if (checkin.count !== 4) fail(`check-in deveria repetir 4 semanas, repete ${checkin.count}`)
 if (!events.every((e) => /^\d{8}T\d{6}$/.test(e.start) && /^\d{8}T\d{6}$/.test(e.end))) fail('formato DTSTART/DTEND')
 if (!events.every((e) => e.end > e.start)) fail('evento com fim <= início')

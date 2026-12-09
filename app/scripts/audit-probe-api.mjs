@@ -77,6 +77,6 @@ await tryWater('hang')
 await page.clock.setFixedTime(at(2, 6, 11))
 await page.clock.runFor(3000)
 await page.waitForTimeout(500)
-console.log('[após fechar a janela de 10 min com a API fora]', JSON.stringify(await cardState()))
+console.log('[após fechar a janela de 30 min com a API fora]', JSON.stringify(await cardState()))
 
 await browser.close()

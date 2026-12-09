@@ -1,4 +1,4 @@
-// Treino/hábitos com foto passam pelo Gemini (mode "atividade"); sono vale só 10 min.
+// Treino/hábitos com foto passam pelo Gemini (mode "atividade"); sono vale 30 min.
 import { chromium } from 'playwright'
 import { fillSignupAndAccept } from './_onboard.mjs'
 import { concludeApprovedPhoto, installFakeCamera, takeLivePhoto } from './_fakeCamera.mjs'
@@ -38,7 +38,7 @@ await page.getByRole('button', { name: 'Continuar para a rotina' }).click()
 await page.getByRole('button', { name: 'Concluir e entrar' }).click()
 await page.getByText('Dia de preparação').waitFor()
 
-// ---- Sono: janela de 10 minutos a partir do horário de dormir ----
+// ---- Sono: janela de 30 minutos a partir do horário de dormir ----
 async function sonoCard() {
   return page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem('zero-ao-topo-mvp-v1'))
@@ -56,8 +56,8 @@ await page.waitForTimeout(600)
 const card0 = await sonoCard()
 if (!card0) fail('carta de sono não encontrada')
 const dur = (card0.windowEndMinutes - card0.windowStartMinutes + 1440) % 1440
-if (card0.windowKind !== 'tolerance' || dur !== 10)
-  fail(`sono deveria ter janela de 10 min, veio ${card0.windowKind} ${dur} min`)
+if (card0.windowKind !== 'tolerance' || dur !== 30)
+  fail(`sono deveria ter janela de 30 min, veio ${card0.windowKind} ${dur} min`)
 const startMin = card0.windowStartMinutes
 const clockAt = (extraMin, sec = 0) =>
   at(D, Math.floor((startMin + extraMin) / 60), (startMin + extraMin) % 60, sec)
@@ -72,10 +72,10 @@ await page.clock.runFor(3000)
 await page.waitForTimeout(400)
 if ((await sonoCard()).status !== 'active') fail('sono deveria estar ativo no minuto 5')
 
-await page.clock.setFixedTime(clockAt(11))
+await page.clock.setFixedTime(clockAt(31))
 await page.clock.runFor(3000)
 await page.waitForTimeout(400)
-if ((await sonoCard()).status !== 'expired') fail('sono deveria estar perdido após 10 minutos')
+if ((await sonoCard()).status !== 'expired') fail('sono deveria estar perdido após 30 minutos')
 
 // ---- Treino: foto vai ao Gemini como atividade "treino" ----
 await page.clock.setFixedTime(at(D, 9, 0))

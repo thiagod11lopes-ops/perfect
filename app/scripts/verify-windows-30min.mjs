@@ -1,4 +1,4 @@
-// Item 8: janelas de 30 min em refeições e água; acordar/dormir seguem 10 min; água agrupada (600 ml).
+// Item 8: janelas padronizadas em 30 min; água agrupada (600 ml).
 // Executar: npx tsx scripts/verify-windows-30min.mjs
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { join, dirname } from 'node:path'
@@ -23,11 +23,12 @@ const check = (cond, msg) => {
 }
 const span = (c) => (c.windowEndMinutes - c.windowStartMinutes + 1440) % 1440
 
-check(MEAL_WATER_TOLERANCE_MIN === 30 && POINT_TOLERANCE_MIN === 10, 'constantes 30/10')
+check(MEAL_WATER_TOLERANCE_MIN === 30 && POINT_TOLERANCE_MIN === 30, 'constantes 30/30')
 
 const routine = exampleWeeklyRoutine()
 let tolerantMeals = 0
 let tolerantWater = 0
+let tolerantPoints = 0
 for (const weight of ['55', '70', '95', '130']) {
   for (let i = 0; i < 28; i++) {
     const d = new Date(2026, 11, 7 + i)
@@ -46,7 +47,8 @@ for (const weight of ['55', '70', '95', '130']) {
       }
     }
     for (const c of deck.filter((x) => /-(acorde|sono)$/.test(x.id))) {
-      check(span(c) === 10, `${c.id} deve manter 10 min (tem ${span(c)})`)
+      tolerantPoints++
+      check(span(c) === 30, `${c.id} deve ter 30 min (tem ${span(c)})`)
     }
 
     const water = deck.filter((c) => c.kind === 'agua')
@@ -62,7 +64,10 @@ for (const weight of ['55', '70', '95', '130']) {
     if (weight === '70') check(water.length === 5, `70 kg deve ter 5 cartas de água (tem ${water.length})`)
   }
 }
-check(tolerantMeals > 0 && tolerantWater > 0, 'houve refeições e água com janela de tolerância no teste')
+check(
+  tolerantMeals > 0 && tolerantWater > 0 && tolerantPoints > 0,
+  'houve refeições, água e acordar/sono com janela de 30 min no teste',
+)
 
 // distribuição: as cartas escolhidas devem cobrir manhã e noite, não só o começo do dia
 const deck70 = buildDayChallenges(1, 1, false, 'A', routine[1], '70')

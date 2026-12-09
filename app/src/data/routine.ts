@@ -258,13 +258,13 @@ export function isRoutineComplete(routine: DailyRoutine) {
 }
 
 /** Tolerância (min) para cartas de horário pontual (acordar, dormir, check-out…). */
-export const POINT_TOLERANCE_MIN = 10
-/** Tolerância (min) para refeições e água: a vida real atrasa uns minutos. */
+export const POINT_TOLERANCE_MIN = 30
+/** Tolerância (min) para refeições e água — mesma janela padronizada. */
 export const MEAL_WATER_TOLERANCE_MIN = 30
 
-/** Tolerância da carta conforme o tipo. */
-export function toleranceForKind(kind: string | undefined): number {
-  return kind === 'dieta' || kind === 'agua' ? MEAL_WATER_TOLERANCE_MIN : POINT_TOLERANCE_MIN
+/** Tolerância da carta conforme o tipo (padronizada em 30 min). */
+export function toleranceForKind(_kind: string | undefined): number {
+  return POINT_TOLERANCE_MIN
 }
 
 export function resolveRoutineMinutes(

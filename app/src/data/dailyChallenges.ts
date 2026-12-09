@@ -402,7 +402,7 @@ function buildWeekDayDeck(week: Week): DailyChallenge[] {
       scheduleKey: 'sleep',
       scheduleEdge: 'start',
       title: 'Sono',
-      description: 'Confirme que foi dormir até 10 minutos após o horário de dormir da sua rotina.',
+      description: 'Confirme que foi dormir até 30 minutos após o horário de dormir da sua rotina.',
       proofHint: 'Toque em Iniciar Sono na hora de deitar — sem foto.',
       coins: 80,
       durationMin: POINT_TOLERANCE_MIN,
@@ -755,7 +755,7 @@ export function applyRoutineToChallenges(
       }
     }
 
-    // Sono: só vale confirmar nos 10 minutos a partir do horário de dormir da rotina.
+    // Sono: só vale confirmar nos 30 minutos a partir do horário de dormir da rotina.
     if (c.id.endsWith('-sono')) {
       const sleepStart = resolveRoutineMinutes(r, 'sleep', 'start')
       if (sleepStart == null) return c

@@ -9,7 +9,7 @@ Descobrir, com poucas pessoas, antes das lojas:
 1. O fluxo de 28 dias fecha de ponta a ponta (cadastro → cartas → portões → prêmio)?
 2. A IA de fotos erra pouco o bastante para o participante confiar (falsos "recusado")?
 3. A economia de moedas é justa (quem se esforça passa; quem não se esforça não passa)?
-4. As janelas de horário (30 min refeição/água, 10 min acordar/dormir) cabem na vida real?
+4. As janelas de horário (30 min em todas as cartas de tolerância) cabem na vida real?
 5. Alguém sente desconforto/risco (saúde, privacidade)? Isso interrompe o piloto.
 
 ## 2. Pré-requisitos (nada de convidar ninguém antes)

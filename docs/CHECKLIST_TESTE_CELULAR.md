@@ -25,7 +25,7 @@ Teste no **Android** (APK) e, se possível, também no **navegador do celular** 
 - [ ] "Concluir e entrar" abre o dia com as cartas.
 
 ## 3. Cartas e janelas de horário (o ponto mais importante)
-- [ ] Carta de **acordar** abre no horário e só vale na janela de 10 min.
+- [ ] Carta de **acordar** abre no horário e só vale na janela de 30 min.
 - [ ] A aparência é a do modo celular (cartas no tamanho certo, abas de baixo grandes, botões fáceis de tocar) — igual ao `/celular` do desktop, em tela cheia, sem moldura.
 - [ ] Refeições e **água** abrem na janela de 30 min e fecham no fim dela.
 - [ ] Carta perdida ganha a tarja vermelha e não ganha moedas.
