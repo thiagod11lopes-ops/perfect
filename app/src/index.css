@@ -13707,3 +13707,210 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
     0 0 0 1px rgba(255, 255, 255, 0.16) inset,
     0 10px 24px rgba(240, 112, 0, 0.28);
 }
+
+
+/* ===== Avatar da conta (ao lado das moedas) ===== */
+.page-coins-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.account-avatar-btn {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  color: #fff8f1;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  overflow: hidden;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.04)),
+    linear-gradient(135deg, rgba(240, 112, 0, 0.72), rgba(160, 64, 0, 0.5));
+  box-shadow:
+    0 0 0 1px rgba(255, 186, 110, 0.2) inset,
+    0 8px 18px rgba(240, 112, 0, 0.28),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+}
+
+.account-avatar-btn__glow {
+  position: absolute;
+  inset: -40%;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 220, 170, 0.55), transparent 45%),
+    radial-gradient(circle at 75% 80%, rgba(240, 112, 0, 0.4), transparent 50%);
+  pointer-events: none;
+}
+
+.account-avatar-btn__letter {
+  position: relative;
+  z-index: 1;
+  line-height: 1;
+}
+
+.account-avatar-btn:hover {
+  transform: translateY(-1px) scale(1.04);
+  filter: saturate(1.08);
+  box-shadow:
+    0 0 0 1px rgba(255, 200, 140, 0.35) inset,
+    0 12px 24px rgba(240, 112, 0, 0.34),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.account-avatar-btn:active {
+  transform: scale(0.97);
+}
+
+.account-avatar-btn:focus-visible {
+  outline: 2px solid rgba(255, 154, 46, 0.9);
+  outline-offset: 2px;
+}
+
+.phone-app .account-avatar-btn {
+  width: 1.9rem;
+  height: 1.9rem;
+  font-size: 0.78rem;
+}
+
+.account-avatar-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: grid;
+  place-items: center;
+  place-content: center;
+  padding: 1.1rem;
+  box-sizing: border-box;
+  background: rgba(4, 4, 6, 0.62);
+  backdrop-filter: blur(10px) saturate(1.15);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  animation: shop-intro-fade 180ms ease;
+}
+
+.phone-app .account-avatar-overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.account-avatar-sheet {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 22rem);
+  padding: 1.2rem 1.15rem 1.1rem;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff8f1;
+  background:
+    linear-gradient(165deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03)),
+    linear-gradient(155deg, rgba(36, 24, 16, 0.96), rgba(12, 10, 10, 0.98));
+  box-shadow:
+    0 0 0 1px rgba(255, 154, 46, 0.12) inset,
+    0 24px 60px rgba(0, 0, 0, 0.55),
+    0 0 48px rgba(240, 112, 0, 0.16);
+  overflow: hidden;
+  animation: shop-intro-rise 220ms cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.account-avatar-sheet__glow {
+  position: absolute;
+  inset: -40% -20% auto;
+  height: 70%;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 28% 40%, rgba(255, 186, 110, 0.35), transparent 55%),
+    radial-gradient(circle at 80% 20%, rgba(240, 112, 0, 0.25), transparent 50%);
+  pointer-events: none;
+}
+
+.account-avatar-sheet__head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.account-avatar-sheet__orb {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 999px;
+  font-weight: 750;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04)),
+    linear-gradient(135deg, rgba(240, 112, 0, 0.75), rgba(196, 84, 0, 0.45));
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.16) inset,
+    0 10px 22px rgba(240, 112, 0, 0.28);
+}
+
+.account-avatar-sheet__titles {
+  min-width: 0;
+}
+
+.account-avatar-sheet__email {
+  margin: 0.15rem 0 0;
+  font-size: 1.05rem;
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+.account-avatar-sheet__facts {
+  margin: 0 0 1rem;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.account-avatar-sheet__facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.account-avatar-sheet__facts dt {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 248, 241, 0.55);
+}
+
+.account-avatar-sheet__facts dd {
+  margin: 0;
+  text-align: right;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #fff8f1;
+}
+
+.account-avatar-sheet__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.account-avatar-sheet__actions .btn {
+  flex: 1;
+  min-width: 7rem;
+  text-align: center;
+  text-decoration: none;
+}

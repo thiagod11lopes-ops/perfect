@@ -12,6 +12,7 @@ import { useAppClock } from '../hooks/useAppClock'
 import { useApp } from '../store/AppContext'
 import { formatClockTime } from '../utils/dates'
 import { formatCoins } from '../utils/format'
+import { AccountAvatarMenu } from './AccountAvatarMenu'
 import { CoinIcon } from './CoinIcon'
 
 type CoinsDisplayCtx = {
@@ -116,14 +117,17 @@ export function PageCoinsChip({
 
   return (
     <div className={`page-coins-clock ${className}`.trim()} data-coins-clock>
-      <span
-        className="stat-chip coin-chip page-coins-chip"
-        data-coin-chip
-        aria-label={`${formatCoins(displayCoins)} moedas`}
-      >
-        <CoinIcon />
-        <span className="coin-chip-value">{formatCoins(displayCoins)}</span>
-      </span>
+      <div className="page-coins-row">
+        <span
+          className="stat-chip coin-chip page-coins-chip"
+          data-coin-chip
+          aria-label={`${formatCoins(displayCoins)} moedas`}
+        >
+          <CoinIcon />
+          <span className="coin-chip-value">{formatCoins(displayCoins)}</span>
+        </span>
+        <AccountAvatarMenu />
+      </div>
       {showClock ? (
         <time
           className={`app-digital-clock${devMode ? ' is-dev' : ''}${clockPaused ? ' is-paused' : ''}`}
