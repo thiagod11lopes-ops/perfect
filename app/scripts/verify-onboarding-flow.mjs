@@ -18,7 +18,7 @@ await page.evaluate(() => localStorage.clear())
 await page.reload({ waitUntil: 'networkidle' })
 await page.getByRole('button', { name: 'Começar inscrição' }).click()
 
-const next = page.getByRole('button', { name: 'Continuar para as fotos' })
+const next = page.getByRole('button', { name: 'Continuar para as regras' })
 const onRules = () => page.getByText('10 regras de ouro').first().isVisible().catch(() => false)
 const onFotos = () => page.getByText('Fotos iniciais').first().isVisible().catch(() => false)
 
@@ -77,13 +77,11 @@ await next.click()
 check('sem liberação médica não avança', !(await onFotos()) && !(await onRules()))
 await page.locator('#medical-clearance').check()
 
-// 6) fotos opcionais → regras; termos exigem 3 aceites
+// 6) fotos são opcionais — inscrição vai direto às regras; termos exigem 3 aceites
 await page.getByText('Apelido disponível').waitFor({ timeout: 15_000 })
 await next.click()
-await page.getByText('Fotos iniciais').first().waitFor({ timeout: 5000 }).catch(() => {})
-check('passa pela etapa de fotos', await onFotos())
-await page.getByRole('button', { name: 'Pular' }).click()
 await page.getByText('10 regras de ouro').first().waitFor({ timeout: 5000 }).catch(() => {})
+check('pula fotos e vai às regras', await onRules() && !(await onFotos()))
 check('avança com liberação médica marcada', await onRules())
 const toRoutine = page.getByRole('button', { name: 'Continuar para a rotina' })
 check('botão desabilitado sem nenhum aceite', await toRoutine.isDisabled())

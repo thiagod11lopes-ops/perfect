@@ -72,13 +72,23 @@ const exampleProfile: Profile = {
 }
 
 const stepLabels = ['Visão geral', 'Inscrição', 'Fotos', 'Regras', 'Rotina']
+const ONBOARD_STEP_KEY = 'perfect-onboard-step'
+
+function readSavedStep(): number {
+  try {
+    const n = Number(sessionStorage.getItem(ONBOARD_STEP_KEY))
+    return Number.isInteger(n) && n >= 0 && n <= 4 ? n : 0
+  } catch {
+    return 0
+  }
+}
 
 export function Onboarding() {
   const { dispatch } = useApp()
   const navigate = useNavigate()
   const { path, isMobileSim } = useAppBase()
   const canFillExample = useDevToolsAllowed()
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState(readSavedStep)
   const [profile, setProfile] = useState<Profile>(blank)
   // Parte de horários sugeridos (rotina comum): a pessoa só ajusta o que for diferente.
   const [weekly, setWeekly] = useState<WeeklyRoutine>(() => exampleWeeklyRoutine())
@@ -95,6 +105,15 @@ export function Onboarding() {
   const [nickRemoteError, setNickRemoteError] = useState('')
   const [claimBusy, setClaimBusy] = useState(false)
   const [initialPhotos, setInitialPhotos] = useState<Partial<Record<ProgressPoseId, string>>>({})
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(ONBOARD_STEP_KEY, String(step))
+    } catch {
+      /* ignore quota / private mode */
+    }
+  }, [step])
+
   useLayoutEffect(() => {
     if (step !== 3 && step !== 4) return
     scrollPhoneContentToTop()
@@ -224,13 +243,48 @@ export function Onboarding() {
   }, [profile.nickname])
 
   const start = async () => {
-    if (!profileValid || nickStatus === 'taken' || nickStatus === 'checking') {
+    if (!profileValid) {
+      setShowProfileErrors(true)
+      setStep(1)
+      return
+    }
+    if (nickStatus === 'taken') {
       setShowProfileErrors(true)
       setStep(1)
       return
     }
     if (!isWeeklyRoutineComplete(weekly)) return
+
     setClaimBusy(true)
+    // Remount / retorno da câmera zera nickStatus; revalida em vez de empurrar de volta ao cadastro.
+    if (nickStatus !== 'ok') {
+      const format = nicknameFormatError(profile.nickname)
+      if (format) {
+        setClaimBusy(false)
+        setShowProfileErrors(true)
+        setStep(1)
+        return
+      }
+      const avail = await checkNicknameAvailability(profile.nickname)
+      if (!avail.ok && avail.error) {
+        setClaimBusy(false)
+        setShowProfileErrors(true)
+        setNickStatus('error')
+        setNickRemoteError(avail.error)
+        setStep(1)
+        return
+      }
+      if (!avail.available) {
+        setClaimBusy(false)
+        setShowProfileErrors(true)
+        setNickStatus('taken')
+        setNickRemoteError(avail.error || 'Este apelido já está em uso.')
+        setStep(1)
+        return
+      }
+      setNickStatus('ok')
+    }
+
     const claimed = await claimNicknameRemote(profile.nickname)
     setClaimBusy(false)
     if (!claimed.ok) {
@@ -239,6 +293,11 @@ export function Onboarding() {
       setNickStatus('taken')
       setNickRemoteError(claimed.error || 'Não foi possível reservar o apelido.')
       return
+    }
+    try {
+      sessionStorage.removeItem(ONBOARD_STEP_KEY)
+    } catch {
+      /* ignore */
     }
     dispatch({
       type: 'COMPLETE_ONBOARDING',
@@ -292,14 +351,14 @@ export function Onboarding() {
             <div className="card stack">
               <h2 className="display h2">Sua jornada</h2>
               <p className="muted">
-                Leia a visão geral, faça a inscrição, aceite as regras e informe sua rotina. As cartas
-                do dia liberam nos horários que você definir.
+                Leia a visão geral, faça a inscrição, aceite as regras e informe sua rotina. Fotos
+                iniciais são opcionais. As cartas do dia liberam nos horários que você definir.
               </p>
               <div className="card soft stack-sm">
                 <p className="eyebrow">Como funciona</p>
                 <p style={{ margin: 0 }}>1. Inscrição + rotina por dia da semana</p>
                 <p style={{ margin: 0 }}>2. Cartas liberam nos seus horários</p>
-                <p style={{ margin: 0 }}>3. Foto + verificação e moedinhas</p>
+                <p style={{ margin: 0 }}>3. Verificação e moedinhas</p>
               </div>
               <button className="btn btn-primary btn-block" type="button" onClick={() => setStep(1)}>
                 Começar inscrição
@@ -464,12 +523,29 @@ export function Onboarding() {
                 </div>
               </div>
 
-              <div className="row" style={{ gap: '0.55rem', flexWrap: 'wrap' }}>
-                <button className="btn btn-ghost" type="button" onClick={() => setStep(0)}>
-                  Voltar
-                </button>
+              <div className="stack-sm">
+                <div className="row" style={{ gap: '0.55rem', flexWrap: 'wrap' }}>
+                  <button className="btn btn-ghost" type="button" onClick={() => setStep(0)}>
+                    Voltar
+                  </button>
+                  <button
+                    className="btn btn-primary"
+                    type="button"
+                    onClick={() => {
+                      if (!profileValid || nickStatus !== 'ok') {
+                        setShowProfileErrors(true)
+                        return
+                      }
+                      setStep(3)
+                      scrollPhoneContentToTop()
+                    }}
+                    style={{ flex: 1 }}
+                  >
+                    Continuar para as regras
+                  </button>
+                </div>
                 <button
-                  className="btn btn-primary"
+                  className="btn btn-ghost btn-block"
                   type="button"
                   onClick={() => {
                     if (!profileValid || nickStatus !== 'ok') {
@@ -479,9 +555,8 @@ export function Onboarding() {
                     setStep(2)
                     scrollPhoneContentToTop()
                   }}
-                  style={{ flex: 1 }}
                 >
-                  Continuar para as fotos
+                  Adicionar fotos iniciais (opcional)
                 </button>
               </div>
             </div>
@@ -498,16 +573,6 @@ export function Onboarding() {
               <div className="row" style={{ gap: '0.55rem', flexWrap: 'wrap' }}>
                 <button className="btn btn-ghost" type="button" onClick={() => setStep(1)}>
                   Voltar
-                </button>
-                <button
-                  className="btn btn-ghost"
-                  type="button"
-                  onClick={() => {
-                    setStep(3)
-                    scrollPhoneContentToTop()
-                  }}
-                >
-                  Pular
                 </button>
                 <button
                   className="btn btn-primary"
@@ -558,7 +623,7 @@ export function Onboarding() {
                 <span className="muted">{AI_CONSENT_TEXT}</span>
               </label>
               <div className="row" style={{ gap: '0.55rem', flexWrap: 'wrap' }}>
-                <button className="btn btn-ghost" type="button" onClick={() => setStep(2)}>
+                <button className="btn btn-ghost" type="button" onClick={() => setStep(1)}>
                   Voltar
                 </button>
                 <button
