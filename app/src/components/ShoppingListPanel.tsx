@@ -12,7 +12,9 @@ export function ShoppingListPanel({ week, onWeekChange, onBack }: ShoppingListPa
   const { state, dispatch } = useApp()
   const shop = getShopping(week)
   const checked = state.shopping[String(week)] ?? {}
+  const total = shop.items.length
   const done = shop.items.filter((i) => checked[i.id]).length
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0
 
   return (
     <div className="stack fade-in">
@@ -33,17 +35,21 @@ export function ShoppingListPanel({ week, onWeekChange, onBack }: ShoppingListPa
           </button>
         ))}
       </div>
-      <div className="card accent stack-sm">
-        <p className="eyebrow">
-          Semana {week} · {shop.phase}
-        </p>
-        <p style={{ margin: 0 }}>Meta {shop.kcal} kcal/dia</p>
-        <div className="row" style={{ flexWrap: 'wrap' }}>
-          <span className="stat-chip">Usados {shop.costUsed}</span>
-          <span className="stat-chip orange">Comprar {shop.costBuy}</span>
-          <span className="stat-chip">
-            {done}/{shop.items.length}
-          </span>
+      <div className="shop-week-bar">
+        <div className="shop-week-bar__meta">
+          <p className="eyebrow" style={{ margin: 0 }}>
+            Semana {week} · {shop.phase}
+          </p>
+          <p className="shop-week-bar__kcal">Meta {shop.kcal} kcal/dia</p>
+        </div>
+        <div className="shop-progress" aria-label={`${done} de ${total} itens marcados`}>
+          <div className="shop-progress__ring" style={{ ['--shop-pct' as string]: `${pct}` }}>
+            <span className="shop-progress__count">
+              <strong>{done}</strong>
+              <span>/{total}</span>
+            </span>
+          </div>
+          <span className="shop-progress__label">selecionados</span>
         </div>
       </div>
       <div className="stack-sm">
