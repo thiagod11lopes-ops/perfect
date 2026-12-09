@@ -1641,9 +1641,9 @@ function DeckTile({
           ? `${card.title} — Carta Perdida. Toque para ver detalhes`
           : showSchedule
             ? liveCountdown
-              ? `Abrir ${card.title} · ${timeLabel} · restam ${liveCountdown}`
-              : `Abrir ${card.title} · ${timeLabel}`
-            : `Abrir ${card.title}`
+              ? `Abrir ${card.title} · ${timeLabel} · restam ${liveCountdown} · +${formatCoins(card.coins)} moedas`
+              : `Abrir ${card.title} · ${timeLabel} · +${formatCoins(card.coins)} moedas`
+            : `Abrir ${card.title} · +${formatCoins(card.coins)} moedas`
       }
       onClick={(e) =>
         starLostVisual
@@ -1690,6 +1690,10 @@ function DeckTile({
               ) : null}
             </span>
           ) : null}
+          <span className="deck-back-coins">
+            <span>+{formatCoins(card.coins)}</span>
+            <CoinIcon size={12} />
+          </span>
           {showCurrentGlow ? <span className="deck-current-pulse" aria-hidden /> : null}
         </div>
         {starLostVisual ? (
