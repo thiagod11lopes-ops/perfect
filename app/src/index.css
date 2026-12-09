@@ -8114,24 +8114,33 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   border-radius: 12px;
 }
 
-/* Cartas-estrela na base: 1 / 2 / 3 na mesma fileira, lado a lado. */
+/* Cartas-estrela na base: 1 centralizada; 2 grandes em linha cheia; 3 compactas. */
 .deck-grid--stars {
   gap: 0.55rem;
   padding: 2px 0;
+  width: 100%;
 }
 
 .deck-grid--stars-1 {
   grid-template-columns: minmax(0, 1fr) !important;
-  max-width: 11.5rem;
+  width: min(100%, 11rem);
+  max-width: 11rem;
   margin-inline: auto;
+  justify-items: center;
 }
 
 .deck-grid--stars-2 {
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  gap: 0.7rem;
 }
 
 .deck-grid--stars-3 {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  width: 100%;
+  max-width: none;
 }
 
 .deck-grid--stars .deck-card--star-row {
@@ -8145,6 +8154,16 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   border-radius: 14px;
 }
 
+.deck-grid--stars-1 .deck-card--star-row .deck-card-shell {
+  min-height: 9.2rem;
+  border-radius: 16px;
+}
+
+.deck-grid--stars-2 .deck-card--star-row .deck-card-shell {
+  min-height: 11rem;
+  border-radius: 16px;
+}
+
 .deck-grid--stars-3 .deck-card--star-row .deck-card-shell {
   min-height: 6.2rem;
   border-radius: 12px;
@@ -8152,6 +8171,10 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 
 .deck-grid--stars .deck-card--star-row .deck-back-label.is-day-challenge-label {
   font-size: clamp(0.95rem, 4.2vw, 1.15rem);
+}
+
+.deck-grid--stars-2 .deck-card--star-row .deck-back-label.is-day-challenge-label {
+  font-size: clamp(1.05rem, 4.6vw, 1.28rem);
 }
 
 .deck-grid--stars-3 .deck-card--star-row .deck-back-label.is-day-challenge-label {
@@ -8164,13 +8187,28 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .phone-app .deck-grid--stars-1 {
-  max-width: 9.5rem;
+  width: min(100%, 9.25rem);
+  max-width: 9.25rem;
+}
+
+.phone-app .deck-grid--stars-2 {
+  gap: 0.55rem;
 }
 
 .phone-app .deck-grid--stars .deck-card--star-row .deck-card-shell {
   aspect-ratio: 3 / 4;
   min-height: 6.5rem;
   border-radius: 12px;
+}
+
+.phone-app .deck-grid--stars-1 .deck-card--star-row .deck-card-shell {
+  min-height: 8rem;
+  border-radius: 14px;
+}
+
+.phone-app .deck-grid--stars-2 .deck-card--star-row .deck-card-shell {
+  min-height: 9.6rem;
+  border-radius: 14px;
 }
 
 .phone-app .deck-grid--stars-3 .deck-card--star-row .deck-card-shell {
@@ -8182,6 +8220,10 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   font-size: clamp(0.82rem, 3.8vw, 1.05rem);
 }
 
+.phone-app .deck-grid--stars-2 .deck-card--star-row .deck-back-label {
+  font-size: clamp(0.92rem, 4.1vw, 1.12rem);
+}
+
 .phone-app .deck-grid--stars-3 .deck-card--star-row .deck-back-label {
   font-size: clamp(0.62rem, 2.9vw, 0.78rem);
 }
@@ -8189,6 +8231,12 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 .phone-app .deck-grid--stars .deck-card--star-row .deck-day-challenge-art {
   width: 64px;
   height: 64px;
+}
+
+.phone-app .deck-grid--stars-1 .deck-card--star-row .deck-day-challenge-art,
+.phone-app .deck-grid--stars-2 .deck-card--star-row .deck-day-challenge-art {
+  width: 78px;
+  height: 78px;
 }
 
 .phone-app .deck-grid--stars-3 .deck-card--star-row .deck-day-challenge-art {
@@ -8199,6 +8247,12 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 .deck-grid--stars .deck-card--star-row .deck-day-challenge-art {
   width: 76px;
   height: 76px;
+}
+
+.deck-grid--stars-1 .deck-card--star-row .deck-day-challenge-art,
+.deck-grid--stars-2 .deck-card--star-row .deck-day-challenge-art {
+  width: 92px;
+  height: 92px;
 }
 
 .deck-grid--stars-3 .deck-card--star-row .deck-day-challenge-art {
