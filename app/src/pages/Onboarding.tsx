@@ -431,7 +431,7 @@ export function Onboarding() {
             <p className="eyebrow">Bem-vindo ao desafio</p>
             <AccountAvatarMenu />
           </div>
-          <img className="logo-mark" src={publicUrl('/logo.png?v=perfect-mark-20261209')} alt={brand.name} />
+          <img className="logo-mark" src={publicUrl('/logo.jpg?v=perfect-circle-20261209')} alt={brand.name} />
           <h1 className="display h1">Do zero ao topo em 28 dias</h1>
           <div className="row" style={{ flexWrap: 'wrap' }}>
             <span className="stat-chip orange">28 dias</span>

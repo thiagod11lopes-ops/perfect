@@ -437,20 +437,24 @@ img {
 
 .logo-mark {
   display: block;
-  width: min(240px, 74%);
+  width: min(220px, 68vw);
+  aspect-ratio: 1 / 1;
+  height: auto;
   margin: 0 auto 0.85rem;
   background: #000;
-  border-radius: 18px;
-  object-fit: contain;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center;
+  overflow: hidden;
   box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55);
 }
 
 /* Onboarding hero only — 75% of default .logo-mark (logo só existe nesta página) */
 .main .hero-panel > .logo-mark {
-  width: min(180px, 55.5%);
+  width: min(168px, 52vw);
   margin-bottom: 0.6375rem;
-  height: auto;
   background: #000;
+  border-radius: 50%;
 }
 
 .progress-track {
@@ -3392,16 +3396,19 @@ html.phone-ui #root {
 }
 
 .phone-app .logo-mark {
-  width: min(150px, 48%);
+  width: min(140px, 42vw);
   margin: 0 auto 0.55rem;
   background: #000;
-  border-radius: 14px;
+  border-radius: 50%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
 }
 
 .phone-app .main .hero-panel > .logo-mark {
-  width: min(112.5px, 36%);
+  width: min(112px, 34vw);
   margin-bottom: 0.4125rem;
   background: #000;
+  border-radius: 50%;
 }
 
 .phone-app .stat-chip {
@@ -13255,12 +13262,15 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .login-sheet__logo {
-  width: 72px;
-  height: 72px;
-  object-fit: contain;
+  width: 84px;
+  height: 84px;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  object-position: center;
   margin-bottom: 0.25rem;
   background: #000;
-  border-radius: 16px;
+  border-radius: 50%;
+  overflow: hidden;
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45);
 }
 
@@ -13504,9 +13514,11 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .phone-app .login-sheet__logo {
-  width: 64px;
-  height: 64px;
+  width: 72px;
+  height: 72px;
   background: #000;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .screening-q {
