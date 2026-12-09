@@ -8,6 +8,7 @@ import { LoginGate } from './components/LoginGate'
 import { MobileLayout } from './components/MobileLayout'
 import { PhoneAppRoot } from './components/PhoneAppRoot'
 import { PhoneShell } from './components/PhoneShell'
+import { ReminderHost } from './components/ReminderHost'
 import { Account } from './pages/Account'
 import { DataPrivacy } from './pages/DataPrivacy'
 import { Admin } from './pages/Admin'
@@ -164,6 +165,7 @@ function AppRoutes() {
 export default function App() {
   return (
     <AppProvider>
+      <ReminderHost />
       <BrowserRouter basename={routerBasename()}>
         <CoinsDisplayProvider>
           <LoginGate>

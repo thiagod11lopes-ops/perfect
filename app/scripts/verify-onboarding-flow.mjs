@@ -43,17 +43,19 @@ await page.fill('#profile-birth', `${year - 30}-01-01`)
 check('idade automática', (await has(/Idade: 30 anos/)) || (await has(/Idade: 31 anos/)))
 check('mensagem de menor some com data válida', !(await has(/apenas para maiores de 18 anos/)))
 
-// 3) valores absurdos
+// 3) valores absurdos (meta agora é slider 0–5 kg nos 28 dias)
 await page.selectOption('#profile-sex', 'F')
 await page.fill('#profile-weight', '5')
 await page.fill('#profile-height', '20')
-await page.fill('#profile-goal', '90')
+const goalInput = page.locator('#profile-goal')
+check('meta limitada a 5 kg no seletor', (await goalInput.getAttribute('max')) === '5')
+await goalInput.fill('5')
 check('peso absurdo recusado', await has(/Peso deve ficar entre/))
 check('altura absurda recusada', await has(/Altura em cm/))
-check('meta absurda recusada', await has(/Meta em kg/))
 await page.fill('#profile-weight', '78,5')
 await page.fill('#profile-height', '165')
-await page.fill('#profile-goal', '6')
+await page.getByRole('button', { name: '5 kg', exact: true }).click()
+check('atalho de meta 5 kg seleciona o valor', (await goalInput.inputValue()) === '5')
 
 // 4) triagem: gestante bloqueia
 const radio = (id, v) => page.locator(`input[name="screening-${id}"][value="${v}"]`)
