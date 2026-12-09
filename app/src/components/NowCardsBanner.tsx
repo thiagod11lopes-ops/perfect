@@ -20,13 +20,62 @@ function formatRemain(ms: number) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
-function minutesUntil(startMinutes: number, nowMinutes: number) {
+function etaParts(startMinutes: number, nowMinutes: number) {
   const diff = startMinutes - nowMinutes
-  if (diff <= 0) return 'agora'
-  if (diff < 60) return `em ${diff} min`
-  const h = Math.floor(diff / 60)
-  const m = diff % 60
-  return m ? `em ${h}h${String(m).padStart(2, '0')}` : `em ${h}h`
+  if (diff <= 0) return { mode: 'now' as const }
+  if (diff < 60) return { mode: 'min' as const, minutes: diff }
+  return {
+    mode: 'hm' as const,
+    hours: Math.floor(diff / 60),
+    minutes: diff % 60,
+  }
+}
+
+function EtaBadge({
+  startMinutes,
+  nowMinutes,
+}: {
+  startMinutes: number
+  nowMinutes: number
+}) {
+  const eta = etaParts(startMinutes, nowMinutes)
+  if (eta.mode === 'now') {
+    return (
+      <span className="now-eta is-now" aria-label="agora">
+        <span className="now-eta__label">Status</span>
+        <span className="now-eta__value">agora</span>
+      </span>
+    )
+  }
+  if (eta.mode === 'min') {
+    return (
+      <span className="now-eta" aria-label={`em ${eta.minutes} minutos`}>
+        <span className="now-eta__label">Em</span>
+        <span className="now-eta__value">
+          {eta.minutes}
+          <span className="now-eta__unit">min</span>
+        </span>
+      </span>
+    )
+  }
+  return (
+    <span
+      className="now-eta"
+      aria-label={`em ${eta.hours} horas${eta.minutes ? ` e ${eta.minutes} minutos` : ''}`}
+    >
+      <span className="now-eta__label">Em</span>
+      <span className="now-eta__value">
+        {eta.hours}
+        <span className="now-eta__unit">h</span>
+        {eta.minutes > 0 ? (
+          <>
+            {String(eta.minutes).padStart(2, '0')}
+            <span className="now-eta__unit">m</span>
+          </>
+        ) : null}
+      </span>
+    </span>
+  )
 }
 
 interface Props {
@@ -55,10 +104,14 @@ export function NowCardsBanner({ cards, nowMs, clockMinutes, onOpen }: Props) {
     return (
       <section className="now-cards now-cards--idle" aria-label="Próxima carta">
         <p className="eyebrow">Nenhuma carta aberta agora</p>
-        <p className="now-cards-next">
-          Próxima: <strong>{next.title}</strong> às {formatUnlockTime(next.windowStartMinutes)}{' '}
-          <span className="muted">({minutesUntil(next.windowStartMinutes, clockMinutes)})</span>
-        </p>
+        <div className="now-cards-next">
+          <div className="now-cards-next__copy">
+            <span className="now-cards-next__label">Próxima</span>
+            <strong>{next.title}</strong>
+            <span className="now-cards-next__at">às {formatUnlockTime(next.windowStartMinutes)}</span>
+          </div>
+          <EtaBadge startMinutes={next.windowStartMinutes} nowMinutes={clockMinutes} />
+        </div>
       </section>
     )
   }
@@ -80,9 +133,20 @@ export function NowCardsBanner({ cards, nowMs, clockMinutes, onOpen }: Props) {
                   {KIND_LABEL[card.kind] ?? card.kind} · +{formatCoins(card.coins)} moedas
                 </span>
               </div>
-              <span className={`now-card-timer${urgent ? ' is-urgent' : ''}`}>
-                {remain != null ? `restam ${formatRemain(remain)}` : 'Disponível'}
-              </span>
+              {remain != null ? (
+                <span
+                  className={`now-eta now-eta--live${urgent ? ' is-urgent' : ''}`}
+                  aria-label={`restam ${formatRemain(remain)}`}
+                >
+                  <span className="now-eta__label">Restam</span>
+                  <span className="now-eta__value">{formatRemain(remain)}</span>
+                </span>
+              ) : (
+                <span className="now-eta is-now">
+                  <span className="now-eta__label">Status</span>
+                  <span className="now-eta__value">livre</span>
+                </span>
+              )}
               <button
                 type="button"
                 className="btn btn-primary btn-sm"

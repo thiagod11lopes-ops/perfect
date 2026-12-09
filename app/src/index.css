@@ -13280,9 +13280,108 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .now-cards .eyebrow,
-.now-cards-next,
 .now-cards-more {
   margin: 0;
+}
+
+.now-cards-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.now-cards-next__copy {
+  display: grid;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.now-cards-next__label {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 186, 110, 0.85);
+}
+
+.now-cards-next__copy strong {
+  font-size: 1.02rem;
+  letter-spacing: -0.01em;
+  color: #fff8f1;
+}
+
+.now-cards-next__at {
+  font-size: 0.8rem;
+  color: rgba(255, 248, 241, 0.58);
+}
+
+.now-eta {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 0.08rem;
+  min-width: 4.4rem;
+  padding: 0.42rem 0.62rem 0.48rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 186, 110, 0.38);
+  background:
+    linear-gradient(160deg, rgba(255, 152, 55, 0.28), rgba(255, 255, 255, 0.04) 55%),
+    rgba(0, 0, 0, 0.38);
+  box-shadow:
+    0 10px 22px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  text-align: center;
+}
+
+.now-eta__label {
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 210, 160, 0.82);
+}
+
+.now-eta__value {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 1.12rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: #fff8f1;
+}
+
+.now-eta__unit {
+  margin-left: 0.08rem;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  color: rgba(255, 210, 160, 0.88);
+}
+
+.now-eta.is-now {
+  border-color: rgba(62, 207, 142, 0.4);
+  background:
+    linear-gradient(160deg, rgba(62, 207, 142, 0.22), rgba(255, 255, 255, 0.03) 55%),
+    rgba(0, 0, 0, 0.35);
+}
+
+.now-eta.is-now .now-eta__label {
+  color: rgba(184, 255, 217, 0.85);
+}
+
+.now-eta--live.is-urgent {
+  border-color: rgba(255, 92, 92, 0.55);
+  background:
+    linear-gradient(160deg, rgba(255, 92, 92, 0.28), rgba(255, 255, 255, 0.03) 55%),
+    rgba(0, 0, 0, 0.4);
+}
+
+.now-eta--live.is-urgent .now-eta__label,
+.now-eta--live.is-urgent .now-eta__value {
+  color: #ffb4b4;
 }
 
 .now-cards-list {
@@ -13311,20 +13410,23 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   font-size: 0.8rem;
 }
 
-.now-card-timer {
+.now-card-row .now-eta {
   grid-area: timer;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  font-size: 0.95rem;
-}
-
-.now-card-timer.is-urgent {
-  color: var(--danger);
 }
 
 .now-card-row .btn {
   grid-area: btn;
   width: 100%;
+}
+
+.phone-app .now-eta {
+  min-width: 4.1rem;
+  padding: 0.38rem 0.55rem 0.42rem;
+  border-radius: 12px;
+}
+
+.phone-app .now-eta__value {
+  font-size: 1.02rem;
 }
 .deck-hold-notice {
   margin: 0 0 0.6rem;
