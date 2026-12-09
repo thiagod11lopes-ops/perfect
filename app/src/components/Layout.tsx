@@ -32,8 +32,8 @@ export function Layout() {
   const links = [
     { to: '/hidratacao', label: 'Hidratação', kind: 'water' as const },
     { to: '/treino', label: 'Treino', ico: '🏋' },
-    { to: '/dieta', label: 'Dieta', ico: '🍽' },
     { to: '/', label: 'Hoje', ico: '◉', end: true as const },
+    { to: '/dieta', label: 'Dieta', ico: '🍽' },
     { to: '/mais', label: 'Mais', kind: 'mais' as const },
   ]
 
