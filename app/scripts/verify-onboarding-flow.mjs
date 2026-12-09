@@ -19,8 +19,8 @@ await page.reload({ waitUntil: 'networkidle' })
 await page.getByRole('button', { name: 'Começar inscrição' }).click()
 
 const next = page.getByRole('button', { name: 'Continuar para as regras' })
-const onRules = () => page.getByText('10 regras de ouro').first().isVisible().catch(() => false)
-const onFotos = () => page.getByText('Fotos iniciais').first().isVisible().catch(() => false)
+const onRules = () => page.getByRole('heading', { name: '10 regras de ouro' }).isVisible().catch(() => false)
+const onFotos = () => page.getByRole('heading', { name: 'Fotos iniciais' }).isVisible().catch(() => false)
 
 // 1) vazio: todos os obrigatórios acusam erro e não avança
 await next.click()
