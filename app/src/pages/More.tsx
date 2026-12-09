@@ -12,7 +12,7 @@ import { DEV_TOOLS_ENABLED } from '../utils/devTools'
 import { formatCoins } from '../utils/format'
 import { publicUrl } from '../utils/publicUrl'
 
-type Tab = 'menu' | 'rules' | 'water' | 'dev'
+type Tab = 'menu' | 'settings' | 'rules' | 'water' | 'dev'
 
 export function More() {
   const { state, dispatch } = useApp()
@@ -43,6 +43,69 @@ export function More() {
     const value = Math.max(0, Math.floor(Number(devCoinsDraft) || 0))
     dispatch({ type: 'SET_DEV_COINS', coins: value })
     setDevCoinsDraft(String(value))
+  }
+
+  if (tab === 'settings') {
+    return (
+      <div className="stack fade-in">
+        <button type="button" className="btn btn-ghost btn-sm" style={{ width: 'fit-content' }} onClick={() => setTab('menu')}>
+          ← Voltar
+        </button>
+        <header className="stack-sm">
+          <h1 className="display h1">Configurações</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            Privacidade, dados da conta, backup e saída do app.
+          </p>
+        </header>
+        <div className="stack-sm">
+          <Link to={path('/privacidade')} className="check-row">
+            <span className="check-box">🔒</span>
+            <span>
+              <strong>Privacidade e termos</strong>
+              <br />
+              <span className="muted">Política de Privacidade e Termos de Uso</span>
+            </span>
+            <span className="muted">abrir</span>
+          </Link>
+          <Link to={path('/dados')} className="check-row">
+            <span className="check-box">🛡</span>
+            <span>
+              <strong>Privacidade e dados</strong>
+              <br />
+              <span className="muted">Lembretes, exportar e apagar meus dados</span>
+            </span>
+            <span className="muted">abrir</span>
+          </Link>
+          <Link to={path('/conta')} className="check-row">
+            <span className="check-box">☁</span>
+            <span>
+              <strong>Conta e backup</strong>
+              <br />
+              <span className="muted">Entrar, salvar na nuvem, trocar de aparelho</span>
+            </span>
+            <span className="muted">abrir</span>
+          </Link>
+          <button
+            type="button"
+            className="check-row"
+            onClick={() => {
+              if (!confirm('Sair e excluir todos os dados salvos neste dispositivo?')) return
+              dispatch({ type: 'RESET' })
+              localStorage.removeItem('zero-ao-topo-mvp-v1')
+              window.location.href = publicUrl(path('/onboarding'))
+            }}
+          >
+            <span className="check-box">⎋</span>
+            <span>
+              <strong>Sair</strong>
+              <br />
+              <span className="muted">Exclui todos os dados deste dispositivo</span>
+            </span>
+            <span className="muted">sair</span>
+          </button>
+        </div>
+      </div>
+    )
   }
 
   if (tab === 'rules') {
@@ -298,21 +361,15 @@ export function More() {
       <AdminControlCard />
 
       <div className="stack-sm">
-        <Link to={path('/privacidade')} className="check-row">
-          <span className="check-box">🔒</span>
-          <span><strong>Privacidade e termos</strong><br /><span className="muted">Política de Privacidade e Termos de Uso</span></span>
+        <button type="button" className="check-row" onClick={() => setTab('settings')}>
+          <span className="check-box">⚙</span>
+          <span>
+            <strong>Configurações</strong>
+            <br />
+            <span className="muted">Privacidade, termos, dados, conta e sair</span>
+          </span>
           <span className="muted">abrir</span>
-        </Link>
-        <Link to={path('/dados')} className="check-row">
-          <span className="check-box">🛡</span>
-          <span><strong>Privacidade e dados</strong><br /><span className="muted">Lembretes, exportar e apagar meus dados</span></span>
-          <span className="muted">abrir</span>
-        </Link>
-        <Link to={path('/conta')} className="check-row">
-          <span className="check-box">☁</span>
-          <span><strong>Conta e backup</strong><br /><span className="muted">Entrar, salvar na nuvem, trocar de aparelho</span></span>
-          <span className="muted">abrir</span>
-        </Link>
+        </button>
         <Link to={path('/premio')} className="check-row">
           <span className="check-box">🏆</span>
           <span><strong>Meu prêmio</strong><br /><span className="muted">Código e como resgatar</span></span>
@@ -351,24 +408,6 @@ export function More() {
             <span className="muted">{devMode ? 'DEV' : 'abrir'}</span>
           </button>
         ) : null}
-        <button
-          type="button"
-          className="check-row"
-          onClick={() => {
-            if (!confirm('Sair e excluir todos os dados salvos neste dispositivo?')) return
-            dispatch({ type: 'RESET' })
-            localStorage.removeItem('zero-ao-topo-mvp-v1')
-            window.location.href = publicUrl(path('/onboarding'))
-          }}
-        >
-          <span className="check-box">⎋</span>
-          <span>
-            <strong>Sair</strong>
-            <br />
-            <span className="muted">Exclui todos os dados deste dispositivo</span>
-          </span>
-          <span className="muted">sair</span>
-        </button>
       </div>
 
       <section className="card stack-sm">
