@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PageCoinsChip } from '../components/CoinsDisplay'
+import {
+  ShoppingListIntroModal,
+  shouldSkipShopIntro,
+} from '../components/ShoppingListIntroModal'
 import { ShoppingListPanel } from '../components/ShoppingListPanel'
 import { getEffectiveDiet } from '../data/adminContent'
 import { getSubstitutions, mealLabels, substitutionNote } from '../data/substitutions'
@@ -18,12 +22,28 @@ export function Diet() {
   const [week, setWeek] = useState<1 | 2 | 3 | 4>(ctx.week)
   const [showSubs, setShowSubs] = useState(false)
   const [showShop, setShowShop] = useState(false)
+  const [shopIntroOpen, setShopIntroOpen] = useState(false)
   const diet = getEffectiveDiet(week)
   const subs = getSubstitutions(week)
   const day = getDay(ctx.dateKey)
   const isCurrent = week === ctx.week
   /** Só mostra Feito/Pendente quando o desafio já começou. */
   const trackable = isCurrent && ctx.started
+
+  const openShoppingList = () => {
+    setShowSubs(false)
+    setShopIntroOpen(false)
+    setShowShop(true)
+  }
+
+  const requestShoppingList = () => {
+    setShowSubs(false)
+    if (shouldSkipShopIntro()) {
+      openShoppingList()
+      return
+    }
+    setShopIntroOpen(true)
+  }
 
   if (showShop) {
     return (
@@ -37,6 +57,11 @@ export function Diet() {
 
   return (
     <div className="stack fade-in">
+      <ShoppingListIntroModal
+        open={shopIntroOpen}
+        onClose={() => setShopIntroOpen(false)}
+        onContinue={openShoppingList}
+      />
       <header className="stack-sm">
         <div className="page-eyebrow-row">
           <p className="eyebrow">Plano alimentar</p>
@@ -46,14 +71,7 @@ export function Diet() {
           <h1 className="display h1" style={{ margin: 0 }}>
             Dieta
           </h1>
-          <button
-            type="button"
-            className="diet-shop-btn"
-            onClick={() => {
-              setShowSubs(false)
-              setShowShop(true)
-            }}
-          >
+          <button type="button" className="diet-shop-btn" onClick={requestShoppingList}>
             <span className="diet-shop-btn__glow" aria-hidden />
             <span className="diet-shop-btn__icon" aria-hidden>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
