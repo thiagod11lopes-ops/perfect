@@ -30,7 +30,7 @@ export function Layout() {
   }, [state.profile.weight, state.daily, state.dayQueues, ctx.dateKey])
 
   const links = [
-    { to: '/hidratacao', label: 'Hidratação', kind: 'water' as const },
+    { to: '/hidratacao', label: 'Líquido', kind: 'water' as const },
     { to: '/treino', label: 'Treino', ico: '🏋' },
     { to: '/dieta', label: 'Dieta', ico: '🍽' },
     { to: '/', label: 'Hoje', ico: '◉', end: true as const },

@@ -37,7 +37,7 @@ export function MobileLayout() {
   }, [state.profile.weight, state.daily, state.dayQueues, ctx.dateKey])
 
   const links = [
-    { to: path('/hidratacao'), label: 'Hidratação', kind: 'water' as const },
+    { to: path('/hidratacao'), label: 'Líquido', kind: 'water' as const },
     { to: path('/treino'), label: 'Treino', ico: '🏋' },
     { to: path('/dieta'), label: 'Dieta', ico: '🍽' },
     { to: path('/'), label: 'Hoje', end: true as const, kind: 'hoje' as const },
