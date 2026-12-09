@@ -74,7 +74,7 @@ function endpoint(path: string) {
 }
 
 /** Sem Firebase Functions: mock local (dev/testes). */
-function useLocalMock() {
+function isLocalLeaderboardMock() {
   return !hasApi()
 }
 
@@ -87,7 +87,7 @@ export async function checkNicknameAvailability(nickname: string): Promise<{
   const format = nicknameFormatError(nickname)
   if (format) return { ok: false, available: false, error: format }
 
-  if (useLocalMock()) {
+  if (isLocalLeaderboardMock()) {
     const store = readLocal()
     const norm = nickname.trim().normalize('NFC').toLowerCase()
     const owner = store.nicknames[norm]
@@ -129,7 +129,7 @@ export async function claimNicknameRemote(nickname: string): Promise<{
   const format = nicknameFormatError(nickname)
   if (format) return { ok: false, error: format }
 
-  if (useLocalMock()) {
+  if (isLocalLeaderboardMock()) {
     const store = readLocal()
     const display = nickname.trim().normalize('NFC')
     const norm = display.toLowerCase()
@@ -188,7 +188,7 @@ export async function syncLeaderboardRemote(scores: {
   seasonCoins: number
   seasonId?: string
 }): Promise<{ ok: boolean; error?: string }> {
-  if (useLocalMock()) {
+  if (isLocalLeaderboardMock()) {
     const store = readLocal()
     const mine = store.board[localUid()]
     if (!mine?.nicknameNorm) return { ok: false, error: 'Defina um apelido antes.' }
@@ -219,7 +219,7 @@ export async function syncLeaderboardRemote(scores: {
 }
 
 export async function purgeLeaderboardRemote(): Promise<{ ok: boolean; error?: string }> {
-  if (useLocalMock()) {
+  if (isLocalLeaderboardMock()) {
     const store = readLocal()
     const mine = store.board[localUid()]
     if (mine?.nicknameNorm) delete store.nicknames[mine.nicknameNorm]
@@ -242,7 +242,7 @@ export async function fetchLeaderboardRemote(
   board: LeaderboardBoard,
   limit = 50,
 ): Promise<LeaderboardResponse> {
-  if (useLocalMock()) {
+  if (isLocalLeaderboardMock()) {
     const store = readLocal()
     const rows = Object.entries(store.board).map(([uid, row]) => ({
       uid,
