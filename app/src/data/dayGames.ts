@@ -35,7 +35,8 @@ export const DAY_GAMES: DayGameDef[] = [
     proofHint: 'Escolha a aposta, gire a roleta e encerre a carta ao terminar.',
     coins: 0,
     embedPath: '/games/slot-machine/index.html',
-    enabled: true,
+    /** Removida do ciclo diário — mantida no catálogo desligada. */
+    enabled: false,
   },
   {
     id: 'workout-vision',
@@ -162,9 +163,8 @@ export function hashDateKey(dateKey: string): number {
   return h >>> 0
 }
 
-/** Um entretenimento por dia, nesta ordem; reinicia após os 5 (seg → roleta … sex → caça-palavras; sáb → roleta). */
+/** Um entretenimento por dia, nesta ordem; reinicia após os 4 (seg → memória … qui → caça-palavras; sex → memória). */
 export const ENTERTAINMENT_GAME_CYCLE: DayGameId[] = [
-  'slot-machine',
   'memory-match',
   'quiz',
   'neonophis',
