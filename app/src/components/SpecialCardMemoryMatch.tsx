@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { CoinIcon } from './CoinIcon'
+import { GamePreviewShot } from './GamePreviewShot'
 import { MemoryMatchBoard } from './MemoryMatchBoard'
 import {
   MEMORY_MATCH_LEVELS,
@@ -65,6 +66,7 @@ export function SpecialCardMemoryMatch({
 
   return (
     <div className="skill-mission skill-mission--intro skill-mission--memory-intro">
+      <GamePreviewShot gameId="memory-match" alt="Memória do treino" />
       <p className="display h2 skill-mission-title">Memória do treino</p>
       <p className="skill-mission-lead">
         Encontre os pares de exercícios em <strong>1 minuto</strong>. Escolha o nível:

@@ -8408,86 +8408,30 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   z-index: 1;
 }
 
-.game-card-modal-panel--cover {
-  width: min(320px, 100%);
-  height: auto;
-  max-height: calc(100vh - 2rem);
-  gap: 0;
-  padding: 0.7rem 0.75rem 0.85rem;
-  display: flex;
-  flex-direction: column;
-  background:
-    radial-gradient(circle at 30% 18%, rgba(240, 112, 0, 0.32), transparent 46%),
-    linear-gradient(145deg, #1c1210 0%, #0d0d0f 55%, #1a0f0c 100%);
-  border: 1px solid rgba(240, 112, 0, 0.38);
-  box-shadow:
-    0 22px 48px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-}
-
-.game-card-cover {
-  display: grid;
-  gap: 0.7rem;
-  justify-items: stretch;
-}
-
-.game-card-cover__top {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.game-cover-art {
-  display: grid;
-  gap: 0.45rem;
-  justify-items: center;
-}
-
-.game-cover-art__frame {
+.game-preview-shot {
   width: 100%;
-  border-radius: 16px;
+  margin: 0 0 0.55rem;
+  border-radius: 14px;
   overflow: hidden;
   border: 1px solid rgba(255, 210, 120, 0.28);
+  background: rgba(0, 0, 0, 0.35);
   box-shadow:
-    0 12px 28px rgba(0, 0, 0, 0.35),
+    0 10px 24px rgba(0, 0, 0, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-.game-cover-art__svg {
+.game-preview-shot__img {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 5 / 4;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: center;
 }
 
-.game-cover-art__caption {
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-size: 1.05rem;
-  font-weight: 750;
-  letter-spacing: -0.015em;
-  color: #fff8f1;
-  text-align: center;
-}
-
-.game-card-cover__play {
-  margin-top: 0.1rem;
-}
-
-.game-card-cover__locked {
-  margin: 0;
-  text-align: center;
-  font-size: 0.75rem;
-}
-
-.phone-app .game-card-modal-panel--cover {
-  width: min(100%, 19rem);
-  max-width: 100%;
-  align-self: center;
-  padding: 0.62rem 0.65rem 0.75rem;
-  border-radius: 16px;
-}
-
-.phone-app .game-cover-art__caption {
-  font-size: 0.95rem;
+.phone-app .game-preview-shot {
+  margin-bottom: 0.45rem;
+  border-radius: 12px;
 }
 
 .phone-app .game-card-modal-panel {

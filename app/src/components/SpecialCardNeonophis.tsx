@@ -3,6 +3,7 @@ import {
   type PerfectSnakeCompletePayload,
   type PerfectSnakeWinRewardPayload,
 } from './PerfectSnakeEmbed'
+import { GamePreviewShot } from './GamePreviewShot'
 
 export type NeonophisCompletePayload = PerfectSnakeCompletePayload
 
@@ -59,6 +60,7 @@ export function SpecialCardNeonophis({
 
   return (
     <div className="skill-mission skill-mission--intro">
+      <GamePreviewShot gameId="neonophis" alt="Missão de Habilidade" />
       <p className="display h2 skill-mission-title">Missão de Habilidade</p>
       <p className="skill-mission-lead">
         Colete <strong>{targetCoins} halteres</strong> em{' '}

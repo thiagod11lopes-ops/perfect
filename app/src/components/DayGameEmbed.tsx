@@ -44,7 +44,6 @@ type DayGameEmbedProps = {
   onSettled: (outcome: SpecialRouletteOutcome) => void
   workoutVisionExercise?: { label: string; lift: string }
   sleepDeadlineLabel?: string
-  workoutVisionAutoStart?: boolean
   onWorkoutVisionPhaseChange?: (phase: WorkoutVisionPhase) => void
   onWorkoutVisionComplete?: (payload: WorkoutVisionCompletePayload) => void
   onWorkoutVisionDefer?: () => void
@@ -82,7 +81,6 @@ export function DayGameEmbed({
   onSettled,
   workoutVisionExercise,
   sleepDeadlineLabel = '23:00',
-  workoutVisionAutoStart = false,
   onWorkoutVisionPhaseChange,
   onWorkoutVisionComplete,
   onWorkoutVisionDefer,
@@ -126,7 +124,6 @@ export function DayGameEmbed({
           lift={workoutVisionExercise.lift}
           sleepDeadlineLabel={sleepDeadlineLabel}
           sessionKey={sessionKey}
-          autoStartEmbed={workoutVisionAutoStart}
           onBusyChange={onBusyChange}
           onPhaseChange={onWorkoutVisionPhaseChange}
           onComplete={(payload) => onWorkoutVisionComplete?.(payload)}

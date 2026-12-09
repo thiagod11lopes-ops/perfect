@@ -1,4 +1,5 @@
 import { CoinIcon } from './CoinIcon'
+import { GamePreviewShot } from './GamePreviewShot'
 import { WORD_SEARCH_LEVELS, type WordSearchLevel } from '../data/wordSearchLevels'
 
 type Props = {
@@ -9,6 +10,7 @@ type Props = {
 export function SpecialCardWordSearchIntro({ onPickLevel }: Props) {
   return (
     <div className="skill-mission skill-mission--intro skill-mission--wordsearch skill-mission--wordsearch-intro">
+      <GamePreviewShot gameId="word-search" alt="Caça-palavras" />
       <p className="skill-mission-lead">
         Encontre os nomes dos exercícios na grade. Escolha o nível:
       </p>
