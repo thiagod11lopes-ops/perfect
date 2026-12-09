@@ -25,6 +25,7 @@ import {
 import { ageFromBirthDate, validateProfile, type ProfileField } from '../data/profileValidation'
 import type { ProgressPoseId } from '../data/progressCycle'
 import { defaultStartDateKey } from '../data/startDate'
+import { AccountAvatarMenu } from '../components/AccountAvatarMenu'
 import { ProgressPhotosEditor } from '../components/ProgressPhotosEditor'
 import { StartDatePicker } from '../components/StartDatePicker'
 import type { Profile } from '../data/types'
@@ -257,9 +258,12 @@ export function Onboarding() {
   return (
     <div className="app-shell">
       <main className="main fade-in" style={isMobileSim ? undefined : { maxWidth: 720 }}>
+        <div className="page-eyebrow-row onboarding-account-row">
+          <p className="eyebrow">Bem-vindo ao desafio</p>
+          <AccountAvatarMenu />
+        </div>
         <div className="hero-panel stack">
           <img className="logo-mark" src={publicUrl('/logo.png?v=do-zero-cinza-solido')} alt={brand.name} />
-          <p className="eyebrow">Bem-vindo ao desafio</p>
           <h1 className="display h1">Do zero ao topo em 28 dias</h1>
           <div className="row" style={{ flexWrap: 'wrap' }}>
             <span className="stat-chip orange">28 dias</span>
