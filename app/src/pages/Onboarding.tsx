@@ -69,7 +69,7 @@ const exampleProfile: Profile = {
   sex: 'M',
   weight: '78',
   height: '175',
-  goalKg: '5',
+  goalKg: '',
   health: 'Nenhum',
   meds: 'Não',
   allergies: 'Nenhuma',
