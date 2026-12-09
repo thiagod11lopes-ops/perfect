@@ -37,12 +37,10 @@ export function MobileLayout() {
   }, [state.profile.weight, state.daily, state.dayQueues, ctx.dateKey])
 
   const links = [
-    { to: path('/hidratacao'), label: 'Líquido', kind: 'water' as const },
+    { to: path('/hidratacao'), label: 'Hidratação', kind: 'water' as const },
     { to: path('/treino'), label: 'Treino', ico: '🏋' },
     { to: path('/dieta'), label: 'Dieta', ico: '🍽' },
     { to: path('/'), label: 'Hoje', end: true as const, kind: 'hoje' as const },
-    { to: path('/missao'), label: 'Missões', ico: '★' },
-    { to: path('/ranking'), label: 'Ranking', ico: '#' },
     { to: path('/mais'), label: 'Mais', kind: 'mais' as const },
   ]
 
@@ -54,7 +52,7 @@ export function MobileLayout() {
       <WaterMissionHost />
       <WeekUnlockHost />
 
-      <nav className="bottom-nav mobile-tabbar mobile-tabbar--7" aria-label="Navegação celular">
+      <nav className="bottom-nav mobile-tabbar" aria-label="Navegação celular">
         {links.map((l) => (
           <NavLink
             key={l.to}

@@ -30,12 +30,10 @@ export function Layout() {
   }, [state.profile.weight, state.daily, state.dayQueues, ctx.dateKey])
 
   const links = [
-    { to: '/hidratacao', label: 'Líquido', kind: 'water' as const },
+    { to: '/hidratacao', label: 'Hidratação', kind: 'water' as const },
     { to: '/treino', label: 'Treino', ico: '🏋' },
     { to: '/dieta', label: 'Dieta', ico: '🍽' },
     { to: '/', label: 'Hoje', ico: '◉', end: true as const },
-    { to: '/missao', label: 'Missões', ico: '★' },
-    { to: '/ranking', label: 'Ranking', ico: '#' },
     { to: '/mais', label: 'Mais', kind: 'mais' as const },
   ]
 
@@ -73,6 +71,14 @@ export function Layout() {
               {l.kind === 'mais' ? null : l.label}
             </NavLink>
           ))}
+          <NavLink to="/missao">
+            <span className="nav-ico">★</span>
+            Missões
+          </NavLink>
+          <NavLink to="/ranking">
+            <span className="nav-ico">#</span>
+            Ranking
+          </NavLink>
           <NavLink to="/progresso">
             <span className="nav-ico">↗</span>
             Progresso
@@ -92,7 +98,7 @@ export function Layout() {
       <WaterMissionHost />
       <WeekUnlockHost />
 
-      <nav className="bottom-nav bottom-nav--7" aria-label="Navegação principal">
+      <nav className="bottom-nav" aria-label="Navegação principal">
         {links.map((l) => (
           <NavLink
             key={l.to}

@@ -349,6 +349,24 @@ export function More() {
           <span><strong>Progresso e fotos</strong><br /><span className="muted">Peso e registros semanais</span></span>
           <span className="muted">abrir</span>
         </Link>
+        <Link to={path('/missao')} className="check-row">
+          <span className="check-box">★</span>
+          <span>
+            <strong>Missões</strong>
+            <br />
+            <span className="muted">Panorama jejum, água e superação</span>
+          </span>
+          <span className="muted">abrir</span>
+        </Link>
+        <Link to={path('/ranking')} className="check-row">
+          <span className="check-box">#</span>
+          <span>
+            <strong>Ranking</strong>
+            <br />
+            <span className="muted">Classificação, feitos e prêmios</span>
+          </span>
+          <span className="muted">abrir</span>
+        </Link>
         <button type="button" className="check-row" onClick={() => setTab('rules')}>
           <span className="check-box">✦</span>
           <span><strong>10 regras de ouro</strong><br /><span className="muted">Orientações dos 28 dias</span></span>
