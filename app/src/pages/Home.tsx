@@ -122,81 +122,83 @@ export function Home() {
           alignDisplayWithAppWallet(0)
         }}
       />
-      <header className="home-hero-card">
-        <div className="home-hero-main">
-          <p className="eyebrow">
-            Dia {ctx.day}/28 · {weekdayLabel(now)} · {weekLabel}
-            {devMode ? ' · DEV' : ''}
-          </p>
-          <h1 className="display h1" style={{ margin: 0 }}>
-            Olá, {firstName}
-          </h1>
-        </div>
-        <PageCoinsChip className="home-hero-coins" />
-      </header>
-
-      <section className="coin-economy-panel" aria-label="Progresso do desafio">
-        <div className="coin-economy-split">
-          <div className="coin-economy-row">
-            <div className="coin-economy-copy">
-              <span className="eyebrow">Crescimento</span>
-              <strong>
-                {challenge.percent}%
-                {' · '}
-                {challenge.lost}{' '}
-                {challenge.lost === 1 ? 'carta perdida' : 'cartas perdidas'}
-              </strong>
-            </div>
-            <div
-              className="progress-track coin-economy-track"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={challenge.percent}
-              aria-label="Crescimento do desafio"
-            >
-              <div
-                className={`progress-fill${challengeTone}`}
-                style={{ width: `${challenge.percent}%` }}
-              />
-            </div>
+      <header className="home-hero-card" aria-label="Resumo do dia">
+        <div className="home-hero-top">
+          <div className="home-hero-main">
+            <p className="eyebrow">
+              Dia {ctx.day}/28 · {weekdayLabel(now)} · {weekLabel}
+              {devMode ? ' · DEV' : ''}
+            </p>
+            <h1 className="display h1" style={{ margin: 0 }}>
+              Olá, {firstName}
+            </h1>
           </div>
+          <PageCoinsChip className="home-hero-coins" />
+        </div>
 
-          {ctx.unlockProgress.nextWeek ? (
+        <div className="home-hero-progress" aria-label="Progresso do desafio">
+          <div className="coin-economy-split">
             <div className="coin-economy-row">
               <div className="coin-economy-copy">
-                <span className="eyebrow">Liberar semana {ctx.unlockProgress.nextWeek}</span>
+                <span className="eyebrow">Crescimento</span>
                 <strong>
-                  {ctx.unlockProgress.remaining === 1
-                    ? 'Falta 1 moeda'
-                    : `Faltam ${formatCoins(ctx.unlockProgress.remaining)} moedas`}
+                  {challenge.percent}%
+                  {' · '}
+                  {challenge.lost}{' '}
+                  {challenge.lost === 1 ? 'carta perdida' : 'cartas perdidas'}
                 </strong>
               </div>
-              <div className="progress-track coin-economy-track" aria-hidden>
+              <div
+                className="progress-track coin-economy-track"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={challenge.percent}
+                aria-label="Crescimento do desafio"
+              >
                 <div
-                  className="progress-fill"
-                  style={{ width: `${ctx.unlockProgress.percent}%` }}
+                  className={`progress-fill${challengeTone}`}
+                  style={{ width: `${challenge.percent}%` }}
                 />
               </div>
             </div>
-          ) : (
-            <div className="coin-economy-row">
-              <div className="coin-economy-copy">
-                <span className="eyebrow">Semanas</span>
-                <strong>Semana 4 liberada</strong>
-              </div>
-            </div>
-          )}
-        </div>
 
-        {ctx.weekLocked ? (
-          <p className="coin-economy-hint">
-            Faltam {formatCoins(ctx.unlockProgress.remaining)} moedas para liberar a semana{' '}
-            {ctx.unlockProgress.nextWeek} (marco {formatCoins(ctx.unlockProgress.need)}). Enquanto
-            isso, o baralho continua na semana {ctx.week}.
-          </p>
-        ) : null}
-      </section>
+            {ctx.unlockProgress.nextWeek ? (
+              <div className="coin-economy-row">
+                <div className="coin-economy-copy">
+                  <span className="eyebrow">Liberar semana {ctx.unlockProgress.nextWeek}</span>
+                  <strong>
+                    {ctx.unlockProgress.remaining === 1
+                      ? 'Falta 1 moeda'
+                      : `Faltam ${formatCoins(ctx.unlockProgress.remaining)} moedas`}
+                  </strong>
+                </div>
+                <div className="progress-track coin-economy-track" aria-hidden>
+                  <div
+                    className="progress-fill"
+                    style={{ width: `${ctx.unlockProgress.percent}%` }}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="coin-economy-row">
+                <div className="coin-economy-copy">
+                  <span className="eyebrow">Semanas</span>
+                  <strong>Semana 4 liberada</strong>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {ctx.weekLocked ? (
+            <p className="coin-economy-hint">
+              Faltam {formatCoins(ctx.unlockProgress.remaining)} moedas para liberar a semana{' '}
+              {ctx.unlockProgress.nextWeek} (marco {formatCoins(ctx.unlockProgress.need)}).
+              Enquanto isso, o baralho continua na semana {ctx.week}.
+            </p>
+          ) : null}
+        </div>
+      </header>
 
       {starCardsUnlockReady && !starRevealedSession && !starRevealAnimating ? (
         <StarCardsUnlockButton
