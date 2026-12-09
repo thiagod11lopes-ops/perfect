@@ -63,53 +63,64 @@ export function LoginGate({ children }: { children: ReactNode }) {
 
   if (!authReady || !loggedIn || holding) {
     const gate = (
-      <div className="app-shell" data-login-gate>
-        <main className="main fade-in" style={{ maxWidth: 520 }}>
-          <div className="hero-panel stack">
-            <img className="logo-mark" src={publicUrl('/logo.png?v=do-zero-cinza-solido')} alt={brand.name} />
-            <p className="eyebrow">Bem-vindo ao desafio</p>
-            <h1 className="display h1">{authReady ? 'Entre para começar' : 'Carregando conta…'}</h1>
-            <p className="muted" style={{ margin: 0 }}>
-              {authReady
-                ? 'Use seu e-mail e senha ou a sua conta Google. Assim o seu progresso fica guardado e você continua de onde parou em qualquer aparelho.'
-                : 'Confirmando sua sessão. Isso evita abrir a inscrição sem estar logado.'}
+      <div className="app-shell login-gate-shell" data-login-gate>
+        <main className="login-gate-main fade-in">
+          <div className="login-sheet">
+            <header className="login-sheet__brand">
+              <img
+                className="login-sheet__logo"
+                src={publicUrl('/logo.png?v=do-zero-cinza-solido')}
+                alt={brand.name}
+              />
+              <h1 className="login-sheet__title">
+                {authReady ? (loggedIn ? 'Pronto para continuar' : 'Entrar') : 'Carregando…'}
+              </h1>
+              <p className="login-sheet__sub">
+                {authReady
+                  ? loggedIn
+                    ? 'Sua conta está conectada. Siga para o desafio.'
+                    : 'Acesse para guardar seu progresso em qualquer aparelho.'
+                  : 'Confirmando sua sessão…'}
+              </p>
+            </header>
+
+            {authReady ? (
+              <div className="login-sheet__body">
+                {!hasApi() ? (
+                  <section className="login-sheet__alert" data-account="unavailable">
+                    <p className="muted" style={{ margin: 0 }}>
+                      Esta versão não está com o Firebase configurado. Não é possível entrar no app
+                      sem login.
+                    </p>
+                  </section>
+                ) : (
+                  <AccountPanel
+                    compact
+                    onDone={(needsAttention) => {
+                      if (!needsAttention) setHolding(false)
+                    }}
+                    onRestored={() => setHolding(false)}
+                  />
+                )}
+                {loggedIn ? (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-block login-sheet__cta"
+                    data-login-gate-continue
+                    disabled={cloud.busy}
+                    onClick={() => setHolding(false)}
+                  >
+                    Continuar para o app
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+
+            <p className="login-sheet__legal">
+              Ao entrar você concorda com os <Link to="/termos">Termos de uso</Link> e a{' '}
+              <Link to="/privacidade">Política de Privacidade</Link>.
             </p>
           </div>
-          {authReady ? (
-            <div className="stack" style={{ marginTop: '1.1rem' }}>
-              {!hasApi() ? (
-                <section className="card stack" data-account="unavailable">
-                  <p className="eyebrow">Conta obrigatória</p>
-                  <p className="muted" style={{ margin: 0 }}>
-                    Esta versão não está com o Firebase configurado. Não é possível entrar no app sem
-                    login.
-                  </p>
-                </section>
-              ) : (
-                <AccountPanel
-                  onDone={(needsAttention) => {
-                    if (!needsAttention) setHolding(false)
-                  }}
-                  onRestored={() => setHolding(false)}
-                />
-              )}
-              {loggedIn ? (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-block"
-                  data-login-gate-continue
-                  disabled={cloud.busy}
-                  onClick={() => setHolding(false)}
-                >
-                  Continuar para o app
-                </button>
-              ) : null}
-              <p className="muted" style={{ textAlign: 'center', fontSize: '0.85rem' }}>
-                Ao entrar você concorda com os <Link to="/termos">Termos de uso</Link> e a{' '}
-                <Link to="/privacidade">Política de Privacidade</Link>.
-              </p>
-            </div>
-          ) : null}
         </main>
       </div>
     )

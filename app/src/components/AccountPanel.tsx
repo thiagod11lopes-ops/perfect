@@ -29,16 +29,20 @@ type Mode = 'entrar' | 'criar'
 export function AccountPanel({
   onRestored,
   onDone,
+  compact = false,
 }: {
   onRestored?: () => void
   /** Fim do login: `needsAttention` = há aviso/escolha na tela que a pessoa precisa ler antes de seguir. */
   onDone?: (needsAttention: boolean) => void
+  /** Layout enxuto (porta de entrada / LoginGate). */
+  compact?: boolean
 }) {
   const { state, dispatch } = useApp()
   const cloud = useSyncExternalStore(cloudStore.subscribe, cloudStore.getSnapshot)
   const [mode, setMode] = useState<Mode>('entrar')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [message, setMessage] = useState('')
   const [working, setWorking] = useState(false)
   const [choice, setChoice] = useState<RemoteBackup | null>(null)
@@ -140,20 +144,64 @@ export function AccountPanel({
   if (!cloud.auth) {
     const validEmail = email.includes('@')
     const minLen = mode === 'criar' ? 8 : 1
+    const canSubmit = validEmail && password.length >= minLen && !working
     return (
-      <section className="card stack" data-account="login">
-        <p className="eyebrow">Conta e backup</p>
-        <h2 className="display h2" style={{ margin: 0 }}>{mode === 'criar' ? 'Criar conta' : 'Entrar'}</h2>
-        <p className="muted">
-          Entre para guardar seu progresso na nuvem, trocar de aparelho sem perder nada e manter o
-          horário das cartas protegido.
-        </p>
+      <section
+        className={`login-auth${compact ? ' is-compact' : ' card stack'}`}
+        data-account="login"
+      >
+        {!compact ? (
+          <>
+            <p className="eyebrow">Conta e backup</p>
+            <h2 className="display h2" style={{ margin: 0 }}>
+              {mode === 'criar' ? 'Criar conta' : 'Entrar'}
+            </h2>
+          </>
+        ) : (
+          <h2 className="login-auth__heading">
+            {mode === 'criar' ? 'Criar conta' : 'Entrar com e-mail'}
+          </h2>
+        )}
+
         {googleLoginSupported() ? (
-          <button type="button" className="btn btn-ghost btn-block" data-account-google disabled={working} onClick={google}>
+          <button
+            type="button"
+            className="login-auth__google"
+            data-account-google
+            disabled={working}
+            onClick={google}
+          >
+            <span className="login-auth__google-icon" aria-hidden>
+              <svg viewBox="0 0 48 48" width="20" height="20">
+                <path
+                  fill="#FFC107"
+                  d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 5.5 29.3 3.5 24 3.5 12.4 3.5 3 12.9 3 24.5S12.4 45.5 24 45.5 45 36.1 45 24.5c0-1.4-.1-2.7-.4-4z"
+                />
+                <path
+                  fill="#FF3D00"
+                  d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 5.5 29.3 3.5 24 3.5 16.3 3.5 9.6 7.8 6.3 14.7z"
+                />
+                <path
+                  fill="#4CAF50"
+                  d="M24 45.5c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.3 36.9 26.8 38 24 38c-5.3 0-9.7-3.3-11.3-7.9l-6.5 5C9.5 41.1 16.1 45.5 24 45.5z"
+                />
+                <path
+                  fill="#1976D2"
+                  d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4.1 5.5l.1.1 6.2 5.2C39.2 36.9 45 32 45 24.5c0-1.4-.1-2.7-.4-4z"
+                />
+              </svg>
+            </span>
             Continuar com o Google
           </button>
         ) : null}
-        <label className="field">
+
+        {googleLoginSupported() ? (
+          <div className="login-auth__divider" role="separator" aria-label="ou">
+            <span>ou</span>
+          </div>
+        ) : null}
+
+        <label className="login-auth__field" htmlFor="account-email">
           <span>E-mail</span>
           <input
             id="account-email"
@@ -162,50 +210,79 @@ export function AccountPanel({
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="voce@exemplo.com"
+            placeholder="voce@email.com"
           />
         </label>
-        <label className="field">
-          <span>Senha{mode === 'criar' ? ' (mínimo 8 caracteres)' : ''}</span>
-          <input
-            id="account-password"
-            type="password"
-            autoComplete={mode === 'criar' ? 'new-password' : 'current-password'}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && validEmail && password.length >= minLen && !working) void submit()
-            }}
-          />
+
+        <label className="login-auth__field" htmlFor="account-password">
+          <span className="login-auth__field-row">
+            <span>Senha{mode === 'criar' ? ' · mín. 8' : ''}</span>
+            {mode === 'entrar' ? (
+              <button
+                type="button"
+                className="login-auth__link"
+                data-account-forgot
+                disabled={working || !validEmail}
+                onClick={forgot}
+              >
+                Esqueci a senha
+              </button>
+            ) : null}
+          </span>
+          <span className="login-auth__password-wrap">
+            <input
+              id="account-password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete={mode === 'criar' ? 'new-password' : 'current-password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && canSubmit) void submit()
+              }}
+              placeholder="••••••••"
+            />
+            <button
+              type="button"
+              className="login-auth__eye"
+              aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+              onClick={() => setShowPassword((v) => !v)}
+            >
+              {showPassword ? 'Ocultar' : 'Mostrar'}
+            </button>
+          </span>
         </label>
+
         <button
           type="button"
-          className="btn btn-primary btn-block"
+          className="btn btn-primary btn-block login-auth__submit"
           data-account-submit
-          disabled={working || !validEmail || password.length < minLen}
+          disabled={!canSubmit}
           onClick={submit}
         >
           {working ? 'Aguarde…' : mode === 'criar' ? 'Criar conta' : 'Entrar'}
         </button>
-        <div className="prize-actions">
+
+        <p className="login-auth__switch">
+          {mode === 'criar' ? 'Já tem conta?' : 'Não tem conta?'}{' '}
           <button
             type="button"
-            className="btn btn-ghost btn-sm"
+            className="login-auth__link"
             data-account-toggle
             onClick={() => {
               setMode(mode === 'criar' ? 'entrar' : 'criar')
               setMessage('')
+              setShowPassword(false)
             }}
           >
-            {mode === 'criar' ? 'Já tenho conta' : 'Criar conta'}
+            {mode === 'criar' ? 'Entrar' : 'Criar conta'}
           </button>
-          {mode === 'entrar' ? (
-            <button type="button" className="btn btn-ghost btn-sm" data-account-forgot disabled={working || !validEmail} onClick={forgot}>
-              Esqueci a senha
-            </button>
-          ) : null}
-        </div>
-        {message ? <p className="account-message" role="status">{message}</p> : null}
+        </p>
+
+        {message ? (
+          <p className="account-message login-auth__message" role="status">
+            {message}
+          </p>
+        ) : null}
       </section>
     )
   }

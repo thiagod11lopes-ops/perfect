@@ -13213,6 +13213,295 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   justify-content: center;
 }
 
+/* ===== Login moderno (porta de entrada) ===== */
+.login-gate-shell {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(240, 112, 0, 0.22), transparent 55%),
+    radial-gradient(ellipse 60% 40% at 80% 100%, rgba(255, 138, 26, 0.08), transparent 50%),
+    var(--bg, #0c0c0e);
+}
+
+.login-gate-main {
+  width: min(100%, 420px);
+  padding: 1.25rem 1rem 1.75rem;
+}
+
+.login-sheet {
+  display: grid;
+  gap: 1.1rem;
+  padding: 1.35rem 1.2rem 1.2rem;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background:
+    linear-gradient(165deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)),
+    rgba(18, 14, 12, 0.92);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.login-sheet__brand {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.35rem;
+}
+
+.login-sheet__logo {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  margin-bottom: 0.25rem;
+  filter: drop-shadow(0 8px 18px rgba(240, 112, 0, 0.28));
+}
+
+.login-sheet__title {
+  margin: 0;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: clamp(1.55rem, 5vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #fff8f1;
+}
+
+.login-sheet__sub {
+  margin: 0;
+  max-width: 28ch;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: rgba(255, 248, 241, 0.62);
+}
+
+.login-sheet__body {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.login-sheet__alert {
+  padding: 0.85rem 0.95rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.login-sheet__cta {
+  margin-top: 0.15rem;
+}
+
+.login-sheet__legal {
+  margin: 0;
+  text-align: center;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: rgba(255, 248, 241, 0.48);
+}
+
+.login-sheet__legal a {
+  color: #ffb36a;
+  text-decoration: none;
+  font-weight: 650;
+}
+
+.login-auth {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.login-auth.is-compact {
+  gap: 0.7rem;
+}
+
+.login-auth__heading {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  color: rgba(255, 248, 241, 0.92);
+}
+
+.login-auth__google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.65rem 1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #fff;
+  color: #1f1f1f;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.login-auth__google:hover:not(:disabled) {
+  background: #f7f7f7;
+}
+
+.login-auth__google:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.login-auth__google-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.login-auth__divider {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0.1rem 0;
+  color: rgba(255, 248, 241, 0.45);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.login-auth__divider::before,
+.login-auth__divider::after {
+  content: '';
+  height: 1px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.login-auth__field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: rgba(255, 248, 241, 0.72);
+}
+
+.login-auth__field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.login-auth__field input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff8f1;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  outline: none;
+}
+
+.login-auth__field input::placeholder {
+  color: rgba(255, 248, 241, 0.35);
+}
+
+.login-auth__field input:focus {
+  border-color: rgba(255, 154, 46, 0.65);
+  box-shadow: 0 0 0 3px rgba(240, 112, 0, 0.22);
+}
+
+.login-auth__password-wrap {
+  position: relative;
+  display: grid;
+}
+
+.login-auth__password-wrap input {
+  padding-right: 4.6rem;
+}
+
+.login-auth__eye {
+  position: absolute;
+  right: 0.35rem;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  padding: 0.35rem 0.55rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 186, 110, 0.9);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.login-auth__eye:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.login-auth__submit {
+  min-height: 3rem;
+  margin-top: 0.15rem;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.login-auth__switch {
+  margin: 0.15rem 0 0;
+  text-align: center;
+  font-size: 0.86rem;
+  color: rgba(255, 248, 241, 0.62);
+}
+
+.login-auth__link {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffb36a;
+  font: inherit;
+  font-size: inherit;
+  font-weight: 750;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.login-auth__link:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.login-auth__link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.login-auth__message {
+  padding: 0.65rem 0.75rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.phone-app .login-gate-main {
+  width: 100%;
+  padding: 0.85rem 0.75rem 1.2rem;
+}
+
+.phone-app .login-sheet {
+  padding: 1.15rem 0.95rem 1rem;
+  border-radius: 18px;
+}
+
+.phone-app .login-sheet__logo {
+  width: 56px;
+  height: 56px;
+}
+
 .screening-q {
   border: 0;
   margin: 0;
