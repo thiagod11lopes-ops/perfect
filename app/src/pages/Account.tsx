@@ -10,7 +10,9 @@ export function Account() {
           <PageCoinsChip />
         </div>
         <h1 className="display h1">Conta</h1>
-        <p className="muted">Backup do progresso na nuvem e troca de aparelho.</p>
+        <p className="muted">
+          Backup do progresso na nuvem e troca de aparelho. Fotos de evolução ficam só no aparelho.
+        </p>
       </header>
       <AccountPanel />
     </div>

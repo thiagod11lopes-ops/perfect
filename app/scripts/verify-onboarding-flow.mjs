@@ -18,8 +18,9 @@ await page.evaluate(() => localStorage.clear())
 await page.reload({ waitUntil: 'networkidle' })
 await page.getByRole('button', { name: 'Começar inscrição' }).click()
 
-const next = page.getByRole('button', { name: 'Continuar para as regras' })
+const next = page.getByRole('button', { name: 'Continuar para as fotos' })
 const onRules = () => page.getByText('10 regras de ouro').first().isVisible().catch(() => false)
+const onFotos = () => page.getByText('Fotos iniciais').first().isVisible().catch(() => false)
 
 // 1) vazio: todos os obrigatórios acusam erro e não avança
 await next.click()
@@ -30,7 +31,7 @@ check('sexo obrigatório', await has(/Informe o sexo\./))
 check('peso obrigatório', await has(/Informe seu peso em kg\./))
 check('altura obrigatória', await has(/Altura em cm, entre/))
 check('triagem obrigatória', await has(/Responda todas as perguntas de saúde\./))
-check('não avança com cadastro vazio', !(await onRules()))
+check('não avança com cadastro vazio', !(await onFotos()) && !(await onRules()))
 
 // 2) menor de 18 anos
 await page.fill('#profile-name', 'Maria Teste')
@@ -60,7 +61,7 @@ for (const r of await page.locator('input[type="radio"][value="nao"]').all()) aw
 await radio('pregnant', 'sim').check()
 check('gestante/lactante: mensagem de bloqueio', (await page.locator('[data-screening-result="blocked"]').count()) === 1)
 await next.click()
-check('gestante/lactante não avança', !(await onRules()))
+check('gestante/lactante não avança', !(await onFotos()) && !(await onRules()))
 // Masculino não vê a pergunta de gravidez e ela não bloqueia
 await page.selectOption('#profile-sex', 'M')
 check('masculino não vê a pergunta de gravidez', (await radio('pregnant', 'sim').count()) === 0)
@@ -73,12 +74,15 @@ await radio('pregnant', 'nao').check()
 await radio('heart', 'sim').check()
 check('problema de coração pede liberação médica', (await page.locator('[data-screening-result="clearance"]').count()) === 1)
 await next.click()
-check('sem liberação médica não avança', !(await onRules()))
+check('sem liberação médica não avança', !(await onFotos()) && !(await onRules()))
 await page.locator('#medical-clearance').check()
 
-// 6) avança com liberação; termos exigem 3 aceites
+// 6) fotos opcionais → regras; termos exigem 3 aceites
 await page.getByText('Apelido disponível').waitFor({ timeout: 15_000 })
 await next.click()
+await page.getByText('Fotos iniciais').first().waitFor({ timeout: 5000 }).catch(() => {})
+check('passa pela etapa de fotos', await onFotos())
+await page.getByRole('button', { name: 'Pular' }).click()
 await page.getByText('10 regras de ouro').first().waitFor({ timeout: 5000 }).catch(() => {})
 check('avança com liberação médica marcada', await onRules())
 const toRoutine = page.getByRole('button', { name: 'Continuar para a rotina' })

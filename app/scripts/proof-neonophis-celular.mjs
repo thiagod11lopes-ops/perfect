@@ -72,7 +72,7 @@ async function main() {
         },
         daily: {},
         shopping: {},
-        photoNotes: {},
+        progressCycles: [],
         workoutLoads: {},
       }
       localStorage.setItem(key, JSON.stringify(state))

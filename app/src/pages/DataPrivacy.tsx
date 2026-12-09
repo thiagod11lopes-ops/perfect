@@ -136,8 +136,9 @@ export function DataPrivacy() {
       <section className="card stack-sm" data-section="ai-consent">
         <p className="eyebrow">Fotos e IA</p>
         <p style={{ margin: 0 }}>
-          As fotos de comprovante são enviadas a um serviço de IA só para conferir a carta. Sem esta
-          autorização, cartas com foto não podem ser concluídas.
+          Fotos de evolução (Progresso) ficam só neste aparelho e nunca sobem para a nuvem nem para a
+          IA. Já as fotos de comprovante das cartas são enviadas a um serviço de IA só para conferir a
+          missão. Sem essa autorização, cartas com foto não podem ser concluídas.
         </p>
         <button
           type="button"

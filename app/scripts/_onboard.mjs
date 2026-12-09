@@ -16,6 +16,7 @@ export async function fillSignupAndAccept(page, name = 'Maria Teste', weight = '
   await page.fill('#profile-height', '165')
   for (const r of await page.locator('input[type="radio"][value="nao"]').all()) await r.check()
   await page.getByText('Apelido disponível').waitFor({ timeout: 15_000 })
-  await page.getByRole('button', { name: 'Continuar para as regras' }).click()
+  await page.getByRole('button', { name: 'Continuar para as fotos' }).click()
+  await page.getByRole('button', { name: 'Pular' }).click()
   for (const c of await page.locator('#accept-rules, #accept-legal, #accept-ai').all()) await c.check()
 }

@@ -40,7 +40,7 @@ function seedState() {
     devDayQueueSealed: {},
     daily: {},
     shopping: {},
-    photoNotes: {},
+    progressCycles: [],
     workoutLoads: {},
     pendingWeek1RestartAfterDateKey: null,
   }

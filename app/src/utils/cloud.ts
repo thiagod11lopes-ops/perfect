@@ -1,4 +1,5 @@
 import type { User } from 'firebase/auth'
+import { stripProgressPhotos } from '../data/progressCycle'
 import type { AppState } from '../data/types'
 import { hasApi } from './apiConfig'
 import { getFirebase, type Firebase } from './firebase'
@@ -365,7 +366,15 @@ export function backupPayload(state: AppState): Partial<AppState> {
       },
     ]),
   )
-  return { ...state, dayQueues, challengeFinalePending: null, challengeFinaleAwaitingCoins: false, devMode: false }
+  return {
+    ...state,
+    dayQueues,
+    // Fotos de evolução e de prova nunca sobem para a nuvem.
+    progressCycles: stripProgressPhotos(state.progressCycles ?? []),
+    challengeFinalePending: null,
+    challengeFinaleAwaitingCoins: false,
+    devMode: false,
+  }
 }
 
 export type RemoteBackup = { exists: boolean; version: number; updatedAt?: number; state?: Partial<AppState> }

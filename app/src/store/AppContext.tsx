@@ -44,6 +44,12 @@ import {
   isWorkoutVisionCard,
 } from '../data/dayGames'
 import {
+  currentCycleProgress,
+  emptyCycleProgress,
+  upsertCycleProgress,
+  type CycleProgress,
+} from '../data/progressCycle'
+import {
   exampleWeeklyRoutine,
   emptyWeeklyRoutine,
   migrateWeeklyRoutine,
@@ -83,6 +89,61 @@ import {
 
 export const STORAGE_KEY = 'zero-ao-topo-mvp-v1'
 
+function upsertCycleKeepingPhotos(
+  cycles: CycleProgress[] | undefined,
+  next: CycleProgress,
+): CycleProgress[] {
+  return upsertCycleProgress(cycles ?? [], next)
+}
+
+/** Backup na nuvem sobe sem fotos; ao restaurar, mantém as fotos que já estão no aparelho. */
+function mergeLocalProgressPhotos(
+  local: CycleProgress[] | undefined,
+  remote: CycleProgress[],
+): CycleProgress[] {
+  const locals = local ?? []
+  const merged = remote.map((r) => {
+    const match =
+      locals.find((c) => c.startDate === r.startDate) ??
+      locals.find((c) => c.cycle === r.cycle)
+    const localPhotos = match?.photos ?? {}
+    if (Object.keys(localPhotos).length === 0) return { ...r, photos: { ...(r.photos ?? {}) } }
+    return { ...r, photos: { ...localPhotos } }
+  })
+  for (const c of locals) {
+    const already =
+      merged.some((m) => m.startDate === c.startDate) || merged.some((m) => m.cycle === c.cycle)
+    if (!already && Object.keys(c.photos ?? {}).length > 0) merged.push(c)
+  }
+  return merged.sort((a, b) => a.cycle - b.cycle)
+}
+
+function migrateProgressCycles(raw: Partial<AppState>): CycleProgress[] {
+  const listed = Array.isArray(raw.progressCycles) ? raw.progressCycles : []
+  if (listed.length > 0) {
+    return listed.map((c, i) => ({
+      cycle: typeof c.cycle === 'number' ? c.cycle : i + 1,
+      startDate: typeof c.startDate === 'string' ? c.startDate : raw.startDate || '',
+      weightFinal: typeof c.weightFinal === 'string' ? c.weightFinal : '',
+      photos:
+        c.photos && typeof c.photos === 'object'
+          ? { ...(c.photos as CycleProgress['photos']) }
+          : {},
+    }))
+  }
+  if (raw.startDate) {
+    return [
+      {
+        cycle: 1,
+        startDate: raw.startDate,
+        weightFinal: typeof raw.weightFinal === 'string' ? raw.weightFinal : '',
+        photos: {},
+      },
+    ]
+  }
+  return []
+}
+
 const emptyProfile: Profile = {
   name: '',
   nickname: '',
@@ -118,6 +179,7 @@ const initialState: AppState = {
   profile: emptyProfile,
   routine: emptyWeeklyRoutine(),
   weightFinal: '',
+  progressCycles: [],
   coins: 0,
   coinEconomyVersion: COIN_ECONOMY_VERSION,
   devMode: false,
@@ -134,7 +196,6 @@ const initialState: AppState = {
   devDayQueueSealed: {},
   daily: {},
   shopping: {},
-  photoNotes: {},
   workoutLoads: {},
   pendingWeek1RestartAfterDateKey: null,
   challengeFinalePending: null,
@@ -652,6 +713,8 @@ type Action =
       routine: WeeklyRoutine
       startDate: string
       consents: Consents
+      /** Fotos iniciais opcionais (só aparelho). */
+      initialProgressPhotos?: import('../data/progressCycle').CycleProgress['photos']
     }
   | { type: 'ACCEPT_CONSENTS'; version: string; aiPhotos: boolean }
   | { type: 'SET_AI_CONSENT'; aiPhotos: boolean }
@@ -662,7 +725,7 @@ type Action =
   | { type: 'ADD_WATER'; date: string; ml: number }
   | { type: 'TOGGLE_SHOP'; week: number; id: string }
   | { type: 'SET_WEIGHT_FINAL'; value: string }
-  | { type: 'SET_PHOTO_NOTE'; key: string; note: string }
+  | { type: 'UPSERT_CYCLE_PROGRESS'; cycle: import('../data/progressCycle').CycleProgress }
   | { type: 'SET_WORKOUT_LOAD'; key: string; value: string; unit: LoadUnit }
   | { type: 'ENSURE_DAY_QUEUE'; dateKey: string; challenges: DailyChallenge[]; minutes: number }
   | { type: 'SYNC_DAY_UNLOCKS'; dateKey: string; minutes: number }
@@ -783,7 +846,8 @@ function reduceCore(state: AppState, action: Action): AppState {
         pendingWeek1RestartAfterDateKey: action.anchorDateKey,
         coins: 0,
       }
-    case 'APPLY_WEEK1_RESTART':
+    case 'APPLY_WEEK1_RESTART': {
+      const nextCycle = Math.max(1, (state.progressCycles?.length ?? 0) + 1)
       return {
         ...state,
         pendingWeek1RestartAfterDateKey: null,
@@ -796,9 +860,14 @@ function reduceCore(state: AppState, action: Action): AppState {
         devDayQueueSealed: {},
         daily: {},
         shopping: {},
-        photoNotes: {},
         workoutLoads: {},
         weightFinal: '',
+        progressCycles: upsertCycleKeepingPhotos(state.progressCycles, {
+          cycle: nextCycle,
+          startDate: action.startDate,
+          weightFinal: '',
+          photos: {},
+        }),
         devGameCardReplayEpoch: state.devGameCardReplayEpoch + 1,
         ...(state.devMode
           ? {
@@ -809,8 +878,14 @@ function reduceCore(state: AppState, action: Action): AppState {
             }
           : {}),
       }
-    case 'RESTORE_STATE':
-      return migrateState({ ...action.state, devMode: false })
+    }
+    case 'RESTORE_STATE': {
+      const restored = migrateState({ ...action.state, devMode: false })
+      return {
+        ...restored,
+        progressCycles: mergeLocalProgressPhotos(state.progressCycles, restored.progressCycles ?? []),
+      }
+    }
     case 'RECORD_PRIZE': {
       // Um prêmio por ciclo (idempotente: o aviso do fim do ciclo pode renderizar várias vezes).
       if (state.prizes.some((p) => p.cycleStart === action.cycleStart)) return state
@@ -827,21 +902,28 @@ function reduceCore(state: AppState, action: Action): AppState {
         ),
       }
     case 'APPLY_CHALLENGE_CYCLE_RESTART': {
+      const nextStart = action.startDate ?? state.startDate
+      const nextCycle = Math.max(1, (state.progressCycles?.length ?? 0) + 1)
       return {
         ...state,
         challengeFinalePending: null,
         challengeFinaleAwaitingCoins: false,
         pendingWeek1RestartAfterDateKey: null,
-        startDate: action.startDate ?? state.startDate,
+        startDate: nextStart,
         coins: 0,
         dayQueues: {},
         starCardsRevealed: {},
         devDayQueueSealed: {},
         daily: {},
         shopping: {},
-        photoNotes: {},
         workoutLoads: {},
         weightFinal: '',
+        progressCycles: upsertCycleKeepingPhotos(state.progressCycles, {
+          cycle: nextCycle,
+          startDate: nextStart,
+          weightFinal: '',
+          photos: {},
+        }),
         devGameCardReplayEpoch: state.devGameCardReplayEpoch + 1,
         ...(state.devMode
           ? {
@@ -879,6 +961,15 @@ function reduceCore(state: AppState, action: Action): AppState {
         routine: action.routine,
         startDate: action.startDate,
         dayQueues: {},
+        progressCycles: [
+          {
+            cycle: 1,
+            startDate: action.startDate,
+            weightFinal: '',
+            photos: { ...(action.initialProgressPhotos ?? {}) },
+          },
+        ],
+        weightFinal: '',
         devMode: false,
         devDay: 1,
         devTime: '08:00:00',
@@ -913,13 +1004,28 @@ function reduceCore(state: AppState, action: Action): AppState {
       weekMap[action.id] = !weekMap[action.id]
       return { ...state, shopping: { ...state.shopping, [key]: weekMap } }
     }
-    case 'SET_WEIGHT_FINAL':
-      return { ...state, weightFinal: action.value }
-    case 'SET_PHOTO_NOTE':
+    case 'SET_WEIGHT_FINAL': {
+      const cycles = state.progressCycles ?? []
+      const current = currentCycleProgress(cycles, state.startDate)
       return {
         ...state,
-        photoNotes: { ...state.photoNotes, [action.key]: action.note },
+        weightFinal: action.value,
+        progressCycles: upsertCycleKeepingPhotos(cycles, {
+          ...current,
+          weightFinal: action.value,
+          startDate: state.startDate,
+        }),
       }
+    }
+    case 'UPSERT_CYCLE_PROGRESS': {
+      const next = upsertCycleKeepingPhotos(state.progressCycles ?? [], action.cycle)
+      const isCurrent = action.cycle.startDate === state.startDate
+      return {
+        ...state,
+        progressCycles: next,
+        weightFinal: isCurrent ? action.cycle.weightFinal : state.weightFinal,
+      }
+    }
     case 'SET_WORKOUT_LOAD': {
       const unit: LoadUnit = action.unit === 'placas' ? 'placas' : 'kg'
       const entry: WorkoutLoadEntry = { value: action.value, unit }
@@ -1312,9 +1418,7 @@ function reduceCore(state: AppState, action: Action): AppState {
           },
         },
         shopping: {},
-        photoNotes: {
-          [toISODate(start)]: 'Registro inicial — privado',
-        },
+        progressCycles: [emptyCycleProgress(1, toISODate(start))],
         workoutLoads: {},
         pendingWeek1RestartAfterDateKey: null,
         challengeFinalePending: null,
@@ -1366,9 +1470,7 @@ function reduceCore(state: AppState, action: Action): AppState {
         shopping: {
           '1': { 'w1-1': true, 'w1-2': true },
         },
-        photoNotes: {
-          [toISODate(start)]: 'Foto inicial — modo desenvolvimento',
-        },
+        progressCycles: [emptyCycleProgress(1, toISODate(start))],
         workoutLoads: {},
         pendingWeek1RestartAfterDateKey: null,
         challengeFinalePending: null,
@@ -1946,7 +2048,7 @@ function migrateState(raw: Partial<AppState> & { challengeProofs?: unknown }): A
     devDayQueueSealed,
     daily: raw.daily ?? {},
     shopping: raw.shopping ?? {},
-    photoNotes: raw.photoNotes ?? {},
+    progressCycles: migrateProgressCycles(raw),
     workoutLoads: normalizeWorkoutLoads(raw.workoutLoads),
     profile: { ...emptyProfile, ...(raw.profile ?? {}) },
     devMode: Boolean(raw.devMode),

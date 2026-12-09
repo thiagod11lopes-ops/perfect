@@ -11,6 +11,8 @@ export type {
   TimeInterval,
 } from './routine'
 
+export type { CycleProgress, ProgressPoseId } from './progressCycle'
+
 export type MealKey = 'cafe' | 'almoco' | 'lanche' | 'jantar'
 export type WorkoutLetter = 'A' | 'B' | 'C'
 export type Sex = 'F' | 'M' | 'Outro'
@@ -194,7 +196,13 @@ export interface AppState {
   profile: Profile
   /** Rotina por dia da semana (seg–dom) usada para liberar as cartas. */
   routine: WeeklyRoutine
+  /**
+   * @deprecated Preferir progressCycles[].weightFinal do ciclo atual.
+   * Mantido para migração de saves antigos.
+   */
   weightFinal: string
+  /** Histórico por ciclo de 28 dias (fotos só no aparelho; nuvem stripa). */
+  progressCycles: import('./progressCycle').CycleProgress[]
   coins: number
   /**
    * Versão da economia de moedas (v2 = valores ×10).
@@ -233,7 +241,6 @@ export interface AppState {
   devDayQueueSealed: Record<string, boolean>
   daily: Record<string, DayLog>
   shopping: Record<string, Record<string, boolean>>
-  photoNotes: Record<string, string>
   /** Carga registrada por bloco de treino (chave: week-letter-blockId). */
   workoutLoads: Record<string, WorkoutLoadEntry>
   /** dateKey do dia em que o usuário escolheu recomeçar semana 1; aplica no dia seguinte. */

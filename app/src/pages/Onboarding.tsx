@@ -23,7 +23,9 @@ import {
   type WeeklyRoutine,
 } from '../data/routine'
 import { ageFromBirthDate, validateProfile, type ProfileField } from '../data/profileValidation'
+import type { ProgressPoseId } from '../data/progressCycle'
 import { defaultStartDateKey } from '../data/startDate'
+import { ProgressPhotosEditor } from '../components/ProgressPhotosEditor'
 import { StartDatePicker } from '../components/StartDatePicker'
 import type { Profile } from '../data/types'
 import { useAppBase } from '../hooks/useAppBase'
@@ -68,7 +70,7 @@ const exampleProfile: Profile = {
   screening: Object.fromEntries(SCREENING_QUESTIONS.map((q) => [q.id, 'nao' as const])),
 }
 
-const stepLabels = ['Visão geral', 'Inscrição', 'Regras', 'Rotina']
+const stepLabels = ['Visão geral', 'Inscrição', 'Fotos', 'Regras', 'Rotina']
 
 export function Onboarding() {
   const { dispatch } = useApp()
@@ -90,8 +92,9 @@ export function Onboarding() {
   const [nickStatus, setNickStatus] = useState<'idle' | 'checking' | 'ok' | 'taken' | 'error'>('idle')
   const [nickRemoteError, setNickRemoteError] = useState('')
   const [claimBusy, setClaimBusy] = useState(false)
+  const [initialPhotos, setInitialPhotos] = useState<Partial<Record<ProgressPoseId, string>>>({})
   useLayoutEffect(() => {
-    if (step !== 2 && step !== 3) return
+    if (step !== 3 && step !== 4) return
     scrollPhoneContentToTop()
     requestAnimationFrame(scrollPhoneContentToTop)
   }, [step])
@@ -101,7 +104,7 @@ export function Onboarding() {
   useLayoutEffect(() => {
     const phone = document.querySelector<HTMLElement>('.phone-app')
     if (!phone) return
-    const pinOn = isMobileSim && step === 3
+    const pinOn = isMobileSim && step === 4
     phone.classList.toggle('has-routine-day-pin', pinOn)
     setPhoneAppEl(pinOn ? phone : null)
     return () => {
@@ -241,6 +244,7 @@ export function Onboarding() {
       routine: weekly,
       startDate,
       consents: { version: LEGAL_CONFIG.version, acceptedAt: new Date().toISOString(), aiPhotos: acceptedAi },
+      initialProgressPhotos: initialPhotos,
     })
     navigate(path('/'))
   }
@@ -462,13 +466,50 @@ export function Onboarding() {
                   }}
                   style={{ flex: 1 }}
                 >
-                  Continuar para as regras
+                  Continuar para as fotos
                 </button>
               </div>
             </div>
           )}
 
           {step === 2 && (
+            <div className="card stack">
+              <h2 className="display h2">Fotos iniciais</h2>
+              <p className="muted">
+                Opcional: registre as 4 poses agora para comparar no fim dos 28 dias. Você também pode
+                fazer isso depois em Progresso e fotos. As imagens ficam só neste aparelho.
+              </p>
+              <ProgressPhotosEditor photos={initialPhotos} onChange={setInitialPhotos} />
+              <div className="row" style={{ gap: '0.55rem', flexWrap: 'wrap' }}>
+                <button className="btn btn-ghost" type="button" onClick={() => setStep(1)}>
+                  Voltar
+                </button>
+                <button
+                  className="btn btn-ghost"
+                  type="button"
+                  onClick={() => {
+                    setStep(3)
+                    scrollPhoneContentToTop()
+                  }}
+                >
+                  Pular
+                </button>
+                <button
+                  className="btn btn-primary"
+                  type="button"
+                  onClick={() => {
+                    setStep(3)
+                    scrollPhoneContentToTop()
+                  }}
+                  style={{ flex: 1 }}
+                >
+                  Continuar para as regras
+                </button>
+              </div>
+            </div>
+          )}
+
+          {step === 3 && (
             <div className="card stack">
               <h2 className="display h2">10 regras de ouro</h2>
               <p className="muted">Aceite as regras e avance para montar sua rotina diária.</p>
@@ -502,7 +543,7 @@ export function Onboarding() {
                 <span className="muted">{AI_CONSENT_TEXT}</span>
               </label>
               <div className="row" style={{ gap: '0.55rem', flexWrap: 'wrap' }}>
-                <button className="btn btn-ghost" type="button" onClick={() => setStep(1)}>
+                <button className="btn btn-ghost" type="button" onClick={() => setStep(2)}>
                   Voltar
                 </button>
                 <button
@@ -510,7 +551,7 @@ export function Onboarding() {
                   type="button"
                   disabled={!accepted || !acceptedLegal || !acceptedAi}
                   onClick={() => {
-                    setStep(3)
+                    setStep(4)
                     scrollPhoneContentToTop()
                   }}
                   style={{ flex: 1 }}
@@ -521,7 +562,7 @@ export function Onboarding() {
             </div>
           )}
 
-          {step === 3 && (
+          {step === 4 && (
             <div className="card stack form-card">
               <div className="form-header">
                 <div>
@@ -711,7 +752,7 @@ export function Onboarding() {
               />
 
               <div className="row" style={{ gap: '0.55rem', flexWrap: 'wrap' }}>
-                <button className="btn btn-ghost" type="button" onClick={() => setStep(2)}>
+                <button className="btn btn-ghost" type="button" onClick={() => setStep(3)}>
                   Voltar
                 </button>
                 <button

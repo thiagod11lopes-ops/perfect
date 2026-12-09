@@ -1,3 +1,4 @@
+import { stripProgressPhotos } from './progressCycle'
 import type { AppState } from './types'
 
 /** Fotos acima deste tamanho (caracteres do data URL) não vão para o localStorage. */
@@ -11,7 +12,7 @@ export const PERSIST_PHOTO_DAYS = 7
  */
 export function slimPhotosForStorage(
   state: AppState,
-  opts: { maxChars: number; keepDays: number } = {
+  opts: { maxChars: number; keepDays: number; dropProgressPhotos?: boolean } = {
     maxChars: MAX_PERSISTED_PHOTO_CHARS,
     keepDays: PERSIST_PHOTO_DAYS,
   },
@@ -33,7 +34,11 @@ export function slimPhotosForStorage(
     dayQueues[key] = { ...queue, cards }
   }
 
-  return changed ? { ...state, dayQueues } : state
+  let next: AppState = changed ? { ...state, dayQueues } : state
+  if (opts.dropProgressPhotos && (next.progressCycles?.length ?? 0) > 0) {
+    next = { ...next, progressCycles: stripProgressPhotos(next.progressCycles ?? []) }
+  }
+  return next
 }
 
 /** Grava o estado no localStorage sem estourar a cota; devolve false se nada foi salvo. */
@@ -47,7 +52,9 @@ export function persistState(storageKey: string, state: AppState): boolean {
   try {
     localStorage.setItem(
       storageKey,
-      JSON.stringify(slimPhotosForStorage(state, { maxChars: 0, keepDays: 0 })),
+      JSON.stringify(
+        slimPhotosForStorage(state, { maxChars: 0, keepDays: 0, dropProgressPhotos: true }),
+      ),
     )
     return true
   } catch (err) {
