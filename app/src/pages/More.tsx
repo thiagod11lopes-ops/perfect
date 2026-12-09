@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { AdminControlCard } from '../components/AdminControl'
 import { CalendarRemindersButton } from '../components/CalendarRemindersButton'
 import { PageCoinsChip } from '../components/CoinsDisplay'
-import { brand, goldenRules, hydrationDrinks } from '../data/content'
+import { goldenRules, hydrationDrinks } from '../data/content'
 import { resetWeekUnlockCelebrationState } from '../data/weekUnlockCelebrate'
 import { useAppBase } from '../hooks/useAppBase'
 import { useAppClock } from '../hooks/useAppClock'
@@ -355,7 +355,6 @@ export function More() {
           <PageCoinsChip />
         </div>
         <h1 className="display h1">Mais</h1>
-        <p className="muted">{brand.coach} · {brand.handle}</p>
       </header>
 
       <AdminControlCard />
