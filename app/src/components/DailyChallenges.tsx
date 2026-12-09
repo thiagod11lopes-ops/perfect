@@ -1769,7 +1769,10 @@ function CardModal({
 
           <div className="deck-modal-scroll">
             {card.description.trim() ? (
-              <p className="deck-modal-desc muted">{card.description}</p>
+              <section className="deck-brief" aria-label="O que fazer">
+                <p className="deck-brief__eyebrow">O que fazer</p>
+                <p className="deck-brief__text">{card.description}</p>
+              </section>
             ) : null}
             <CardContentPanel card={card} />
             {timingHint ? (
@@ -1815,7 +1818,12 @@ function CardModal({
               </div>
             </div>
 
-            {card.proofHint.trim() ? <p className="proof-hint">{card.proofHint}</p> : null}
+            {card.proofHint.trim() ? (
+              <p className="proof-hint deck-brief-hint">
+                <span className="deck-brief-hint__label">Dica</span>
+                <span>{card.proofHint}</span>
+              </p>
+            ) : null}
 
             <div className="deck-modal-main">
               {isCheckout && checkoutDraft && checkoutWeekday != null ? (
@@ -1944,7 +1952,12 @@ function ReviewCardModal({
             <div className={`result-status-pill ${isDone ? 'is-done' : 'is-lost'}`}>
               {isDone ? 'Carta Concluída' : 'Carta Perdida'}
             </div>
-            <p className="deck-modal-desc muted">{card.description}</p>
+            {card.description.trim() ? (
+              <section className="deck-brief" aria-label="O que fazer">
+                <p className="deck-brief__eyebrow">O que fazer</p>
+                <p className="deck-brief__text">{card.description}</p>
+              </section>
+            ) : null}
             <CardContentPanel card={card} />
 
             <div className="deck-modal-meta">
@@ -1970,9 +1983,14 @@ function ReviewCardModal({
               </div>
             </div>
 
-            <p className="proof-hint">
-              {isDone ? 'Comprovante:' : 'Comprovante esperado:'} {card.proofHint}
-            </p>
+            {card.proofHint.trim() ? (
+              <p className="proof-hint deck-brief-hint">
+                <span className="deck-brief-hint__label">
+                  {isDone ? 'Comprovante' : 'Comprovante esperado'}
+                </span>
+                <span>{card.proofHint}</span>
+              </p>
+            ) : null}
 
             <div className="deck-modal-main">
               {card.photoDataUrl ? (
