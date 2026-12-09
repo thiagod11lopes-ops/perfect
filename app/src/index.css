@@ -13366,10 +13366,82 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .now-cards--idle {
-  gap: 0;
+  gap: 0.45rem;
   padding: 0.55rem 0.7rem;
   border-color: rgba(255, 255, 255, 0.14);
   background: rgba(255, 255, 255, 0.04);
+}
+
+.now-cards-extras-jump {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0.48rem 0.75rem;
+  border: 1px solid rgba(255, 210, 120, 0.34);
+  border-radius: 11px;
+  cursor: pointer;
+  overflow: hidden;
+  font: inherit;
+  color: #fff2cf;
+  background:
+    linear-gradient(
+      135deg,
+      rgba(255, 196, 72, 0.2) 0%,
+      rgba(62, 207, 142, 0.08) 42%,
+      rgba(140, 120, 255, 0.12) 100%
+    );
+  box-shadow:
+    0 0 18px rgba(255, 190, 70, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.22s ease;
+}
+
+.now-cards-extras-jump:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 0 24px rgba(255, 196, 72, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.now-cards-extras-jump:active {
+  transform: translateY(0);
+}
+
+.now-cards-extras-jump__text {
+  position: relative;
+  z-index: 1;
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.now-cards-extras-jump__shine {
+  position: absolute;
+  inset: -40% auto -40% -30%;
+  width: 42%;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.32) 48%,
+    transparent 100%
+  );
+  transform: skewX(-18deg);
+  animation: deck-stars-unlock-shine 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.phone-app .now-cards-extras-jump {
+  padding: 0.42rem 0.65rem;
+}
+
+.phone-app .now-cards-extras-jump__text {
+  font-size: 0.6rem;
 }
 
 .now-cards .eyebrow,

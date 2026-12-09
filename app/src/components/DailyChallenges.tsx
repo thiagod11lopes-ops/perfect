@@ -1248,6 +1248,24 @@ export function DailyChallenges({
         nowMs={nowMs}
         clockMinutes={clockMinutes}
         onOpen={openCard}
+        extrasUnlocked={showStarField}
+        onJumpToExtras={() => {
+          const target = document.getElementById('deck-stars-field')
+          if (!target) return
+          const scrollEl =
+            document.querySelector<HTMLElement>('.phone-app .mobile-main') ??
+            document.querySelector<HTMLElement>('.mobile-main') ??
+            document.querySelector<HTMLElement>('.phone-app .main')
+          if (scrollEl) {
+            const scrollRect = scrollEl.getBoundingClientRect()
+            const targetRect = target.getBoundingClientRect()
+            const nextTop =
+              scrollEl.scrollTop + (targetRect.top - scrollRect.top) - 10
+            scrollEl.scrollTo({ top: Math.max(0, nextTop), behavior: 'smooth' })
+            return
+          }
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }}
       />
 
       {finished ? (
@@ -1309,7 +1327,11 @@ export function DailyChallenges({
       </StarCardsFlightField>
 
       {showStarField ? (
-        <section className="deck-stars-field is-landed" aria-label="Cartas especiais">
+        <section
+          id="deck-stars-field"
+          className="deck-stars-field is-landed"
+          aria-label="Cartas especiais"
+        >
           <p className="deck-stars-unlocked-banner">Cartas extras desbloqueadas</p>
           <div
             className={`deck-grid deck-grid--stars deck-grid--stars-${Math.min(3, Math.max(1, starCards.length))}`}

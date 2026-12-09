@@ -84,10 +84,20 @@ interface Props {
   nowMs: number
   clockMinutes: number
   onOpen: (card: DayCard, el: HTMLElement) => void
+  /** Cartas-estrela já reveladas no fim do baralho. */
+  extrasUnlocked?: boolean
+  onJumpToExtras?: () => void
 }
 
 /** "Carta do momento": o que fazer agora, sem precisar rolar pelas cartas já perdidas. */
-export function NowCardsBanner({ cards, nowMs, clockMinutes, onOpen }: Props) {
+export function NowCardsBanner({
+  cards,
+  nowMs,
+  clockMinutes,
+  onOpen,
+  extrasUnlocked = false,
+  onJumpToExtras,
+}: Props) {
   const openNow = cards
     .filter((c) => (c.status === 'active' || c.status === 'analyzing') && !c.pendingVerification)
     .sort((a, b) => (a.deadlineAt ?? Infinity) - (b.deadlineAt ?? Infinity))
@@ -119,6 +129,16 @@ export function NowCardsBanner({ cards, nowMs, clockMinutes, onOpen }: Props) {
           </div>
           <EtaBadge startMinutes={next.windowStartMinutes} nowMinutes={clockMinutes} />
         </div>
+        {extrasUnlocked && onJumpToExtras ? (
+          <button
+            type="button"
+            className="now-cards-extras-jump"
+            onClick={onJumpToExtras}
+          >
+            <span className="now-cards-extras-jump__shine" aria-hidden />
+            <span className="now-cards-extras-jump__text">Cartas extras desbloqueadas</span>
+          </button>
+        ) : null}
       </section>
     )
   }
