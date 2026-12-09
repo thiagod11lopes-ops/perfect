@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { brand, goldenRules } from '../data/content'
@@ -72,14 +72,61 @@ const exampleProfile: Profile = {
 }
 
 const stepLabels = ['Visão geral', 'Inscrição', 'Fotos', 'Regras', 'Rotina']
-const ONBOARD_STEP_KEY = 'perfect-onboard-step'
+/** Rascunho da inscrição (sem fotos — data URLs estouram a cota). */
+const ONBOARD_DRAFT_KEY = 'perfect-onboard-draft'
+const LEGACY_ONBOARD_STEP_KEY = 'perfect-onboard-step'
 
-function readSavedStep(): number {
+type OnboardDraft = {
+  step: number
+  profile: Profile
+  weekly: WeeklyRoutine
+  accepted: boolean
+  acceptedLegal: boolean
+  acceptedAi: boolean
+  startChoice: string | null
+  activeDay: WeekdayIndex
+}
+
+function readOnboardDraft(): OnboardDraft | null {
   try {
-    const n = Number(sessionStorage.getItem(ONBOARD_STEP_KEY))
-    return Number.isInteger(n) && n >= 0 && n <= 4 ? n : 0
+    sessionStorage.removeItem(LEGACY_ONBOARD_STEP_KEY)
   } catch {
-    return 0
+    /* ignore */
+  }
+  try {
+    const raw = sessionStorage.getItem(ONBOARD_DRAFT_KEY)
+    if (!raw) return null
+    const data = JSON.parse(raw) as Partial<OnboardDraft>
+    if (!data || typeof data !== 'object') return null
+    const step = typeof data.step === 'number' && data.step >= 0 && data.step <= 4 ? data.step : 0
+    const profile = data.profile && typeof data.profile === 'object' ? { ...blank, ...data.profile } : blank
+    const weekly =
+      data.weekly && typeof data.weekly === 'object' ? (data.weekly as WeeklyRoutine) : exampleWeeklyRoutine()
+    const activeDay =
+      typeof data.activeDay === 'number' && data.activeDay >= 0 && data.activeDay <= 6
+        ? (data.activeDay as WeekdayIndex)
+        : 1
+    return {
+      step,
+      profile,
+      weekly,
+      accepted: Boolean(data.accepted),
+      acceptedLegal: Boolean(data.acceptedLegal),
+      acceptedAi: Boolean(data.acceptedAi),
+      startChoice: typeof data.startChoice === 'string' ? data.startChoice : null,
+      activeDay,
+    }
+  } catch {
+    return null
+  }
+}
+
+function clearOnboardDraft() {
+  try {
+    sessionStorage.removeItem(ONBOARD_DRAFT_KEY)
+    sessionStorage.removeItem(LEGACY_ONBOARD_STEP_KEY)
+  } catch {
+    /* ignore */
   }
 }
 
@@ -88,31 +135,44 @@ export function Onboarding() {
   const navigate = useNavigate()
   const { path, isMobileSim } = useAppBase()
   const canFillExample = useDevToolsAllowed()
-  const [step, setStep] = useState(readSavedStep)
-  const [profile, setProfile] = useState<Profile>(blank)
+  const [draft] = useState(readOnboardDraft)
+  const [step, setStep] = useState(() => draft?.step ?? 0)
+  const [profile, setProfile] = useState<Profile>(() => draft?.profile ?? blank)
   // Parte de horários sugeridos (rotina comum): a pessoa só ajusta o que for diferente.
-  const [weekly, setWeekly] = useState<WeeklyRoutine>(() => exampleWeeklyRoutine())
+  const [weekly, setWeekly] = useState<WeeklyRoutine>(() => draft?.weekly ?? exampleWeeklyRoutine())
   const [showProfileErrors, setShowProfileErrors] = useState(false)
   // Início do desafio: sempre a partir de amanhã (hoje é o dia de cadastro e configuração).
-  const [startChoice, setStartChoice] = useState<string | null>(null)
+  const [startChoice, setStartChoice] = useState<string | null>(() => draft?.startChoice ?? null)
   const startDate = startChoice ?? defaultStartDateKey()
-  const [activeDay, setActiveDay] = useState<WeekdayIndex>(1)
+  const [activeDay, setActiveDay] = useState<WeekdayIndex>(() => draft?.activeDay ?? 1)
   const [copyFlash, setCopyFlash] = useState('')
-  const [accepted, setAccepted] = useState(false)
-  const [acceptedLegal, setAcceptedLegal] = useState(false)
-  const [acceptedAi, setAcceptedAi] = useState(false)
+  const [accepted, setAccepted] = useState(() => draft?.accepted ?? false)
+  const [acceptedLegal, setAcceptedLegal] = useState(() => draft?.acceptedLegal ?? false)
+  const [acceptedAi, setAcceptedAi] = useState(() => draft?.acceptedAi ?? false)
   const [nickStatus, setNickStatus] = useState<'idle' | 'checking' | 'ok' | 'taken' | 'error'>('idle')
   const [nickRemoteError, setNickRemoteError] = useState('')
   const [claimBusy, setClaimBusy] = useState(false)
   const [initialPhotos, setInitialPhotos] = useState<Partial<Record<ProgressPoseId, string>>>({})
+  const finishingRef = useRef(false)
 
   useEffect(() => {
+    if (finishingRef.current) return
     try {
-      sessionStorage.setItem(ONBOARD_STEP_KEY, String(step))
+      const payload: OnboardDraft = {
+        step,
+        profile,
+        weekly,
+        accepted,
+        acceptedLegal,
+        acceptedAi,
+        startChoice,
+        activeDay,
+      }
+      sessionStorage.setItem(ONBOARD_DRAFT_KEY, JSON.stringify(payload))
     } catch {
       /* ignore quota / private mode */
     }
-  }, [step])
+  }, [step, profile, weekly, accepted, acceptedLegal, acceptedAi, startChoice, activeDay])
 
   useLayoutEffect(() => {
     if (step !== 3 && step !== 4) return
@@ -294,11 +354,8 @@ export function Onboarding() {
       setNickRemoteError(claimed.error || 'Não foi possível reservar o apelido.')
       return
     }
-    try {
-      sessionStorage.removeItem(ONBOARD_STEP_KEY)
-    } catch {
-      /* ignore */
-    }
+    finishingRef.current = true
+    clearOnboardDraft()
     dispatch({
       type: 'COMPLETE_ONBOARDING',
       profile: { ...profile, nickname: claimed.nickname || profile.nickname.trim() },
