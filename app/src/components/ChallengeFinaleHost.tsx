@@ -105,7 +105,7 @@ export function ChallengeFinaleHost() {
         onContinue={finishCycle}
         onRedeemPrize={() => {
           finishCycle()
-          navigate(path('/premio'))
+          navigate(path('/ranking?tab=premios'))
         }}
       />
     )

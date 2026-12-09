@@ -101,8 +101,12 @@ export function Mission() {
             Você está no caminho do benefício — valide as 4 missões com o coach.
           </p>
         )}
-        <Link to={path('/premio')} className="btn btn-ghost btn-sm" style={{ width: 'fit-content', marginTop: '0.7rem' }}>
-          Ver meu prêmio
+        <Link
+          to={path('/ranking?tab=premios')}
+          className="btn btn-ghost btn-sm"
+          style={{ width: 'fit-content', marginTop: '0.7rem' }}
+        >
+          Ver prêmios
         </Link>
       </section>
     </div>

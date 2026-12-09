@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { PageCoinsChip } from '../components/CoinsDisplay'
 import { PRIZE_CONFIG } from '../data/prize'
 import { CURRENT_SEASON } from '../data/seasons'
@@ -22,12 +22,15 @@ import { PrizeCard } from './Prize'
 
 const TOP_N = 50
 
-type RankingTab = 'feitos' | LeaderboardBoard
+type RankingTab = 'premios' | LeaderboardBoard
 
 export function Ranking() {
   const { state, dispatch } = useApp()
   const { path } = useAppBase()
-  const [tab, setTab] = useState<RankingTab>('season')
+  const [searchParams] = useSearchParams()
+  const [tab, setTab] = useState<RankingTab>(() =>
+    searchParams.get('tab') === 'premios' ? 'premios' : 'season',
+  )
   const [entries, setEntries] = useState<LeaderboardEntry[]>([])
   const [me, setMe] = useState<LeaderboardMe | null>(null)
   const [loading, setLoading] = useState(true)
@@ -39,7 +42,7 @@ export function Ranking() {
 
   const needsNickname = !state.profile.nickname?.trim()
   const scores = rankingScores(state)
-  const board: LeaderboardBoard = tab === 'feitos' ? 'season' : tab
+  const board: LeaderboardBoard = tab === 'premios' ? 'season' : tab
   const prizes = useMemo(
     () => [...state.prizes].sort((a, b) => b.earnedAt.localeCompare(a.earnedAt)),
     [state.prizes],
@@ -64,7 +67,7 @@ export function Ranking() {
   }, [board, scores, state.profile.nickname])
 
   useEffect(() => {
-    if (tab === 'feitos') return
+    if (tab === 'premios') return
     void reload()
   }, [tab]) // eslint-disable-line react-hooks/exhaustive-deps -- reload on board change; scores sync inside
 
@@ -165,24 +168,24 @@ export function Ranking() {
             <div className="ranking-board-card__top">
               <div className="ranking-board-card__meta">
                 <p className="eyebrow" style={{ margin: 0 }}>
-                  {tab === 'feitos'
+                  {tab === 'premios'
                     ? 'Prêmios conquistados'
                     : tab === 'season'
                       ? CURRENT_SEASON.title
                       : 'Todas as temporadas'}
                 </p>
                 <p className="ranking-board-card__blurb">
-                  {tab === 'feitos'
+                  {tab === 'premios'
                     ? 'Recompensas liberadas ao finalizar o desafio com a meta de moedas.'
-                    : `Top ${TOP_N} por moedas. Sua posição aparece mesmo fora do topo.${hasApi() ? '' : ' (modo local)'}`}
+                    : `Top ${TOP_N} por moedas.${hasApi() ? '' : ' (modo local)'}`}
                 </p>
               </div>
-              {tab === 'feitos' ? (
+              {tab === 'premios' ? (
                 <div
                   className="ranking-board-card__rank"
                   aria-label={`${prizes.length} prêmio${prizes.length === 1 ? '' : 's'}`}
                 >
-                  <span className="ranking-board-card__rank-label">Feitos</span>
+                  <span className="ranking-board-card__rank-label">Prêmios</span>
                   <strong>{prizes.length}</strong>
                 </div>
               ) : me ? (
@@ -199,10 +202,10 @@ export function Ranking() {
             <div className="pill-tabs ranking-board-card__tabs" role="tablist" aria-label="Tipo de ranking">
               <button
                 type="button"
-                className={tab === 'feitos' ? 'active' : ''}
-                onClick={() => setTab('feitos')}
+                className={tab === 'premios' ? 'active' : ''}
+                onClick={() => setTab('premios')}
               >
-                Feitos
+                Prêmios
               </button>
               <button
                 type="button"
@@ -222,12 +225,12 @@ export function Ranking() {
 
           </section>
 
-          {tab === 'feitos' ? (
-            <section className="stack ranking-feitos" aria-label="Prêmios de finalização">
+          {tab === 'premios' ? (
+            <section className="stack ranking-premios" aria-label="Prêmios de finalização">
               {prizes.length === 0 ? (
                 <section className="card stack-sm">
                   <p className="eyebrow" style={{ margin: 0 }}>
-                    Ainda sem feitos
+                    Ainda sem prêmios
                   </p>
                   <p className="muted" style={{ margin: 0 }}>
                     O prêmio ({PRIZE_CONFIG.title}) libera ao cruzar os 28 dias com a meta de moedas.

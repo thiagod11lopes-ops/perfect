@@ -368,11 +368,6 @@ export function More() {
           </span>
           <span className="muted">abrir</span>
         </button>
-        <Link to={path('/premio')} className="check-row">
-          <span className="check-box">🏆</span>
-          <span><strong>Meu prêmio</strong><br /><span className="muted">Código e como resgatar</span></span>
-          <span className="muted">abrir</span>
-        </Link>
         <Link to={path('/progresso')} className="check-row">
           <span className="check-box">↗</span>
           <span><strong>Progresso e fotos</strong><br /><span className="muted">Peso e registros semanais</span></span>
