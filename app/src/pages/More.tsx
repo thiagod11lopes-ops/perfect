@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AdminControlCard } from '../components/AdminControl'
-import { CalendarRemindersButton } from '../components/CalendarRemindersButton'
 import { PageCoinsChip } from '../components/CoinsDisplay'
 import { goldenRules, hydrationDrinks } from '../data/content'
 import { resetWeekUnlockCelebrationState } from '../data/weekUnlockCelebrate'
@@ -408,15 +407,6 @@ export function More() {
           </button>
         ) : null}
       </div>
-
-      <section className="card stack-sm">
-        <p className="eyebrow">Lembretes das cartas</p>
-        <p className="muted" style={{ margin: 0 }}>
-          O app não envia notificações. Adicione os horários ao calendário do celular para ser
-          avisado na hora em que cada carta abre.
-        </p>
-        <CalendarRemindersButton className="btn btn-ghost btn-block" />
-      </section>
 
       <section className="card stack-sm">
         <p className="eyebrow">Conta neste dispositivo</p>
