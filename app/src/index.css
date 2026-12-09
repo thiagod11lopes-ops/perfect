@@ -6441,6 +6441,39 @@ button.deck-card.is-current:focus-visible .deck-card-shell {
     0 12px 28px rgba(62, 207, 142, 0.16);
 }
 
+/* Cartas-estrela: sem borda verde animada da rotina. */
+button.deck-card.deck-card--star-row.is-current::before,
+button.deck-card.deck-card--star-row.is-current::after,
+button.deck-card.is-day-challenge.is-current::before,
+button.deck-card.is-day-challenge.is-current::after,
+button.deck-card.is-special.is-current::before,
+button.deck-card.is-special.is-current::after {
+  content: none;
+  animation: none;
+  display: none;
+}
+
+button.deck-card.deck-card--star-row.is-current .deck-card-shell,
+button.deck-card.is-day-challenge.is-current .deck-card-shell,
+button.deck-card.is-special.is-current .deck-card-shell {
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+button.deck-card.deck-card--star-row.is-current:hover .deck-card-shell,
+button.deck-card.deck-card--star-row.is-current:focus-visible .deck-card-shell,
+button.deck-card.is-day-challenge.is-current:hover .deck-card-shell,
+button.deck-card.is-day-challenge.is-current:focus-visible .deck-card-shell,
+button.deck-card.is-special.is-current:hover .deck-card-shell,
+button.deck-card.is-special.is-current:focus-visible .deck-card-shell {
+  border-color: rgba(255, 186, 110, 0.4);
+  box-shadow:
+    0 12px 26px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
 @keyframes deck-spin-border {
   to { --deck-angle: 360deg; }
 }

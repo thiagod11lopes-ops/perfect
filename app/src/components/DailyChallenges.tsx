@@ -1577,6 +1577,8 @@ function DeckTile({
   const entertainmentChallenge = roletaChallenge || skillChallenge
   /** Todas as extras da base usam verso de carta-estrela. */
   const gameStarBack = starExtra
+  /** Estrelas não usam a borda verde pulsante das cartas da rotina. */
+  const showCurrentGlow = canConfirm && !starExtra
   const starLabel = dayChallenge
     ? 'Desafio do dia'
     : entertainmentChallenge
@@ -1597,7 +1599,7 @@ function DeckTile({
   return (
     <button
       type="button"
-      className={`deck-card is-back${canConfirm ? ' is-current' : ''}${starExtra ? ' is-special' : ''}${dayChallenge ? ' is-workout-challenge' : ''}${gameStarBack ? ' is-day-challenge' : ''}${hideSchedule ? ' deck-card--star-row' : ''}${starLostVisual ? ' is-lost' : ''}${hidden ? ' is-launching' : ''}`}
+      className={`deck-card is-back${showCurrentGlow ? ' is-current' : ''}${starExtra ? ' is-special' : ''}${dayChallenge ? ' is-workout-challenge' : ''}${gameStarBack ? ' is-day-challenge' : ''}${hideSchedule ? ' deck-card--star-row' : ''}${starLostVisual ? ' is-lost' : ''}${hidden ? ' is-launching' : ''}`}
       role="listitem"
       data-challenge-id={card.challengeId}
       aria-label={
@@ -1624,7 +1626,7 @@ function DeckTile({
             </span>
           )}
           <span
-            className={`deck-back-label${canConfirm ? ' is-live' : ''}${gameStarBack ? ' is-day-challenge-label' : ''}${starExtra && !gameStarBack ? ' is-special-label' : ''}`}
+            className={`deck-back-label${showCurrentGlow ? ' is-live' : ''}${gameStarBack ? ' is-day-challenge-label' : ''}${starExtra && !gameStarBack ? ' is-special-label' : ''}`}
           >
             {starLabel}
           </span>
@@ -1642,7 +1644,7 @@ function DeckTile({
           {showSchedule ? (
             <span className="deck-live-title deck-live-time">{timeLabel}</span>
           ) : null}
-          {canConfirm ? <span className="deck-current-pulse" aria-hidden /> : null}
+          {showCurrentGlow ? <span className="deck-current-pulse" aria-hidden /> : null}
         </div>
         {starLostVisual ? (
           <>
