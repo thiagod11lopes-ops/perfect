@@ -1245,6 +1245,7 @@ export function DailyChallenges({
 
       <NowCardsBanner
         cards={routineCards}
+        dateKey={ctx.dateKey}
         nowMs={nowMs}
         clockMinutes={clockMinutes}
         onOpen={openCard}

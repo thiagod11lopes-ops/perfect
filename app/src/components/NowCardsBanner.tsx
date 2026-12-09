@@ -1,4 +1,4 @@
-import { formatUnlockTime } from '../data/dailyChallenges'
+import { formatUnlockTime, windowStartMs } from '../data/dailyChallenges'
 import type { DayCard } from '../data/types'
 import { formatCoins } from '../utils/format'
 
@@ -20,59 +20,33 @@ function formatRemain(ms: number) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
-function etaParts(startMinutes: number, nowMinutes: number) {
-  const diff = startMinutes - nowMinutes
-  if (diff <= 0) return { mode: 'now' as const }
-  if (diff < 60) return { mode: 'min' as const, minutes: diff }
-  return {
-    mode: 'hm' as const,
-    hours: Math.floor(diff / 60),
-    minutes: diff % 60,
-  }
+function formatHmsCountdown(ms: number) {
+  const total = Math.max(0, Math.floor(ms / 1000))
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
-function EtaBadge({
+function NextCountdown({
+  dateKey,
   startMinutes,
-  nowMinutes,
+  nowMs,
 }: {
+  dateKey: string
   startMinutes: number
-  nowMinutes: number
+  nowMs: number
 }) {
-  const eta = etaParts(startMinutes, nowMinutes)
-  if (eta.mode === 'now') {
-    return (
-      <span className="now-eta is-now" aria-label="agora">
-        <span className="now-eta__label">Status</span>
-        <span className="now-eta__value">agora</span>
-      </span>
-    )
-  }
-  if (eta.mode === 'min') {
-    return (
-      <span className="now-eta" aria-label={`em ${eta.minutes} minutos`}>
-        <span className="now-eta__label">Em</span>
-        <span className="now-eta__value">
-          {eta.minutes}
-          <span className="now-eta__unit">min</span>
-        </span>
-      </span>
-    )
-  }
+  const remainMs = Math.max(0, windowStartMs(dateKey, startMinutes) - nowMs)
+  const ready = remainMs <= 0
   return (
     <span
-      className="now-eta"
-      aria-label={`em ${eta.hours} horas${eta.minutes ? ` e ${eta.minutes} minutos` : ''}`}
+      className={`now-countdown${ready ? ' is-now' : ''}`}
+      aria-label={ready ? 'agora' : `em ${formatHmsCountdown(remainMs)}`}
     >
-      <span className="now-eta__label">Em</span>
-      <span className="now-eta__value">
-        {eta.hours}
-        <span className="now-eta__unit">h</span>
-        {eta.minutes > 0 ? (
-          <>
-            {String(eta.minutes).padStart(2, '0')}
-            <span className="now-eta__unit">m</span>
-          </>
-        ) : null}
+      <span className="now-countdown__label">{ready ? 'Status' : 'Em'}</span>
+      <span className="now-countdown__value">
+        {ready ? 'agora' : formatHmsCountdown(remainMs)}
       </span>
     </span>
   )
@@ -81,6 +55,7 @@ function EtaBadge({
 interface Props {
   /** Cartas de rotina do dia (sem cartas-estrela), na ordem do baralho. */
   cards: DayCard[]
+  dateKey: string
   nowMs: number
   clockMinutes: number
   onOpen: (card: DayCard, el: HTMLElement) => void
@@ -92,6 +67,7 @@ interface Props {
 /** "Carta do momento": o que fazer agora, sem precisar rolar pelas cartas já perdidas. */
 export function NowCardsBanner({
   cards,
+  dateKey,
   nowMs,
   clockMinutes,
   onOpen,
@@ -111,34 +87,44 @@ export function NowCardsBanner({
   if (openNow.length === 0 && !next) return null
 
   if (openNow.length === 0 && next) {
+    const showExtras = extrasUnlocked && !!onJumpToExtras
     return (
-      <section className="now-cards now-cards--idle" aria-label="Próxima carta">
-        <div className="now-cards-next">
-          <div className="now-cards-next__copy">
-            <p className="eyebrow now-cards-next__status">Nenhuma carta aberta agora</p>
-            <div className="now-cards-next__main">
-              <span className="now-cards-next__label">Próxima</span>
-              <strong>{next.title}</strong>
-              <span className="now-cards-next__dot" aria-hidden="true">
-                ·
-              </span>
+      <section
+        className={`now-cards now-cards--idle${showExtras ? ' has-extras' : ''}`}
+        aria-label="Próxima carta"
+      >
+        <div className="now-cards-panel">
+          <p className="eyebrow now-cards-next__status">Nenhuma carta aberta agora</p>
+          <div className="now-cards-next">
+            <div className="now-cards-next__copy">
+              <div className="now-cards-next__main">
+                <span className="now-cards-next__label">Próxima</span>
+                <strong>{next.title}</strong>
+              </div>
               <span className="now-cards-next__at">
                 às {formatUnlockTime(next.windowStartMinutes)}
               </span>
             </div>
+            <NextCountdown
+              dateKey={dateKey}
+              startMinutes={next.windowStartMinutes}
+              nowMs={nowMs}
+            />
           </div>
-          <EtaBadge startMinutes={next.windowStartMinutes} nowMinutes={clockMinutes} />
+          {showExtras ? (
+            <button
+              type="button"
+              className="now-cards-extras-jump"
+              onClick={onJumpToExtras}
+            >
+              <span className="now-cards-extras-jump__shine" aria-hidden />
+              <span className="now-cards-extras-jump__text">Cartas extras desbloqueadas</span>
+              <span className="now-cards-extras-jump__chev" aria-hidden>
+                ↓
+              </span>
+            </button>
+          ) : null}
         </div>
-        {extrasUnlocked && onJumpToExtras ? (
-          <button
-            type="button"
-            className="now-cards-extras-jump"
-            onClick={onJumpToExtras}
-          >
-            <span className="now-cards-extras-jump__shine" aria-hidden />
-            <span className="now-cards-extras-jump__text">Cartas extras desbloqueadas</span>
-          </button>
-        ) : null}
       </section>
     )
   }
