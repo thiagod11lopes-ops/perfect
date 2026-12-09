@@ -13,6 +13,7 @@ import { DataPrivacy } from './pages/DataPrivacy'
 import { Admin } from './pages/Admin'
 import { Diet } from './pages/Diet'
 import { Home } from './pages/Home'
+import { Hydration } from './pages/Hydration'
 import { Privacy, Terms } from './pages/Legal'
 import { LeaderboardSyncHost } from './components/LeaderboardSyncHost'
 import { Mission } from './pages/Mission'
@@ -92,6 +93,7 @@ function AppRoutes() {
   const appPages = (
     <>
       <Route index element={<Home />} />
+      <Route path="hidratacao" element={<Hydration />} />
       <Route path="dieta" element={<Diet />} />
       <Route path="treino" element={<Workout />} />
       <Route path="ranking" element={<Ranking />} />
@@ -123,6 +125,7 @@ function AppRoutes() {
         }
       >
         <Route path="/" element={<Home />} />
+        <Route path="/hidratacao" element={<Hydration />} />
         <Route path="/dieta" element={<Diet />} />
         <Route path="/treino" element={<Workout />} />
         <Route path="/ranking" element={<Ranking />} />

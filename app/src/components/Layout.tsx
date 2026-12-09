@@ -1,22 +1,43 @@
+import { useMemo } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
-import { WaterMissionHost } from './WaterMissionHost'
-import { WeekUnlockHost } from './WeekUnlockHost'
+import {
+  parseWeightKg,
+  waterMissionGoalMl,
+  waterMlFromQueue,
+} from '../data/waterMission'
 import { brand } from '../data/content'
 import { useApp } from '../store/AppContext'
+import { useAppClock } from '../hooks/useAppClock'
 import { publicUrl } from '../utils/publicUrl'
-
-const links = [
-  { to: '/', label: 'Hoje', ico: '◉' },
-  { to: '/dieta', label: 'Dieta', ico: '🍽' },
-  { to: '/treino', label: 'Treino', ico: '🏋' },
-  { to: '/ranking', label: 'Ranking', ico: '#' },
-  { to: '/mais', label: 'Mais', ico: '☰' },
-]
+import { WaterMissionHost } from './WaterMissionHost'
+import { WaterNavCup } from './WaterNavCup'
+import { WeekUnlockHost } from './WeekUnlockHost'
 
 const STORAGE_KEY = 'zero-ao-topo-mvp-v1'
 
 export function Layout() {
-  const { dispatch } = useApp()
+  const { state, dispatch } = useApp()
+  const { ctx } = useAppClock()
+
+  const waterPct = useMemo(() => {
+    const goal = waterMissionGoalMl(parseWeightKg(state.profile.weight))
+    if (!goal || goal <= 0) return 0
+    const drunk = Math.max(
+      state.daily[ctx.dateKey]?.waterMl ?? 0,
+      waterMlFromQueue(state.dayQueues[ctx.dateKey]),
+    )
+    return Math.min(100, Math.round((drunk / goal) * 100))
+  }, [state.profile.weight, state.daily, state.dayQueues, ctx.dateKey])
+
+  const links = [
+    { to: '/hidratacao', label: 'Hidratação', kind: 'water' as const },
+    { to: '/treino', label: 'Treino', ico: '🏋' },
+    { to: '/dieta', label: 'Dieta', ico: '🍽' },
+    { to: '/', label: 'Hoje', ico: '◉', end: true as const },
+    { to: '/missao', label: 'Missões', ico: '★' },
+    { to: '/ranking', label: 'Ranking', ico: '#' },
+    { to: '/mais', label: 'Mais', kind: 'mais' as const },
+  ]
 
   const handleExit = () => {
     if (!confirm('Sair e excluir todos os dados salvos neste dispositivo?')) return
@@ -33,9 +54,23 @@ export function Layout() {
         </div>
         <nav className="side-nav">
           {links.map((l) => (
-            <NavLink key={l.to} to={l.to} end={l.to === '/'}>
-              <span className="nav-ico">{l.ico}</span>
-              {l.label}
+            <NavLink
+              key={l.to}
+              to={l.to}
+              end={'end' in l ? l.end : l.to === '/'}
+              className={l.kind === 'mais' ? 'nav-tab-mais' : undefined}
+              aria-label={l.label}
+            >
+              {l.kind === 'water' ? (
+                <WaterNavCup percent={waterPct} />
+              ) : l.kind === 'mais' ? (
+                <span className="nav-ico nav-ico-plus" aria-hidden>
+                  +
+                </span>
+              ) : (
+                <span className="nav-ico">{'ico' in l ? l.ico : ''}</span>
+              )}
+              {l.kind === 'mais' ? null : l.label}
             </NavLink>
           ))}
           <NavLink to="/progresso">
@@ -57,11 +92,25 @@ export function Layout() {
       <WaterMissionHost />
       <WeekUnlockHost />
 
-      <nav className="bottom-nav" aria-label="Navegação principal">
+      <nav className="bottom-nav bottom-nav--7" aria-label="Navegação principal">
         {links.map((l) => (
-          <NavLink key={l.to} to={l.to} end={l.to === '/'}>
-            <span className="nav-ico">{l.ico}</span>
-            {l.label}
+          <NavLink
+            key={l.to}
+            to={l.to}
+            end={'end' in l ? l.end : l.to === '/'}
+            className={l.kind === 'mais' ? 'nav-tab-mais' : undefined}
+            aria-label={l.label}
+          >
+            {l.kind === 'water' ? (
+              <WaterNavCup percent={waterPct} />
+            ) : l.kind === 'mais' ? (
+              <span className="nav-ico nav-ico-plus" aria-hidden>
+                +
+              </span>
+            ) : (
+              <span className="nav-ico">{'ico' in l ? l.ico : ''}</span>
+            )}
+            {l.kind === 'mais' ? null : l.label}
           </NavLink>
         ))}
       </nav>

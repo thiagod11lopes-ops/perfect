@@ -193,6 +193,119 @@ img {
   z-index: 40;
 }
 
+.bottom-nav--7,
+.mobile-tabbar--7 {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.12rem;
+  padding-left: 0.28rem;
+  padding-right: 0.28rem;
+}
+
+.nav-ico-plus {
+  display: grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.nav-tab-mais {
+  justify-content: center !important;
+}
+
+.nav-tab-mais .nav-ico-plus {
+  width: 1.7rem;
+  height: 1.7rem;
+  font-size: 1.25rem;
+}
+
+.nav-water-cup {
+  --water-pct: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  flex: none;
+}
+
+.nav-water-cup__glass {
+  position: relative;
+  width: 0.92rem;
+  height: 1.15rem;
+  border: 1.5px solid currentColor;
+  border-top-width: 1px;
+  border-radius: 0 0 0.28rem 0.28rem;
+  overflow: hidden;
+  opacity: 0.95;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.nav-water-cup__glass::before {
+  content: '';
+  position: absolute;
+  left: -0.18rem;
+  right: -0.18rem;
+  top: 0;
+  height: 0.16rem;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  background: rgba(12, 12, 14, 0.55);
+}
+
+.nav-water-cup__fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--water-pct) * 1%);
+  background: linear-gradient(180deg, rgba(110, 200, 255, 0.95), rgba(40, 140, 220, 0.95));
+  transition: height 0.35s ease;
+}
+
+.nav-water-cup__pct {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.48rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: #fff8f0;
+  text-shadow:
+    0 0 2px rgba(0, 0, 0, 0.85),
+    0 1px 2px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.nav-water-cup--lg {
+  width: 3.4rem;
+  height: 3.4rem;
+}
+
+.nav-water-cup--lg .nav-water-cup__glass {
+  width: 2rem;
+  height: 2.55rem;
+  border-radius: 0 0 0.45rem 0.45rem;
+}
+
+.nav-water-cup--lg .nav-water-cup__pct {
+  font-size: 0.78rem;
+}
+
+.hydration-today__row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
 .bottom-nav a {
   flex-direction: column;
   justify-content: center;
@@ -3509,6 +3622,32 @@ html.phone-ui #root {
     inset 0 1px 0 rgba(255, 190, 120, 0.14);
   backdrop-filter: blur(24px) saturate(1.2);
   -webkit-backdrop-filter: blur(24px) saturate(1.2);
+}
+
+.phone-app .bottom-nav.mobile-tabbar--7 a {
+  padding: 0.34rem 0.04rem 0.3rem;
+  font-size: 0.5rem;
+  letter-spacing: 0.01em;
+  gap: 0.1rem;
+}
+
+.phone-app .bottom-nav.mobile-tabbar--7 .nav-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phone-app .bottom-nav.mobile-tabbar a.nav-tab-mais {
+  gap: 0;
+  padding-top: 0.28rem;
+  padding-bottom: 0.28rem;
+}
+
+.phone-app .bottom-nav.mobile-tabbar a.nav-tab-mais .nav-ico-plus {
+  width: 1.85rem;
+  height: 1.85rem;
+  font-size: 1.35rem;
 }
 
 .phone-app .bottom-nav.mobile-tabbar a {

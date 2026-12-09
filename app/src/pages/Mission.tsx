@@ -33,7 +33,7 @@ export function Mission() {
       <header className="stack-sm">
         <div className="page-eyebrow-row">
           <h1 className="display h1" style={{ margin: 0 }}>
-            Missão
+            Missões
           </h1>
           <PageCoinsChip />
         </div>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AdminControlCard } from '../components/AdminControl'
 import { PageCoinsChip } from '../components/CoinsDisplay'
-import { goldenRules, hydrationDrinks } from '../data/content'
+import { goldenRules } from '../data/content'
 import { resetWeekUnlockCelebrationState } from '../data/weekUnlockCelebrate'
 import { useAppBase } from '../hooks/useAppBase'
 import { useAppClock } from '../hooks/useAppClock'
@@ -11,7 +11,7 @@ import { DEV_TOOLS_ENABLED } from '../utils/devTools'
 import { formatCoins } from '../utils/format'
 import { publicUrl } from '../utils/publicUrl'
 
-type Tab = 'menu' | 'settings' | 'rules' | 'water' | 'dev'
+type Tab = 'menu' | 'settings' | 'rules' | 'dev'
 
 export function More() {
   const { state, dispatch } = useApp()
@@ -121,30 +121,6 @@ export function More() {
               <h3 style={{ margin: '0 0 0.35rem' }}>{rule.title}</h3>
               <p className="muted" style={{ margin: 0 }}>{rule.text}</p>
             </article>
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  if (tab === 'water') {
-    return (
-      <div className="stack fade-in">
-        <button type="button" className="btn btn-ghost btn-sm" style={{ width: 'fit-content' }} onClick={() => setTab('menu')}>
-          ← Voltar
-        </button>
-        <h1 className="display h1">Hidratação</h1>
-        <div className="card stack-sm">
-          <p className="eyebrow">Fórmula</p>
-          <p style={{ margin: 0 }}>peso (kg) × 30 ml + 500 ml nos dias de treino</p>
-        </div>
-        <div className="card stack">
-          <p className="eyebrow">Bebidas liberadas</p>
-          {hydrationDrinks.map((d) => (
-            <div key={d.name} className="row-between card soft">
-              <strong>{d.name}</strong>
-              <span className="muted">{d.tip}</span>
-            </div>
           ))}
         </div>
       </div>
@@ -373,19 +349,9 @@ export function More() {
           <span><strong>Progresso e fotos</strong><br /><span className="muted">Peso e registros semanais</span></span>
           <span className="muted">abrir</span>
         </Link>
-        <Link to={path('/missao')} className="check-row">
-          <span className="check-box">★</span>
-          <span><strong>Missões semanais</strong><br /><span className="muted">Panorama jejum, água e superação</span></span>
-          <span className="muted">abrir</span>
-        </Link>
         <button type="button" className="check-row" onClick={() => setTab('rules')}>
           <span className="check-box">✦</span>
           <span><strong>10 regras de ouro</strong><br /><span className="muted">Orientações dos 28 dias</span></span>
-          <span className="muted">abrir</span>
-        </button>
-        <button type="button" className="check-row" onClick={() => setTab('water')}>
-          <span className="check-box">💧</span>
-          <span><strong>Hidratação e bebidas</strong><br /><span className="muted">Metas e opções liberadas</span></span>
           <span className="muted">abrir</span>
         </button>
         {DEV_TOOLS_ENABLED ? (
