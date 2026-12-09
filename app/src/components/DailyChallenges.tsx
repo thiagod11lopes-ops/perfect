@@ -1291,6 +1291,7 @@ export function DailyChallenges({
             key={card.challengeId}
             card={card}
             index={index}
+            nowMs={nowMs}
             devMode={state.devMode}
             devGameCardReplayEpoch={state.devGameCardReplayEpoch}
             hidden={
@@ -1313,6 +1314,7 @@ export function DailyChallenges({
             <DeckTile
               card={card}
               index={index}
+              nowMs={nowMs}
               hideSchedule
               starCountdownLabel={starCountdownLabel}
               starCountdownUrgent={starCountdownUrgent || starExtrasPastDeadline}
@@ -1343,6 +1345,7 @@ export function DailyChallenges({
                 key={card.challengeId}
                 card={card}
                 index={index}
+                nowMs={nowMs}
                 hideSchedule
                 starCountdownLabel={starCountdownLabel}
                 starCountdownUrgent={starCountdownUrgent || starExtrasPastDeadline}
@@ -1500,6 +1503,7 @@ export function DailyChallenges({
 function DeckTile({
   card,
   index,
+  nowMs,
   hidden,
   hideSchedule,
   starCountdownLabel,
@@ -1512,6 +1516,7 @@ function DeckTile({
 }: {
   card: DayCard
   index: number
+  nowMs: number
   hidden?: boolean
   hideSchedule?: boolean
   starCountdownLabel?: string
@@ -1614,6 +1619,11 @@ function DeckTile({
       ? formatWindowRange(card.windowStartMinutes, card.windowEndMinutes)
       : formatUnlockTime(card.windowStartMinutes)
   const showSchedule = !hideSchedule && !gameStarBack
+  const liveRemainMs =
+    showCurrentGlow && card.deadlineAt != null ? Math.max(0, card.deadlineAt - nowMs) : null
+  const liveCountdown =
+    liveRemainMs != null ? formatHmsCountdown(liveRemainMs) : null
+  const liveCountdownUrgent = liveRemainMs != null && liveRemainMs <= 3 * 60_000
   const starLostVisual =
     !!starDeadlineLost &&
     freePlayStar &&
@@ -1630,7 +1640,9 @@ function DeckTile({
         starLostVisual
           ? `${card.title} — Carta Perdida. Toque para ver detalhes`
           : showSchedule
-            ? `Abrir ${card.title} · ${timeLabel}`
+            ? liveCountdown
+              ? `Abrir ${card.title} · ${timeLabel} · restam ${liveCountdown}`
+              : `Abrir ${card.title} · ${timeLabel}`
             : `Abrir ${card.title}`
       }
       onClick={(e) =>
@@ -1666,7 +1678,17 @@ function DeckTile({
             </span>
           ) : null}
           {showSchedule ? (
-            <span className="deck-live-title deck-live-time">{timeLabel}</span>
+            <span className="deck-live-schedule">
+              <span className="deck-live-title deck-live-time">{timeLabel}</span>
+              {liveCountdown ? (
+                <span
+                  className={`deck-live-countdown${liveCountdownUrgent ? ' is-urgent' : ''}`}
+                  aria-live="polite"
+                >
+                  {liveCountdown}
+                </span>
+              ) : null}
+            </span>
           ) : null}
           {showCurrentGlow ? <span className="deck-current-pulse" aria-hidden /> : null}
         </div>

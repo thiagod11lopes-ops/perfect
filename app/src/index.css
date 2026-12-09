@@ -6592,8 +6592,20 @@ button.deck-card.is-special.is-current:focus-visible .deck-card-shell {
   overflow: hidden;
 }
 
+.deck-live-schedule {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 0.12rem;
+  margin-top: 0.3rem;
+  padding: 0 0.3rem;
+}
+
 .deck-live-title.deck-live-time {
   display: block;
+  margin-top: 0;
+  padding: 0;
   font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -6601,6 +6613,26 @@ button.deck-card.is-special.is-current:focus-visible .deck-card-shell {
   color: #ffe0bf;
   text-shadow: 0 0 12px rgba(240, 112, 0, 0.35);
   -webkit-line-clamp: unset;
+}
+
+.deck-live-countdown {
+  font-family: var(--font-display), ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: #b8ffd9;
+  text-shadow: 0 0 10px rgba(62, 207, 142, 0.55);
+}
+
+.deck-live-countdown.is-urgent {
+  color: #ffb4b4;
+  text-shadow: 0 0 10px rgba(255, 92, 92, 0.5);
+}
+
+.phone-app .deck-live-countdown {
+  font-size: 0.66rem;
 }
 
 .deck-card.is-locked .deck-card-shell {
