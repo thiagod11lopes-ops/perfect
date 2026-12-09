@@ -98,7 +98,8 @@ export function setCloudBusy(busy: boolean) {
 
 let firstAuthEvent: Promise<void> | null = null
 
-function watchAuth(): Promise<void> {
+/** Resolve na 1ª resposta do Firebase Auth (ou imediatamente se não houver backend). */
+export function watchAuth(): Promise<void> {
   if (firstAuthEvent) return firstAuthEvent
   firstAuthEvent = new Promise<void>((resolve) => {
     if (!hasApi()) return resolve()

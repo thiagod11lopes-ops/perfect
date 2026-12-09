@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { useSyncExternalStore } from 'react'
 import { ChallengeFinaleHost } from './components/ChallengeFinaleHost'
 import { ConsentGate } from './components/ConsentGate'
 import { CoinsDisplayProvider } from './components/CoinsDisplay'
@@ -23,8 +24,14 @@ import { Progress } from './pages/Progress'
 import { Workout } from './pages/Workout'
 import { usePhoneUi } from './hooks/usePhoneUi'
 import { AppProvider, useApp } from './store/AppContext'
+import { hasApi } from './utils/apiConfig'
+import { cloudStore } from './utils/cloud'
 import { DEV_TOOLS_ENABLED } from './utils/devTools'
 import { routerBasename } from './utils/publicUrl'
+
+function requireLogin(): boolean {
+  return hasApi() || import.meta.env.PROD
+}
 
 function useBase() {
   const { pathname } = useLocation()
@@ -34,6 +41,10 @@ function useBase() {
 function Guard({ children }: { children: React.ReactNode }) {
   const { state } = useApp()
   const base = useBase()
+  const cloud = useSyncExternalStore(cloudStore.subscribe, cloudStore.getSnapshot)
+  if (requireLogin() && !cloud.auth) {
+    return <Navigate to={base || '/'} replace />
+  }
   if (!state.onboardingComplete) {
     return <Navigate to={`${base}/onboarding` || '/onboarding'} replace />
   }
@@ -59,6 +70,9 @@ function OnboardingRoute() {
   const phone = usePhoneUi()
   const { pathname } = useLocation()
   const home = base || '/'
+  const cloud = useSyncExternalStore(cloudStore.subscribe, cloudStore.getSnapshot)
+  // Inscrição só depois do login (LoginGate também bloqueia; isto evita atalho por URL).
+  if (requireLogin() && !cloud.auth) return <Navigate to={home} replace />
   if (state.onboardingComplete) return <Navigate to={home} replace />
   // Em /celular o PhoneShell já põe .phone-app; na raiz do celular real, nós envolvemos.
   if (phone && !pathname.startsWith('/celular')) {
