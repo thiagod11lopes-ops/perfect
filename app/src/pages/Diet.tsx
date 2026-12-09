@@ -96,7 +96,7 @@ export function Diet() {
                 ? isCurrent
                   ? 'Cardápio da semana atual'
                   : 'Visualização — check-in só na semana atual'
-                : 'Cardápio bloqueado — veja o motivo abaixo'}
+                : 'Cardápio bloqueado — metas ainda não concluídas'}
             </p>
           </div>
           <div className="diet-plan-card__actions">
@@ -128,7 +128,7 @@ export function Diet() {
           </div>
         </div>
 
-        <div className="pill-tabs diet-plan-card__tabs">
+        <div className="pill-tabs diet-plan-card__tabs week-lock-tabs">
           {([1, 2, 3, 4] as const).map((w) => {
             const st = shoppingListUnlockStatus(w, challengeDay, state.coins)
             return (
@@ -142,7 +142,13 @@ export function Diet() {
                 }}
                 aria-label={st.unlocked ? `Semana ${w}` : `Semana ${w} bloqueada`}
               >
-                {st.unlocked ? `Semana ${w}` : `🔒 ${w}`}
+                {st.unlocked ? (
+                  `Semana ${w}`
+                ) : (
+                  <>
+                    <span aria-hidden>🔒</span> Semana {w}
+                  </>
+                )}
               </button>
             )
           })}
@@ -156,90 +162,76 @@ export function Diet() {
         ) : null}
       </section>
 
-      {!unlock.unlocked ? (
-        <section className="shop-list-locked card stack-sm" aria-live="polite">
-          <p className="eyebrow" style={{ margin: 0 }}>
-            Semana {week} bloqueada
-          </p>
-          <h2 className="display h2" style={{ margin: 0, fontSize: '1.2rem' }}>
-            Ainda não liberou este cardápio
-          </h2>
-          <ul className="shop-list-locked__reasons">
-            {unlock.reasons.map((reason) => (
-              <li key={reason}>{reason}</li>
-            ))}
-          </ul>
-          <div className="shop-list-locked__meters">
-            <div className={`shop-list-locked__meter${unlock.dayReady ? ' is-ok' : ''}`}>
-              <span>Dia do desafio</span>
-              <strong>
-                {unlock.dayHave}/{unlock.unlockDay}
-              </strong>
-            </div>
-            <div className={`shop-list-locked__meter${unlock.coinsReady ? ' is-ok' : ''}`}>
-              <span>Moedas (70%)</span>
-              <strong>
-                {unlock.coinsHave.toLocaleString('pt-BR')}/{unlock.coinsRequired.toLocaleString('pt-BR')}
-              </strong>
-            </div>
+      <div
+        className={`week-locked-preview${unlock.unlocked ? '' : ' is-locked'}`}
+        aria-live="polite"
+      >
+        {!unlock.unlocked ? (
+          <div className="week-locked-banner" role="status">
+            <strong>Semana Bloqueada</strong>
+            <span>Metas não concluídas</span>
           </div>
-        </section>
-      ) : !showSubs ? (
-        <div className="stack">
-          {diet.meals.map((meal) => {
-            const done = !!day.meals[meal.key]
-            return (
-              <article key={meal.key} className="card meal-card">
-                <div className="meal-head">
-                  <div>
-                    <p className="eyebrow" style={{ marginBottom: 0 }}>
-                      {meal.time}
-                    </p>
-                    <h2 style={{ margin: '0.15rem 0 0', fontSize: '1.15rem' }}>{meal.title}</h2>
-                  </div>
-                  {trackable ? (
-                    <span className={`stat-chip${done ? ' orange' : ''}`}>
-                      {done ? 'Feito ✓' : 'Pendente'}
-                    </span>
-                  ) : null}
-                </div>
-                <div className="meal-body">
-                  {meal.items.map((item) => (
-                    <div className="food-line" key={`${meal.key}-${item.name}`}>
-                      <strong>{item.name}</strong>
-                      <span>{item.amount}</span>
+        ) : null}
+
+        <div className="week-locked-preview__body" aria-hidden={!unlock.unlocked}>
+          {!showSubs || !unlock.unlocked ? (
+            <div className="stack">
+              {diet.meals.map((meal) => {
+                const done = !!day.meals[meal.key]
+                return (
+                  <article key={meal.key} className="card meal-card">
+                    <div className="meal-head">
+                      <div>
+                        <p className="eyebrow" style={{ marginBottom: 0 }}>
+                          {meal.time}
+                        </p>
+                        <h2 style={{ margin: '0.15rem 0 0', fontSize: '1.15rem' }}>{meal.title}</h2>
+                      </div>
+                      {trackable ? (
+                        <span className={`stat-chip${done ? ' orange' : ''}`}>
+                          {done ? 'Feito ✓' : 'Pendente'}
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="meal-body">
+                      {meal.items.map((item) => (
+                        <div className="food-line" key={`${meal.key}-${item.name}`}>
+                          <strong>{item.name}</strong>
+                          <span>{item.amount}</span>
+                        </div>
+                      ))}
+                      {meal.prep ? (
+                        <p className="muted" style={{ marginTop: '0.8rem', marginBottom: 0 }}>
+                          {meal.prep}
+                        </p>
+                      ) : null}
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="stack">
+              <div className="banner">{substitutionNote}</div>
+              {(Object.keys(subs.meals) as MealKey[]).map((key) => (
+                <section key={key} className="card stack-sm">
+                  <h3 style={{ margin: 0 }}>{mealLabels[key]}</h3>
+                  {subs.meals[key].map((row) => (
+                    <div key={row.original} className="card soft">
+                      <strong>{row.original}</strong>
+                      <p className="muted" style={{ margin: '0.35rem 0 0' }}>
+                        Opção 1: {row.option1}
+                        <br />
+                        Opção 2: {row.option2}
+                      </p>
                     </div>
                   ))}
-                  {meal.prep ? (
-                    <p className="muted" style={{ marginTop: '0.8rem', marginBottom: 0 }}>
-                      {meal.prep}
-                    </p>
-                  ) : null}
-                </div>
-              </article>
-            )
-          })}
-        </div>
-      ) : (
-        <div className="stack">
-          <div className="banner">{substitutionNote}</div>
-          {(Object.keys(subs.meals) as MealKey[]).map((key) => (
-            <section key={key} className="card stack-sm">
-              <h3 style={{ margin: 0 }}>{mealLabels[key]}</h3>
-              {subs.meals[key].map((row) => (
-                <div key={row.original} className="card soft">
-                  <strong>{row.original}</strong>
-                  <p className="muted" style={{ margin: '0.35rem 0 0' }}>
-                    Opção 1: {row.option1}
-                    <br />
-                    Opção 2: {row.option2}
-                  </p>
-                </div>
+                </section>
               ))}
-            </section>
-          ))}
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   )
 }

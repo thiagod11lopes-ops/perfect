@@ -78,7 +78,9 @@ export function ShoppingListPanel({ week, onWeekChange, onBack }: ShoppingListPa
               </p>
               <p className="shop-list-card__kcal">Meta {shop.kcal} kcal/dia</p>
               <p className="shop-list-card__hint">
-                {unlock.unlocked ? 'Marque o que já comprou' : 'Lista bloqueada — veja o motivo abaixo'}
+                {unlock.unlocked
+                  ? 'Marque o que já comprou'
+                  : 'Lista bloqueada — metas ainda não concluídas'}
               </p>
             </div>
             <div className="shop-progress" aria-label={`${done} de ${total} itens marcados`}>
@@ -91,7 +93,7 @@ export function ShoppingListPanel({ week, onWeekChange, onBack }: ShoppingListPa
               <span className="shop-progress__label">selecionados</span>
             </div>
           </div>
-          <div className="pill-tabs shop-list-card__tabs">
+          <div className="pill-tabs shop-list-card__tabs week-lock-tabs">
             {([1, 2, 3, 4] as const).map((w) => {
               const st = shoppingListUnlockStatus(w, challengeDay, state.coins)
               return (
@@ -102,7 +104,13 @@ export function ShoppingListPanel({ week, onWeekChange, onBack }: ShoppingListPa
                   onClick={() => selectWeek(w)}
                   aria-label={st.unlocked ? `Semana ${w}` : `Semana ${w} bloqueada`}
                 >
-                  {st.unlocked ? `Sem. ${w}` : `🔒 ${w}`}
+                  {st.unlocked ? (
+                    `Semana ${w}`
+                  ) : (
+                    <>
+                      <span aria-hidden>🔒</span> Semana {w}
+                    </>
+                  )}
                 </button>
               )
             })}
@@ -110,14 +118,32 @@ export function ShoppingListPanel({ week, onWeekChange, onBack }: ShoppingListPa
         </section>
       </div>
 
-      {unlock.unlocked ? (
-        <div className="shop-list-items stack-sm">
+      <div
+        className={`week-locked-preview${unlock.unlocked ? '' : ' is-locked'}`}
+        aria-live="polite"
+      >
+        {!unlock.unlocked ? (
+          <div className="week-locked-banner" role="status">
+            <strong>Semana Bloqueada</strong>
+            <span>Metas não concluídas</span>
+          </div>
+        ) : null}
+
+        <div
+          className="shop-list-items stack-sm week-locked-preview__body"
+          aria-hidden={!unlock.unlocked}
+        >
           {shop.items.map((item) => (
             <button
               key={item.id}
               type="button"
               className={`check-row ${checked[item.id] ? 'done' : ''}`}
-              onClick={() => dispatch({ type: 'TOGGLE_SHOP', week, id: item.id })}
+              onClick={() => {
+                if (!unlock.unlocked) return
+                dispatch({ type: 'TOGGLE_SHOP', week, id: item.id })
+              }}
+              tabIndex={unlock.unlocked ? undefined : -1}
+              aria-disabled={!unlock.unlocked}
             >
               <span className="check-box">{checked[item.id] ? '✓' : ''}</span>
               <span>
@@ -129,35 +155,7 @@ export function ShoppingListPanel({ week, onWeekChange, onBack }: ShoppingListPa
             </button>
           ))}
         </div>
-      ) : (
-        <section className="shop-list-locked card stack-sm" aria-live="polite">
-          <p className="eyebrow" style={{ margin: 0 }}>
-            Semana {week} bloqueada
-          </p>
-          <h2 className="display h2" style={{ margin: 0, fontSize: '1.2rem' }}>
-            Ainda não liberou esta lista
-          </h2>
-          <ul className="shop-list-locked__reasons">
-            {unlock.reasons.map((reason) => (
-              <li key={reason}>{reason}</li>
-            ))}
-          </ul>
-          <div className="shop-list-locked__meters">
-            <div className={`shop-list-locked__meter${unlock.dayReady ? ' is-ok' : ''}`}>
-              <span>Dia do desafio</span>
-              <strong>
-                {unlock.dayHave}/{unlock.unlockDay}
-              </strong>
-            </div>
-            <div className={`shop-list-locked__meter${unlock.coinsReady ? ' is-ok' : ''}`}>
-              <span>Moedas (70%)</span>
-              <strong>
-                {unlock.coinsHave.toLocaleString('pt-BR')}/{unlock.coinsRequired.toLocaleString('pt-BR')}
-              </strong>
-            </div>
-          </div>
-        </section>
-      )}
+      </div>
     </div>
   )
 }

@@ -13868,6 +13868,94 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   color: rgba(255, 248, 241, 0.7);
 }
 
+.week-lock-tabs button.is-locked {
+  opacity: 0.82;
+  gap: 0.28rem;
+}
+
+.week-lock-tabs button.is-locked:not(.active) {
+  border-color: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 248, 241, 0.78);
+}
+
+.week-locked-preview {
+  position: relative;
+  isolation: isolate;
+}
+
+.week-locked-preview.is-locked {
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+.week-locked-preview.is-locked .week-locked-preview__body {
+  filter: blur(5px) saturate(0.85);
+  pointer-events: none;
+  user-select: none;
+  opacity: 0.88;
+}
+
+.week-locked-banner {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 42%;
+  width: min(150%, 28rem);
+  display: grid;
+  gap: 0.12rem;
+  justify-items: center;
+  padding: 0.72rem 1rem;
+  transform: translate(-50%, -50%) rotate(-14deg);
+  border-top: 1px solid rgba(255, 255, 255, 0.28);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.22);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(240, 112, 0, 0.92) 10%,
+    rgba(212, 90, 0, 0.96) 50%,
+    rgba(240, 112, 0, 0.92) 90%,
+    transparent 100%
+  );
+  box-shadow:
+    0 10px 28px rgba(180, 80, 0, 0.35),
+    0 0 30px rgba(240, 112, 0, 0.22);
+  color: #fff8f0;
+  text-align: center;
+  pointer-events: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.week-locked-banner strong {
+  font-size: clamp(0.92rem, 3.4vw, 1.05rem);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.week-locked-banner span {
+  font-size: clamp(0.72rem, 2.8vw, 0.84rem);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  opacity: 0.95;
+}
+
+.phone-app .week-lock-tabs button {
+  padding: 0.4rem 0.42rem;
+  font-size: 0.68rem;
+}
+
+.phone-app .week-locked-banner {
+  width: min(165%, 24rem);
+  padding: 0.62rem 0.85rem;
+}
+
+.phone-app .week-locked-banner strong {
+  font-size: 0.82rem;
+}
+
+.phone-app .week-locked-banner span {
+  font-size: 0.68rem;
+}
+
 .shop-list-locked {
   margin-top: 0.15rem;
   padding: 0.95rem 1rem;

@@ -37,7 +37,7 @@ export function Mission() {
           </h1>
           <PageCoinsChip />
         </div>
-        <div className="pill-tabs">
+        <div className="pill-tabs week-lock-tabs">
           {([1, 2, 3, 4] as const).map((w) => {
             const st = shoppingListUnlockStatus(w, challengeDay, state.coins)
             return (
@@ -48,43 +48,34 @@ export function Mission() {
                 onClick={() => setWeek(w)}
                 aria-label={st.unlocked ? `Semana ${w}` : `Semana ${w} bloqueada`}
               >
-                {st.unlocked ? `Semana ${w}` : `🔒 ${w}`}
+                {st.unlocked ? (
+                  `Semana ${w}`
+                ) : (
+                  <>
+                    <span aria-hidden>🔒</span> Semana {w}
+                  </>
+                )}
               </button>
             )
           })}
         </div>
       </header>
 
-      {!unlock.unlocked ? (
-        <section className="shop-list-locked card stack-sm" aria-live="polite">
-          <p className="eyebrow" style={{ margin: 0 }}>
-            Semana {week} bloqueada
-          </p>
-          <h2 className="display h2" style={{ margin: 0, fontSize: '1.2rem' }}>
-            Ainda não liberou esta missão
-          </h2>
-          <ul className="shop-list-locked__reasons">
-            {unlock.reasons.map((reason) => (
-              <li key={reason}>{reason}</li>
-            ))}
-          </ul>
-          <div className="shop-list-locked__meters">
-            <div className={`shop-list-locked__meter${unlock.dayReady ? ' is-ok' : ''}`}>
-              <span>Dia do desafio</span>
-              <strong>
-                {unlock.dayHave}/{unlock.unlockDay}
-              </strong>
-            </div>
-            <div className={`shop-list-locked__meter${unlock.coinsReady ? ' is-ok' : ''}`}>
-              <span>Moedas (70%)</span>
-              <strong>
-                {unlock.coinsHave.toLocaleString('pt-BR')}/{unlock.coinsRequired.toLocaleString('pt-BR')}
-              </strong>
-            </div>
+      <div
+        className={`week-locked-preview${unlock.unlocked ? '' : ' is-locked'}`}
+        aria-live="polite"
+      >
+        {!unlock.unlocked ? (
+          <div className="week-locked-banner" role="status">
+            <strong>Semana Bloqueada</strong>
+            <span>Metas não concluídas</span>
           </div>
-        </section>
-      ) : (
-        <section className="card stack">
+        ) : null}
+
+        <section
+          className="card stack week-locked-preview__body"
+          aria-hidden={!unlock.unlocked}
+        >
           <p className="eyebrow" style={{ margin: 0 }}>
             Missão semanal 0{week} · {mission.theme}
           </p>
@@ -105,11 +96,17 @@ export function Mission() {
               </span>
             </div>
           ))}
-          <Link to={path('/')} className="btn btn-ghost btn-sm" style={{ width: 'fit-content' }}>
-            Ir para as cartas de hoje
-          </Link>
+          {unlock.unlocked ? (
+            <Link to={path('/')} className="btn btn-ghost btn-sm" style={{ width: 'fit-content' }}>
+              Ir para as cartas de hoje
+            </Link>
+          ) : (
+            <span className="btn btn-ghost btn-sm" style={{ width: 'fit-content', opacity: 0.55 }}>
+              Ir para as cartas de hoje
+            </span>
+          )}
         </section>
-      )}
+      </div>
     </div>
   )
 }
