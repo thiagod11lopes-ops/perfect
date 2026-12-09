@@ -13358,14 +13358,16 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 /* Carta do momento (topo de Hoje) */
 .now-cards {
   display: grid;
-  gap: 0.6rem;
-  padding: 0.9rem 1rem;
-  border-radius: 18px;
+  gap: 0.45rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 14px;
   border: 1px solid rgba(255, 138, 0, 0.45);
   background: linear-gradient(160deg, rgba(255, 138, 0, 0.14), rgba(255, 138, 0, 0.04));
 }
 
 .now-cards--idle {
+  gap: 0;
+  padding: 0.55rem 0.7rem;
   border-color: rgba(255, 255, 255, 0.14);
   background: rgba(255, 255, 255, 0.04);
 }
@@ -13379,64 +13381,96 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.55rem;
   margin: 0;
 }
 
 .now-cards-next__copy {
   display: grid;
-  gap: 0.12rem;
+  gap: 0.18rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.now-cards-next__status {
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  color: rgba(255, 248, 241, 0.52);
+}
+
+.now-cards-next__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.18rem 0.4rem;
   min-width: 0;
 }
 
 .now-cards-next__label {
-  font-size: 0.66rem;
+  font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(255, 186, 110, 0.85);
+  color: rgba(255, 186, 110, 0.88);
 }
 
 .now-cards-next__copy strong {
-  font-size: 1.02rem;
+  font-size: 0.95rem;
   letter-spacing: -0.01em;
+  line-height: 1.15;
   color: #fff8f1;
 }
 
+.now-cards-next__dot {
+  color: rgba(255, 248, 241, 0.35);
+  font-weight: 700;
+}
+
 .now-cards-next__at {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: rgba(255, 248, 241, 0.58);
+  white-space: nowrap;
 }
 
 .now-eta {
   flex: none;
   display: grid;
   justify-items: center;
-  gap: 0.08rem;
-  min-width: 4.4rem;
-  padding: 0.42rem 0.62rem 0.48rem;
-  border-radius: 14px;
+  gap: 0.06rem;
+  min-width: 4.1rem;
+  padding: 0.34rem 0.55rem 0.38rem;
+  border-radius: 12px;
   border: 1px solid rgba(255, 186, 110, 0.38);
   background:
     linear-gradient(160deg, rgba(255, 152, 55, 0.28), rgba(255, 255, 255, 0.04) 55%),
     rgba(0, 0, 0, 0.38);
   box-shadow:
-    0 10px 22px rgba(0, 0, 0, 0.22),
+    0 8px 16px rgba(0, 0, 0, 0.18),
     inset 0 1px 0 rgba(255, 255, 255, 0.12);
   text-align: center;
 }
 
+.now-cards--idle .now-eta {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.28rem;
+  min-width: 0;
+  padding: 0.28rem 0.55rem;
+  border-radius: 999px;
+}
+
 .now-eta__label {
-  font-size: 0.58rem;
+  font-size: 0.55rem;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: rgba(255, 210, 160, 0.82);
 }
 
 .now-eta__value {
   font-family: var(--font-display), system-ui, sans-serif;
-  font-size: 1.12rem;
+  font-size: 1.02rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
@@ -13444,9 +13478,13 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   color: #fff8f1;
 }
 
+.now-cards--idle .now-eta__value {
+  font-size: 0.92rem;
+}
+
 .now-eta__unit {
-  margin-left: 0.08rem;
-  font-size: 0.72rem;
+  margin-left: 0.06rem;
+  font-size: 0.68rem;
   font-weight: 750;
   letter-spacing: 0.02em;
   color: rgba(255, 210, 160, 0.88);
@@ -13477,7 +13515,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 
 .now-cards-list {
   display: grid;
-  gap: 0.55rem;
+  gap: 0.45rem;
 }
 
 .now-card-row {
@@ -13487,18 +13525,18 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
     'info timer'
     'btn btn';
   align-items: center;
-  gap: 0.45rem 0.7rem;
+  gap: 0.35rem 0.55rem;
 }
 
 .now-card-info {
   grid-area: info;
   display: grid;
-  gap: 0.1rem;
+  gap: 0.06rem;
   min-width: 0;
 }
 
 .now-card-info span {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
 }
 
 .now-card-row .now-eta {
@@ -13510,14 +13548,32 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   width: 100%;
 }
 
+.phone-app .now-cards {
+  padding: 0.62rem 0.75rem;
+  border-radius: 13px;
+}
+
+.phone-app .now-cards--idle {
+  padding: 0.48rem 0.62rem;
+}
+
 .phone-app .now-eta {
-  min-width: 4.1rem;
-  padding: 0.38rem 0.55rem 0.42rem;
-  border-radius: 12px;
+  min-width: 3.8rem;
+  padding: 0.3rem 0.48rem 0.34rem;
+  border-radius: 11px;
+}
+
+.phone-app .now-cards--idle .now-eta {
+  min-width: 0;
+  padding: 0.24rem 0.48rem;
 }
 
 .phone-app .now-eta__value {
-  font-size: 1.02rem;
+  font-size: 0.95rem;
+}
+
+.phone-app .now-cards--idle .now-eta__value {
+  font-size: 0.88rem;
 }
 .deck-hold-notice {
   margin: 0 0 0.6rem;

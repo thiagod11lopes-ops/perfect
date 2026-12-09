@@ -103,12 +103,19 @@ export function NowCardsBanner({ cards, nowMs, clockMinutes, onOpen }: Props) {
   if (openNow.length === 0 && next) {
     return (
       <section className="now-cards now-cards--idle" aria-label="Próxima carta">
-        <p className="eyebrow">Nenhuma carta aberta agora</p>
         <div className="now-cards-next">
           <div className="now-cards-next__copy">
-            <span className="now-cards-next__label">Próxima</span>
-            <strong>{next.title}</strong>
-            <span className="now-cards-next__at">às {formatUnlockTime(next.windowStartMinutes)}</span>
+            <p className="eyebrow now-cards-next__status">Nenhuma carta aberta agora</p>
+            <div className="now-cards-next__main">
+              <span className="now-cards-next__label">Próxima</span>
+              <strong>{next.title}</strong>
+              <span className="now-cards-next__dot" aria-hidden="true">
+                ·
+              </span>
+              <span className="now-cards-next__at">
+                às {formatUnlockTime(next.windowStartMinutes)}
+              </span>
+            </div>
           </div>
           <EtaBadge startMinutes={next.windowStartMinutes} nowMinutes={clockMinutes} />
         </div>
