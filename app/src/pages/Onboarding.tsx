@@ -432,7 +432,7 @@ export function Onboarding() {
             <AccountAvatarMenu />
           </div>
           <img className="logo-mark" src={publicUrl('/logo.jpg?v=perfect-circle-20261209')} alt={brand.name} />
-          <h1 className="display h1">Do zero ao topo em 28 dias</h1>
+          <h1 className="display h1">O SEU MELHOR</h1>
           <div className="row" style={{ flexWrap: 'wrap' }}>
             <span className="stat-chip orange">28 dias</span>
             <span className="stat-chip">4 fases</span>
