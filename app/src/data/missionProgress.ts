@@ -94,10 +94,16 @@ export function computeMissionProgress(state: AppState, week: 1 | 2 | 3 | 4): Mi
       slots = waterSlots(state, mission.records)
       break
     case 3:
-      slots = slotsByWeekday(state, 3, 'abs', [1, 3, 5], ['Segunda', 'Quarta', 'Sexta'])
+      slots = slotsByWeekday(state, 3, 'estrela-abs', [1, 3, 5], ['Segunda', 'Quarta', 'Sexta'])
       break
     default:
-      slots = slotsByWeekday(state, 4, 'aula', [1, 4], ['Aula de segunda', 'Aula de quinta'])
+      slots = slotsByWeekday(
+        state,
+        4,
+        'estrela-aula',
+        [1, 4],
+        ['Aula de segunda', 'Aula de quinta'],
+      )
   }
 
   const done = slots.filter((s) => s.done).length

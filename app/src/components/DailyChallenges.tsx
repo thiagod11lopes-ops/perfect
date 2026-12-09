@@ -174,9 +174,11 @@ export function DailyChallenges({
       state.profile.weight,
     )
     const treinoStartMin = resolveRoutineMinutes(dayRoutine, 'treino', 'start')
+    const wakeMin = resolveRoutineMinutes(dayRoutine, 'wake', 'start')
     return mergeRoutineWithStarCards(base, deckWeek, weekday, {
       isRest: ctx.isRest,
       treinoStartMin,
+      wakeMin,
     })
   }, [deckWeek, weekday, ctx.isRest, ctx.letter, dayRoutine, ctx.dateKey, state.profile.weight])
 

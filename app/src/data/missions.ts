@@ -41,7 +41,7 @@ export const missions: WeekMission[] = [
       { label: 'Volume', detail: '80 reps/dia · 240 na semana' },
     ],
     validation:
-      'Conclua a carta "Abdominais remadores" na aba Hoje. Publique 1 Story em cada dia da missão e marque @drcristianosantos.',
+      'Conclua a carta-estrela "Abdominais remadores" na aba Hoje. Publique 1 Story em cada dia da missão e marque @drcristianosantos.',
     records: 3,
   },
   {
@@ -55,7 +55,7 @@ export const missions: WeekMission[] = [
       { label: 'Validação', detail: '1 Story por aula (2 registros)' },
     ],
     validation:
-      'Conclua a carta "Aula coletiva" na aba Hoje (segunda e quinta). Publique 1 Story em cada aula e marque @drcristianosantos.',
+      'Conclua a carta-estrela "Aula coletiva" na aba Hoje (segunda e quinta). Publique 1 Story em cada aula e marque @drcristianosantos.',
     records: 2,
   },
 ]

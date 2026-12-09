@@ -123,16 +123,21 @@ export function DevTimeControlCard() {
       state.profile.weight,
     )
     const treinoStartMin = resolveRoutineMinutes(dayRoutine, 'treino', 'start')
+    const wakeMin = resolveRoutineMinutes(dayRoutine, 'wake', 'start')
     return mergeRoutineWithStarCards(base, deckWeek, weekday, {
       isRest: ctx.isRest,
       treinoStartMin,
+      wakeMin,
     })
   }, [deckWeek, weekday, ctx.isRest, ctx.letter, dayRoutine, state.profile.weight])
   const routineCardCount = useMemo(
     () =>
       dayChallenges.filter(
         (c: DailyChallenge) =>
-          c.kind !== 'jogo' && !c.id.includes('estrela-pre-treino'),
+          c.kind !== 'jogo' &&
+          !c.id.includes('estrela-pre-treino') &&
+          !c.id.includes('estrela-abs') &&
+          !c.id.includes('estrela-aula'),
       ).length,
     [dayChallenges],
   )

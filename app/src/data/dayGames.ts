@@ -203,6 +203,12 @@ export function isPreGymStarCard(card: { challengeId?: string }): boolean {
   return (card.challengeId ?? '').includes('estrela-pre-treino')
 }
 
+/** Missões de foto que viram estrela (abs / aula coletiva). */
+export function isMissionStarCard(card: { challengeId?: string }): boolean {
+  const id = card.challengeId ?? ''
+  return id.includes('estrela-abs') || id.includes('estrela-aula')
+}
+
 export function isScratchStarCard(card: {
   challengeId?: string
   kind?: string
@@ -217,20 +223,20 @@ export function isStarExtraCard(card: {
   kind?: string
   proofMode?: string
 }): boolean {
-  if (isPreGymStarCard(card)) return true
+  if (isPreGymStarCard(card) || isMissionStarCard(card)) return true
   return isGameCard(card) && !isWorkoutVisionCard(card)
 }
 
 /**
  * Estrelas jogáveis o dia todo (jogos + raspadinha).
- * Pré-treino com foto segue janela de 30 min antes do treino.
+ * Pré-treino e missões com foto seguem a própria janela.
  */
 export function isFreePlayStarCard(card: {
   challengeId?: string
   kind?: string
   proofMode?: string
 }): boolean {
-  return isStarExtraCard(card) && !isPreGymStarCard(card)
+  return isStarExtraCard(card) && !isPreGymStarCard(card) && !isMissionStarCard(card)
 }
 
 export function enabledDayGames(): DayGameDef[] {
@@ -312,9 +318,66 @@ export type BuildStarOpts = {
   isRest?: boolean
   /** Início do treino (minutos do dia); obrigatório em dia de treino. */
   treinoStartMin?: number | null
+  /** Horário de acordar (minutos do dia); usado na estrela de abdominais. */
+  wakeMin?: number | null
 }
 
-/** Estrelas do dia: jogo do ciclo + (pré-treino foto | raspadinha no descanso). */
+const ABS_STAR_WEEKDAYS = [1, 3, 5] as const
+const AULA_STAR_WEEKDAYS = [1, 4] as const
+const ABS_STAR_OFFSET_MIN = 30
+const ABS_STAR_DURATION_MIN = 120
+const AULA_STAR_DURATION_MIN = 720
+const MISSION_STAR_COINS = 100
+
+/** Semana 3: estrela de abdominais (seg/qua/sex), ~2 h a partir de acordar+30 min. */
+export function buildAbsStarChallenge(week: 1 | 2 | 3 | 4, wakeMin: number): DailyChallenge {
+  const start = (wakeMin + ABS_STAR_OFFSET_MIN) % 1440
+  const end = (start + ABS_STAR_DURATION_MIN) % 1440
+  return {
+    id: `w${week}-estrela-abs`,
+    week,
+    band: 'manha',
+    unlockHour: Math.floor(start / 60) % 24,
+    unlockMinutes: start,
+    windowStartMinutes: start,
+    windowEndMinutes: end,
+    windowKind: 'interval',
+    flexible: true,
+    title: '✦ Abdominais remadores',
+    description: 'Faça 4 × 20 abdominais remadores e envie foto ou vídeo curto da execução.',
+    proofHint: 'Foto ou vídeo curto da execução.',
+    coins: MISSION_STAR_COINS,
+    durationMin: ABS_STAR_DURATION_MIN,
+    kind: 'missao',
+    proofMode: 'photo',
+  }
+}
+
+/** Semana 4: estrela de aula coletiva (seg/qui), na janela de treino. */
+export function buildAulaStarChallenge(week: 1 | 2 | 3 | 4, treinoStartMin: number): DailyChallenge {
+  const start = treinoStartMin % 1440
+  const end = (start + AULA_STAR_DURATION_MIN) % 1440
+  return {
+    id: `w${week}-estrela-aula`,
+    week,
+    band: 'dia',
+    unlockHour: Math.floor(start / 60) % 24,
+    unlockMinutes: start,
+    windowStartMinutes: start,
+    windowEndMinutes: end,
+    windowKind: 'interval',
+    flexible: true,
+    title: '✦ Aula coletiva',
+    description: 'Participe de spinning, jump, step ou dança e envie foto na aula ou na academia.',
+    proofHint: 'Foto na aula ou na academia.',
+    coins: MISSION_STAR_COINS,
+    durationMin: AULA_STAR_DURATION_MIN,
+    kind: 'missao',
+    proofMode: 'photo',
+  }
+}
+
+/** Estrelas do dia: jogo + (pré-treino | raspadinha) + missões estrela da semana. */
 export function buildDailyStarChallenges(
   week: 1 | 2 | 3 | 4,
   weekday: number,
@@ -331,7 +394,25 @@ export function buildDailyStarChallenges(
       ? buildPreGymStarChallenge(week, opts.treinoStartMin)
       : null
 
-  return second ? [...entertainment, second] : entertainment
+  const missionStars: DailyChallenge[] = []
+  if (!opts.isRest) {
+    if (
+      week === 3 &&
+      (ABS_STAR_WEEKDAYS as readonly number[]).includes(weekday) &&
+      typeof opts.wakeMin === 'number'
+    ) {
+      missionStars.push(buildAbsStarChallenge(week, opts.wakeMin))
+    }
+    if (
+      week === 4 &&
+      (AULA_STAR_WEEKDAYS as readonly number[]).includes(weekday) &&
+      typeof opts.treinoStartMin === 'number'
+    ) {
+      missionStars.push(buildAulaStarChallenge(week, opts.treinoStartMin))
+    }
+  }
+
+  return [...entertainment, ...(second ? [second] : []), ...missionStars]
 }
 
 /** Rotina cronometrada + cartas-estrela sempre no fim (fora da fila por horário). */
@@ -357,7 +438,13 @@ export function injectDailyGameCard(
 ): DailyChallenge[] {
   const wday = weekday ?? weekdayFromDateKey(_dateKey)
   return mergeRoutineWithStarCards(
-    challenges.filter((c) => !/-jogo-/.test(c.id) && !c.id.includes('estrela-pre-treino')),
+    challenges.filter(
+      (c) =>
+        !/-jogo-/.test(c.id) &&
+        !c.id.includes('estrela-pre-treino') &&
+        !c.id.includes('estrela-abs') &&
+        !c.id.includes('estrela-aula'),
+    ),
     week,
     wday,
   )

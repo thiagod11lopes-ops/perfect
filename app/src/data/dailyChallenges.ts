@@ -465,56 +465,6 @@ function buildWeekDayDeck(week: Week): DailyChallenge[] {
     }
   }
 
-  if (week === 3) {
-    const mission = getMission(3)
-    deck.splice(
-      6,
-      0,
-      card({
-        id: `${w}-abs`,
-        week,
-        band: 'dia',
-        unlockHour: 6,
-        scheduleKey: 'wake',
-        scheduleOffsetMin: 30,
-        weekdays: [1, 3, 5],
-        skipRestDay: true,
-        title: 'Abdominais remadores',
-        description: `${mission.summary} Faça 4 × 20 na janela da manhã.`,
-        proofHint: 'Foto ou vídeo curto da execução.',
-        coins: 100,
-        durationMin: 120,
-        kind: 'missao',
-      }),
-    )
-  }
-
-  if (week === 4) {
-    const mission = getMission(4)
-    deck.splice(
-      6,
-      0,
-      card({
-        id: `${w}-aula`,
-        week,
-        band: 'dia',
-        unlockHour: 6,
-        scheduleKey: 'treino',
-        scheduleEdge: 'start',
-        flexible: true,
-        // Meta oficial: 2 aulas na semana (Seg e Qui).
-        weekdays: [1, 4],
-        skipRestDay: true,
-        title: 'Aula coletiva',
-        description: `${mission.summary} Spinning, jump, step ou dança — na janela de treino.`,
-        proofHint: 'Foto na aula ou na academia.',
-        coins: 100,
-        durationMin: 720,
-        kind: 'missao',
-      }),
-    )
-  }
-
   return deck
 }
 
@@ -642,20 +592,6 @@ export function enrichDayChallenges(
       return {
         ...c,
         description: `${mission.title}: após o café da manhã, confirme o fim do jejum de ${jejumEndHours}h iniciado ontem à noite.`,
-      }
-    }
-
-    if (c.id.endsWith('-abs')) {
-      return {
-        ...c,
-        description: `${mission.summary} Execute 4 × 20 remadores na janela da manhã.`,
-      }
-    }
-
-    if (c.id.endsWith('-aula')) {
-      return {
-        ...c,
-        description: `${mission.summary} Modalidades: spinning, jump, step ou dança — na janela de treino.`,
       }
     }
 
@@ -794,8 +730,6 @@ export function applyRoutineToChallenges(
       description = `${c.description} Janela da rotina: ${range}.`
     } else if (c.scheduleKey === 'treino' && c.id.includes('workout-vision')) {
       description = `${c.description} Janela do treino: ${range}.`
-    } else if (c.scheduleKey === 'treino' && c.id.endsWith('-aula')) {
-      description = `${c.description} Janela: ${range}.`
     } else if (c.scheduleKey === 'sleep' && c.id.endsWith('-sono')) {
       description = `Horário da rotina: ${range}. Toque em Iniciar Sono dentro desta janela.`
     } else if (c.id.endsWith('-cafe') && jejumEndHours != null) {
