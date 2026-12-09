@@ -48,6 +48,7 @@ import {
 } from '../data/dailyChallenges'
 import {
   gameIdFromChallengeId,
+  isFreePlayStarCard,
   isGameCard,
   isStarExtraCard,
   isWorkoutVisionCard,
@@ -1309,7 +1310,10 @@ export function DailyChallenges({
       {showStarField ? (
         <section className="deck-stars-field is-landed" aria-label="Cartas especiais">
           <p className="deck-stars-unlocked-banner">Cartas extras desbloqueadas</p>
-          <div className="deck-grid deck-grid--stars" role="list">
+          <div
+            className={`deck-grid deck-grid--stars deck-grid--stars-${Math.min(3, Math.max(1, starCards.length))}`}
+            role="list"
+          >
             {starCards.map((card, index) => (
               <DeckTile
                 key={card.challengeId}
@@ -1560,6 +1564,7 @@ function DeckTile({
   const canConfirm = card.status === 'active' || card.status === 'analyzing'
   const special = isGameCard(card)
   const starExtra = isStarExtraCard(card)
+  const freePlayStar = isFreePlayStarCard(card)
   const gameId = special ? gameIdFromChallengeId(card.challengeId) : null
   const dayChallenge = gameId === 'workout-vision'
   const roletaChallenge = gameId === 'slot-machine'
@@ -1570,7 +1575,13 @@ function DeckTile({
     gameId === 'quiz' ||
     gameId === 'scratch-card'
   const entertainmentChallenge = roletaChallenge || skillChallenge
-  const gameStarBack = entertainmentChallenge
+  /** Todas as extras da base usam verso de carta-estrela. */
+  const gameStarBack = starExtra
+  const starLabel = dayChallenge
+    ? 'Desafio do dia'
+    : entertainmentChallenge
+      ? 'Moedas extras'
+      : card.title.replace(/^✦\s*/, '')
   const timeLabel = card.pendingVerification
     ? 'Verificação pendente'
     : card.windowKind === 'interval'
@@ -1579,7 +1590,7 @@ function DeckTile({
   const showSchedule = !hideSchedule && !gameStarBack
   const starLostVisual =
     !!starDeadlineLost &&
-    gameStarBack &&
+    freePlayStar &&
     card.status !== 'completed' &&
     !devGamePlayable
 
@@ -1613,15 +1624,11 @@ function DeckTile({
             </span>
           )}
           <span
-            className={`deck-back-label${canConfirm ? ' is-live' : ''}${starExtra && !skillChallenge ? ' is-special-label' : ''}${skillChallenge ? ' is-day-challenge-label' : ''}`}
+            className={`deck-back-label${canConfirm ? ' is-live' : ''}${gameStarBack ? ' is-day-challenge-label' : ''}${starExtra && !gameStarBack ? ' is-special-label' : ''}`}
           >
-            {dayChallenge
-              ? 'Desafio do dia'
-              : entertainmentChallenge
-                ? 'Moedas extras'
-                : card.title}
+            {starLabel}
           </span>
-          {hideSchedule && gameStarBack && starCountdownLabel ? (
+          {hideSchedule && freePlayStar && starCountdownLabel ? (
             <span className="deck-star-limit-block">
               <span className="deck-star-limit-label">Tempo Limite</span>
               <span
