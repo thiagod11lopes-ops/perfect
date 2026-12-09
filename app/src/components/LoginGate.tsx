@@ -69,7 +69,7 @@ export function LoginGate({ children }: { children: ReactNode }) {
             <header className="login-sheet__brand">
               <img
                 className="login-sheet__logo"
-                src={publicUrl('/logo.png?v=do-zero-cinza-solido')}
+                src={publicUrl('/logo.png?v=perfect-mark-20261209')}
                 alt={brand.name}
               />
               <h1 className="login-sheet__title">

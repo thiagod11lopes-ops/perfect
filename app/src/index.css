@@ -439,10 +439,10 @@ img {
   display: block;
   width: min(240px, 74%);
   margin: 0 auto 0.85rem;
-  background: transparent;
-  filter:
-    drop-shadow(0 14px 28px rgba(0, 0, 0, 0.55))
-    drop-shadow(0 0 26px rgba(240, 112, 0, 0.3));
+  background: #000;
+  border-radius: 18px;
+  object-fit: contain;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55);
 }
 
 /* Onboarding hero only — 75% of default .logo-mark (logo só existe nesta página) */
@@ -450,6 +450,7 @@ img {
   width: min(180px, 55.5%);
   margin-bottom: 0.6375rem;
   height: auto;
+  background: #000;
 }
 
 .progress-track {
@@ -3393,11 +3394,14 @@ html.phone-ui #root {
 .phone-app .logo-mark {
   width: min(150px, 48%);
   margin: 0 auto 0.55rem;
+  background: #000;
+  border-radius: 14px;
 }
 
 .phone-app .main .hero-panel > .logo-mark {
   width: min(112.5px, 36%);
   margin-bottom: 0.4125rem;
+  background: #000;
 }
 
 .phone-app .stat-chip {
@@ -13251,11 +13255,13 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .login-sheet__logo {
-  width: 64px;
-  height: 64px;
+  width: 72px;
+  height: 72px;
   object-fit: contain;
   margin-bottom: 0.25rem;
-  filter: drop-shadow(0 8px 18px rgba(240, 112, 0, 0.28));
+  background: #000;
+  border-radius: 16px;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45);
 }
 
 .login-sheet__title {
@@ -13498,8 +13504,9 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .phone-app .login-sheet__logo {
-  width: 56px;
-  height: 56px;
+  width: 64px;
+  height: 64px;
+  background: #000;
 }
 
 .screening-q {
