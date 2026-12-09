@@ -97,10 +97,8 @@ export function NowCardsBanner({
           <p className="eyebrow now-cards-next__status">Nenhuma carta aberta agora</p>
           <div className="now-cards-next">
             <div className="now-cards-next__copy">
-              <div className="now-cards-next__main">
-                <span className="now-cards-next__label">Próxima</span>
-                <strong>{next.title}</strong>
-              </div>
+              <span className="now-cards-next__label">Próxima</span>
+              <strong className="now-cards-next__title">{next.title}</strong>
               <span className="now-cards-next__at">
                 às {formatUnlockTime(next.windowStartMinutes)}
               </span>
