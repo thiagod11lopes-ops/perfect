@@ -68,9 +68,6 @@ export function ShoppingListPanel({ week, onWeekChange, onBack }: ShoppingListPa
         <button type="button" className="btn btn-ghost btn-sm shop-list-back" onClick={onBack}>
           ← Voltar à dieta
         </button>
-        <p className="eyebrow" style={{ margin: 0 }}>
-          Cardápio da semana
-        </p>
         <h1 className="display h1 shop-list-title">Lista de compras</h1>
 
         <section className="shop-list-card">
