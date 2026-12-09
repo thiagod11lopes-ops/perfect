@@ -17,6 +17,7 @@ import type { NeonophisCompletePayload } from './NeonophisEmbed'
 import { formatCoins } from '../utils/format'
 import { PageCoinsChip } from './CoinsDisplay'
 import { DayChallengeBackArt } from './DayChallengeBackArt'
+import { GameCoverArt } from './GameCoverArt'
 
 type GameCardModalProps = {
   card: DayCard
@@ -91,6 +92,8 @@ export function GameCardModal({
   const [wordSearchBusy, setWordSearchBusy] = useState(false)
   const [quizBusy, setQuizBusy] = useState(false)
   const [scratchBusy, setScratchBusy] = useState(false)
+  const [awaitingPlay, setAwaitingPlay] = useState(true)
+  const [wvAutoStart, setWvAutoStart] = useState(false)
   const [flipUnflipping, setFlipUnflipping] = useState(false)
   const [flipShrinking, setFlipShrinking] = useState(false)
   const [flipOpenExpanded, setFlipOpenExpanded] = useState(false)
@@ -142,6 +145,8 @@ export function GameCardModal({
     setWordSearchBusy(false)
     setQuizBusy(false)
     setScratchBusy(false)
+    setAwaitingPlay(true)
+    setWvAutoStart(false)
     setFlipUnflipping(false)
     setFlipShrinking(false)
     setFlipOpenExpanded(false)
@@ -229,26 +234,53 @@ export function GameCardModal({
       }
     : undefined
 
+  const startPlay = useCallback(() => {
+    if (locked || modalBusy) return
+    setAwaitingPlay(false)
+    if (isSkillCard) {
+      setSkillPhase('embed')
+      setSkillBusy(true)
+    }
+    if (isWorkoutVisionCard) {
+      setWvAutoStart(true)
+      setWvPhase('embed')
+      setWvBusy(true)
+    }
+  }, [locked, modalBusy, isSkillCard, isWorkoutVisionCard])
+
   const panelClassName = [
     'game-card-modal-panel',
-    skillEmbedActive || isMemoryCard || isWordSearchCard ? '' : 'game-card-modal-panel--compact',
+    awaitingPlay ? 'game-card-modal-panel--cover' : '',
+    !awaitingPlay && (skillEmbedActive || isMemoryCard || isWordSearchCard)
+      ? ''
+      : !awaitingPlay
+        ? 'game-card-modal-panel--compact'
+        : '',
     'game-card-modal-panel--game',
-    isRouletteCard ? 'game-card-modal-panel--roleta' : '',
-    isRouletteCard && roulettePhase === 'slot' ? 'game-card-modal-panel--roleta-slot' : '',
-    isRouletteCard && roulettePhase === 'pick' ? 'game-card-modal-panel--roleta-pick' : '',
-    isRouletteCard && roulettePhase === 'loading' ? 'game-card-modal-panel--roleta-loading' : '',
-    isWorkoutVisionCard ? 'game-card-modal-panel--workout-vision' : '',
-    isWorkoutVisionCard && wvPhase === 'embed' ? 'game-card-modal-panel--workout-vision-embed' : '',
-    isSkillCard || isMemoryCard || isWordSearchCard || isQuizCard
+    !awaitingPlay && isRouletteCard ? 'game-card-modal-panel--roleta' : '',
+    !awaitingPlay && isRouletteCard && roulettePhase === 'slot'
+      ? 'game-card-modal-panel--roleta-slot'
+      : '',
+    !awaitingPlay && isRouletteCard && roulettePhase === 'pick'
+      ? 'game-card-modal-panel--roleta-pick'
+      : '',
+    !awaitingPlay && isRouletteCard && roulettePhase === 'loading'
+      ? 'game-card-modal-panel--roleta-loading'
+      : '',
+    !awaitingPlay && isWorkoutVisionCard ? 'game-card-modal-panel--workout-vision' : '',
+    !awaitingPlay && isWorkoutVisionCard && wvPhase === 'embed'
+      ? 'game-card-modal-panel--workout-vision-embed'
+      : '',
+    !awaitingPlay && (isSkillCard || isMemoryCard || isWordSearchCard || isQuizCard)
       ? 'game-card-modal-panel--neonophis'
       : '',
-    isMemoryCard || isWordSearchCard || isQuizCard || isScratchCard
+    !awaitingPlay && (isMemoryCard || isWordSearchCard || isQuizCard || isScratchCard)
       ? 'game-card-modal-panel--memory-match'
       : '',
-    isWordSearchCard ? 'game-card-modal-panel--word-search' : '',
-    isQuizCard ? 'game-card-modal-panel--quiz' : '',
-    isScratchCard ? 'game-card-modal-panel--scratch-card' : '',
-    skillEmbedActive ? 'game-card-modal-panel--neonophis-embed' : '',
+    !awaitingPlay && isWordSearchCard ? 'game-card-modal-panel--word-search' : '',
+    !awaitingPlay && isQuizCard ? 'game-card-modal-panel--quiz' : '',
+    !awaitingPlay && isScratchCard ? 'game-card-modal-panel--scratch-card' : '',
+    !awaitingPlay && skillEmbedActive ? 'game-card-modal-panel--neonophis-embed' : '',
   ]
     .filter(Boolean)
     .join(' ')
@@ -259,149 +291,180 @@ export function GameCardModal({
     'data-skill-phase': isSkillCard ? skillPhase : undefined,
   }
 
-  const panelInner = (
-    <>
-        <header
-          className={[
-            'game-card-modal-head',
-            isWordSearchCard ? 'game-card-modal-head--word-search' : '',
-            isQuizCard ? 'game-card-modal-head--quiz' : '',
-            isScratchCard ? 'game-card-modal-head--scratch' : '',
-          ]
-            .filter(Boolean)
-            .join(' ')}
+  const coverInner = (
+    <div className="game-card-cover">
+      <div className="game-card-cover__top">
+        <button
+          type="button"
+          className="game-card-modal-close"
+          onClick={beginAnimatedClose}
+          disabled={modalBusy}
+          aria-label="Fechar"
         >
-          {pocketGameHeader ? (
-            <>
-              <h2
-                className={`display h2 ${
-                  isQuizCard
-                    ? 'game-card-modal-quiz-title'
-                    : isScratchCard
-                      ? 'game-card-modal-scratch-title'
-                      : 'game-card-modal-wordsearch-title'
-                }`}
+          ✕
+        </button>
+      </div>
+      <GameCoverArt gameId={gameId} title={card.title} />
+      <button
+        type="button"
+        className="btn btn-primary btn-block game-card-cover__play"
+        onClick={startPlay}
+        disabled={locked || modalBusy}
+      >
+        Jogar agora
+      </button>
+      {locked ? (
+        <p className="muted game-card-cover__locked">Disponível na janela da carta</p>
+      ) : null}
+    </div>
+  )
+
+  const panelInner = awaitingPlay ? (
+    coverInner
+  ) : (
+    <>
+      <header
+        className={[
+          'game-card-modal-head',
+          isWordSearchCard ? 'game-card-modal-head--word-search' : '',
+          isQuizCard ? 'game-card-modal-head--quiz' : '',
+          isScratchCard ? 'game-card-modal-head--scratch' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
+        {pocketGameHeader ? (
+          <>
+            <h2
+              className={`display h2 ${
+                isQuizCard
+                  ? 'game-card-modal-quiz-title'
+                  : isScratchCard
+                    ? 'game-card-modal-scratch-title'
+                    : 'game-card-modal-wordsearch-title'
+              }`}
+            >
+              {pocketGameTitle}
+            </h2>
+            <PageCoinsChip
+              showClock={false}
+              className={
+                isQuizCard
+                  ? 'game-card-modal-quiz-coins'
+                  : isScratchCard
+                    ? 'game-card-modal-scratch-coins'
+                    : 'game-card-modal-wordsearch-coins'
+              }
+            />
+            <div className="game-card-modal-actions">
+              <button
+                type="button"
+                className="game-card-modal-close"
+                onClick={beginAnimatedClose}
+                disabled={modalBusy}
+                aria-label="Fechar"
               >
-                {pocketGameTitle}
-              </h2>
-              <PageCoinsChip
-                showClock={false}
-                className={
-                  isQuizCard
-                    ? 'game-card-modal-quiz-coins'
-                    : isScratchCard
-                      ? 'game-card-modal-scratch-coins'
-                      : 'game-card-modal-wordsearch-coins'
-                }
-              />
-              <div className="game-card-modal-actions">
-                <button
-                  type="button"
-                  className="game-card-modal-close"
-                  onClick={beginAnimatedClose}
-                  disabled={modalBusy}
-                  aria-label="Fechar"
-                >
-                  ✕
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="game-card-modal-copy">
-                <p className="eyebrow game-card-modal-eyebrow">
-                  Carta {String(index + 1).padStart(2, '0')} · especial
-                  {locked ? ' · fora da janela' : ''}
-                </p>
-                <h2 className="display h2 game-card-modal-title">{card.title}</h2>
-              </div>
+                ✕
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="game-card-modal-copy">
+              <p className="eyebrow game-card-modal-eyebrow">
+                Carta {String(index + 1).padStart(2, '0')} · especial
+                {locked ? ' · fora da janela' : ''}
+              </p>
+              <h2 className="display h2 game-card-modal-title">{card.title}</h2>
+            </div>
 
-              <div
-                className="game-card-modal-coins"
-                aria-label={`${formatCoins(shownCoins)} moedinhas`}
+            <div
+              className="game-card-modal-coins"
+              aria-label={`${formatCoins(shownCoins)} moedinhas`}
+            >
+              <CoinIcon />
+              <strong>{formatCoins(shownCoins)}</strong>
+            </div>
+
+            <div className="game-card-modal-actions">
+              <button
+                type="button"
+                className="game-card-modal-close"
+                onClick={beginAnimatedClose}
+                disabled={modalBusy}
+                aria-label="Fechar"
               >
-                <CoinIcon />
-                <strong>{formatCoins(shownCoins)}</strong>
-              </div>
+                ✕
+              </button>
+            </div>
+          </>
+        )}
+      </header>
 
-              <div className="game-card-modal-actions">
-                <button
-                  type="button"
-                  className="game-card-modal-close"
-                  onClick={beginAnimatedClose}
-                  disabled={modalBusy}
-                  aria-label="Fechar"
-                >
-                  ✕
-                </button>
-              </div>
-            </>
-          )}
-        </header>
-
-        <div className="game-card-modal-body game-card-modal-body--game">
-          <DayGameEmbed
-            challengeId={card.challengeId}
-            balance={balance}
-            sessionKey={playSessionKey}
-            dateKey={dateKey}
-            phaseBusy={rouletteBusy || scratchBusy}
-            onScratchWin={(reward) => {
-              setScratchBusy(true)
-              onScratchWin?.(reward)
-            }}
-            debugContext={{
-              sessionKey: playSessionKey,
-              cardStatus: card.status,
-              gamePlayEpoch: card.gamePlayEpoch,
-              devGameCardReplayEpoch,
-              windowLocked: locked,
-            }}
-            missionTitle={card.title}
-            onPotStakeLocked={onPotStakeLocked}
-            onCelebratingChange={onRouletteCelebratingChange}
-            onWalletDisplay={(value) => {
-              setShownCoins(value)
-              onMainWalletSync?.(value)
-            }}
-            onRoulettePhaseChange={setRoulettePhase}
-            onSettled={onGameSettled}
-            workoutVisionExercise={workoutVisionExercise}
-            sleepDeadlineLabel={sleepDeadlineLabel}
-            onWorkoutVisionPhaseChange={setWvPhase}
-            onWorkoutVisionComplete={onWorkoutVisionComplete}
-            onWorkoutVisionDefer={beginAnimatedClose}
-            neonophisPhase={skillPhase}
-            onNeonophisPhaseChange={(next) => {
-              setSkillPhase(next)
-              if (isSkillCard) setSkillBusy(next === 'embed')
-            }}
-            onNeonophisComplete={onNeonophisComplete}
-            onNeonophisWinReward={onNeonophisWinReward}
-            onNeonophisExit={beginAnimatedClose}
-            memoryMatchPhase={memoryPhase}
-            onMemoryMatchPhaseChange={(next) => {
-              setMemoryPhase(next)
-              if (isMemoryCard) setMemoryBusy(next === 'play')
-            }}
-            onMemoryMatchWin={onMemoryMatchWin}
-            onMemoryMatchExit={beginAnimatedClose}
-            wordSearchLevel={wordSearchLevel}
-            onWordSearchLevelPick={onWordSearchLevelPick}
-            onWordSearchWin={onWordSearchWin}
-            onQuizWin={onQuizWin}
-            onQuizLose={handleQuizLoseFromQuiz}
-            onBusyChange={(next) => {
-              if (isWorkoutVisionCard) setWvBusy(next)
-              else if (isSkillCard) setSkillBusy(next)
-              else if (isMemoryCard) setMemoryBusy(next)
-              else if (isWordSearchCard) setWordSearchBusy(next)
-              else if (isQuizCard) setQuizBusy(next)
-              else if (isScratchCard) setScratchBusy(next)
-              else setRouletteBusy(next)
-            }}
-          />
-        </div>
+      <div className="game-card-modal-body game-card-modal-body--game">
+        <DayGameEmbed
+          challengeId={card.challengeId}
+          balance={balance}
+          sessionKey={playSessionKey}
+          dateKey={dateKey}
+          phaseBusy={rouletteBusy || scratchBusy}
+          onScratchWin={(reward) => {
+            setScratchBusy(true)
+            onScratchWin?.(reward)
+          }}
+          debugContext={{
+            sessionKey: playSessionKey,
+            cardStatus: card.status,
+            gamePlayEpoch: card.gamePlayEpoch,
+            devGameCardReplayEpoch,
+            windowLocked: locked,
+          }}
+          missionTitle={card.title}
+          onPotStakeLocked={onPotStakeLocked}
+          onCelebratingChange={onRouletteCelebratingChange}
+          onWalletDisplay={(value) => {
+            setShownCoins(value)
+            onMainWalletSync?.(value)
+          }}
+          onRoulettePhaseChange={setRoulettePhase}
+          onSettled={onGameSettled}
+          workoutVisionExercise={workoutVisionExercise}
+          sleepDeadlineLabel={sleepDeadlineLabel}
+          workoutVisionAutoStart={wvAutoStart}
+          onWorkoutVisionPhaseChange={setWvPhase}
+          onWorkoutVisionComplete={onWorkoutVisionComplete}
+          onWorkoutVisionDefer={beginAnimatedClose}
+          neonophisPhase={skillPhase}
+          onNeonophisPhaseChange={(next) => {
+            setSkillPhase(next)
+            if (isSkillCard) setSkillBusy(next === 'embed')
+          }}
+          onNeonophisComplete={onNeonophisComplete}
+          onNeonophisWinReward={onNeonophisWinReward}
+          onNeonophisExit={beginAnimatedClose}
+          memoryMatchPhase={memoryPhase}
+          onMemoryMatchPhaseChange={(next) => {
+            setMemoryPhase(next)
+            if (isMemoryCard) setMemoryBusy(next === 'play')
+          }}
+          onMemoryMatchWin={onMemoryMatchWin}
+          onMemoryMatchExit={beginAnimatedClose}
+          wordSearchLevel={wordSearchLevel}
+          onWordSearchLevelPick={onWordSearchLevelPick}
+          onWordSearchWin={onWordSearchWin}
+          onQuizWin={onQuizWin}
+          onQuizLose={handleQuizLoseFromQuiz}
+          onBusyChange={(next) => {
+            if (isWorkoutVisionCard) setWvBusy(next)
+            else if (isSkillCard) setSkillBusy(next)
+            else if (isMemoryCard) setMemoryBusy(next)
+            else if (isWordSearchCard) setWordSearchBusy(next)
+            else if (isQuizCard) setQuizBusy(next)
+            else if (isScratchCard) setScratchBusy(next)
+            else setRouletteBusy(next)
+          }}
+        />
+      </div>
     </>
   )
 

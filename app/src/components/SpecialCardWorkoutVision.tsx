@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { WorkoutVisionEmbed, type WorkoutVisionCompletePayload } from './WorkoutVisionEmbed'
 
 export type WorkoutVisionPhase = 'intro' | 'later' | 'embed'
@@ -8,6 +8,8 @@ type SpecialCardWorkoutVisionProps = {
   lift: string
   sleepDeadlineLabel: string
   sessionKey?: string
+  /** Pula a intro e abre a filmagem (capa “Jogar agora”). */
+  autoStartEmbed?: boolean
   onBusyChange?: (busy: boolean) => void
   onPhaseChange?: (phase: WorkoutVisionPhase) => void
   onComplete: (payload: WorkoutVisionCompletePayload) => void
@@ -19,18 +21,29 @@ export function SpecialCardWorkoutVision({
   lift,
   sleepDeadlineLabel,
   sessionKey,
+  autoStartEmbed = false,
   onBusyChange,
   onPhaseChange,
   onComplete,
   onDefer,
 }: SpecialCardWorkoutVisionProps) {
-  const [phase, setPhase] = useState<WorkoutVisionPhase>('intro')
+  const [phase, setPhase] = useState<WorkoutVisionPhase>(
+    autoStartEmbed ? 'embed' : 'intro',
+  )
 
   const goPhase = (next: WorkoutVisionPhase) => {
     setPhase(next)
     onPhaseChange?.(next)
     onBusyChange?.(next === 'embed')
   }
+
+  useEffect(() => {
+    if (!autoStartEmbed) return
+    onPhaseChange?.('embed')
+    onBusyChange?.(true)
+    // Só na montagem com auto-start.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStartEmbed])
 
   if (phase === 'later') {
     return (
