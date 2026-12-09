@@ -39,7 +39,7 @@ import {
 } from '../data/healthScreening'
 import { AI_CONSENT_TEXT, LEGAL_CONFIG } from '../data/legal'
 import { useApp } from '../store/AppContext'
-import { DEV_TOOLS_ENABLED } from '../utils/devTools'
+import { useDevToolsAllowed } from '../hooks/useIsAdmin'
 import { scrollPhoneContentToTop } from '../utils/scrollPhoneToTop'
 
 const blank: Profile = {
@@ -77,6 +77,7 @@ export function Onboarding() {
   const { dispatch } = useApp()
   const navigate = useNavigate()
   const { path, isMobileSim } = useAppBase()
+  const canFillExample = useDevToolsAllowed()
   const [step, setStep] = useState(0)
   const [profile, setProfile] = useState<Profile>(blank)
   // Parte de horários sugeridos (rotina comum): a pessoa só ajusta o que for diferente.
@@ -313,11 +314,21 @@ export function Onboarding() {
                   <h2 className="display h2">Formulário de inscrição</h2>
                   <p className="muted form-hint">Dados de saúde são sensíveis: usamos só para a sua segurança no desafio (veja a Política de Privacidade).</p>
                 </div>
-                {DEV_TOOLS_ENABLED ? (
+                {canFillExample ? (
                   <button
                     type="button"
                     className="btn btn-ghost btn-sm form-example-btn"
-                    onClick={() => setProfile(exampleProfile)}
+                    onClick={() => {
+                      const nick = `Admin${Date.now().toString(36).slice(-6)}`
+                      setProfile({ ...exampleProfile, nickname: nick })
+                      setWeekly(exampleWeeklyRoutine())
+                      setAccepted(true)
+                      setAcceptedLegal(true)
+                      setAcceptedAi(true)
+                      setShowProfileErrors(false)
+                      setNickStatus('idle')
+                      setNickRemoteError('')
+                    }}
                   >
                     Preencher exemplo
                   </button>
