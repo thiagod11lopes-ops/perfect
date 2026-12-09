@@ -1248,8 +1248,26 @@ export function DailyChallenges({
         dateKey={ctx.dateKey}
         nowMs={nowMs}
         clockMinutes={clockMinutes}
-        onOpen={openCard}
         extrasUnlocked={showStarField}
+        onJumpToOpen={(card) => {
+          const target = document.querySelector<HTMLElement>(
+            `[data-challenge-id="${card.challengeId}"]`,
+          )
+          if (!target) return
+          const scrollEl =
+            document.querySelector<HTMLElement>('.phone-app .mobile-main') ??
+            document.querySelector<HTMLElement>('.mobile-main') ??
+            document.querySelector<HTMLElement>('.phone-app .main')
+          if (scrollEl) {
+            const scrollRect = scrollEl.getBoundingClientRect()
+            const targetRect = target.getBoundingClientRect()
+            const nextTop =
+              scrollEl.scrollTop + (targetRect.top - scrollRect.top) - 18
+            scrollEl.scrollTo({ top: Math.max(0, nextTop), behavior: 'smooth' })
+            return
+          }
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        }}
         onJumpToExtras={() => {
           const target = document.getElementById('deck-stars-field')
           if (!target) return

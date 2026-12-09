@@ -1,24 +1,5 @@
 import { formatUnlockTime, windowStartMs } from '../data/dailyChallenges'
 import type { DayCard } from '../data/types'
-import { formatCoins } from '../utils/format'
-
-const KIND_LABEL: Record<string, string> = {
-  dieta: 'Refeição',
-  agua: 'Água',
-  treino: 'Treino',
-  habito: 'Hábito',
-  missao: 'Missão',
-}
-
-const MAX_ROWS = 4
-const URGENT_MS = 3 * 60_000
-
-function formatRemain(ms: number) {
-  const total = Math.max(0, Math.ceil(ms / 1000))
-  const m = Math.floor(total / 60)
-  const s = total % 60
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-}
 
 function formatHmsCountdown(ms: number) {
   const total = Math.max(0, Math.floor(ms / 1000))
@@ -58,7 +39,8 @@ interface Props {
   dateKey: string
   nowMs: number
   clockMinutes: number
-  onOpen: (card: DayCard, el: HTMLElement) => void
+  /** Rola até a primeira carta aberta no baralho. */
+  onJumpToOpen?: (card: DayCard) => void
   /** Cartas-estrela já reveladas no fim do baralho. */
   extrasUnlocked?: boolean
   onJumpToExtras?: () => void
@@ -70,7 +52,7 @@ export function NowCardsBanner({
   dateKey,
   nowMs,
   clockMinutes,
-  onOpen,
+  onJumpToOpen,
   extrasUnlocked = false,
   onJumpToExtras,
 }: Props) {
@@ -127,49 +109,27 @@ export function NowCardsBanner({
     )
   }
 
-  const rows = openNow.slice(0, MAX_ROWS)
-  const hidden = openNow.length - rows.length
+  const firstOpen = openNow[0]
+  const count = openNow.length
   return (
-    <section className="now-cards" aria-label="Cartas abertas agora">
-      <p className="eyebrow">{openNow.length === 1 ? 'Faça agora' : `Abertas agora (${openNow.length})`}</p>
-      <div className="now-cards-list">
-        {rows.map((card) => {
-          const remain = card.deadlineAt != null ? card.deadlineAt - nowMs : null
-          const urgent = remain != null && remain <= URGENT_MS
-          return (
-            <div className="now-card-row" key={card.challengeId}>
-              <div className="now-card-info">
-                <strong>{card.title}</strong>
-                <span className="muted">
-                  {KIND_LABEL[card.kind] ?? card.kind} · +{formatCoins(card.coins)} moedas
-                </span>
-              </div>
-              {remain != null ? (
-                <span
-                  className={`now-eta now-eta--live${urgent ? ' is-urgent' : ''}`}
-                  aria-label={`restam ${formatRemain(remain)}`}
-                >
-                  <span className="now-eta__label">Restam</span>
-                  <span className="now-eta__value">{formatRemain(remain)}</span>
-                </span>
-              ) : (
-                <span className="now-eta is-now">
-                  <span className="now-eta__label">Status</span>
-                  <span className="now-eta__value">livre</span>
-                </span>
-              )}
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={(e) => onOpen(card, e.currentTarget)}
-              >
-                {card.status === 'analyzing' ? 'Continuar' : 'Fazer agora'}
-              </button>
-            </div>
-          )
-        })}
-      </div>
-      {hidden > 0 ? <p className="muted now-cards-more">+{hidden} aberta{hidden > 1 ? 's' : ''} no baralho abaixo</p> : null}
+    <section className="now-cards now-cards--open-jump" aria-label="Cartas abertas agora">
+      <button
+        type="button"
+        className="now-cards-open-jump"
+        onClick={() => {
+          if (firstOpen && onJumpToOpen) onJumpToOpen(firstOpen)
+        }}
+      >
+        <span className="now-cards-open-jump__glow" aria-hidden />
+        <span className="now-cards-open-jump__shine" aria-hidden />
+        <span className="now-cards-open-jump__pulse" aria-hidden />
+        <span className="now-cards-open-jump__text">
+          Cartas abertas agora ({count})
+        </span>
+        <span className="now-cards-open-jump__chev" aria-hidden>
+          ↓
+        </span>
+      </button>
     </section>
   )
 }

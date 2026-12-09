@@ -13439,6 +13439,159 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   background: linear-gradient(160deg, rgba(255, 138, 0, 0.14), rgba(255, 138, 0, 0.04));
 }
 
+.now-cards--open-jump {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.now-cards-open-jump {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.92rem 1rem;
+  border: 1px solid rgba(90, 230, 160, 0.42);
+  border-radius: 16px;
+  cursor: pointer;
+  overflow: hidden;
+  font: inherit;
+  color: #e8fff2;
+  background:
+    linear-gradient(
+      125deg,
+      rgba(62, 207, 142, 0.28) 0%,
+      rgba(20, 40, 32, 0.92) 42%,
+      rgba(255, 186, 90, 0.12) 100%
+    );
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.28),
+    0 0 28px rgba(62, 207, 142, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.25s ease,
+    border-color 0.2s ease;
+}
+
+.now-cards-open-jump:hover {
+  transform: translateY(-1px);
+  border-color: rgba(120, 255, 190, 0.55);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.32),
+    0 0 36px rgba(62, 207, 142, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.now-cards-open-jump:active {
+  transform: translateY(0);
+}
+
+.now-cards-open-jump__text {
+  position: relative;
+  z-index: 1;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 0 18px rgba(90, 230, 160, 0.35);
+}
+
+.now-cards-open-jump__chev {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 1.7rem;
+  height: 1.7rem;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1px solid rgba(184, 255, 217, 0.28);
+  background: rgba(0, 0, 0, 0.28);
+  font-size: 0.82rem;
+  line-height: 1;
+  color: #b8ffd9;
+}
+
+.now-cards-open-jump__glow {
+  position: absolute;
+  inset: -40% -20% auto;
+  height: 90%;
+  background: radial-gradient(circle, rgba(90, 230, 160, 0.28), transparent 68%);
+  pointer-events: none;
+}
+
+.now-cards-open-jump__shine {
+  position: absolute;
+  inset: -45% auto -45% -35%;
+  width: 38%;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.34) 48%,
+    transparent 100%
+  );
+  transform: skewX(-18deg);
+  animation: deck-stars-unlock-shine 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.now-cards-open-jump__pulse {
+  position: absolute;
+  right: 2.6rem;
+  top: 50%;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 999px;
+  background: #6dffb0;
+  box-shadow: 0 0 12px rgba(109, 255, 176, 0.9);
+  transform: translateY(-50%);
+  animation: now-cards-open-pulse 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes now-cards-open-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translateY(-50%) scale(0.86);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-50%) scale(1.15);
+  }
+}
+
+.phone-app .now-cards-open-jump {
+  padding: 0.82rem 0.9rem;
+  border-radius: 14px;
+}
+
+.phone-app .now-cards-open-jump__text {
+  font-size: 0.68rem;
+  letter-spacing: 0.07em;
+}
+
+.phone-app .now-cards-open-jump__chev {
+  width: 1.55rem;
+  height: 1.55rem;
+  font-size: 0.74rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .now-cards-open-jump__shine,
+  .now-cards-open-jump__pulse {
+    animation: none;
+  }
+}
+
 .now-cards--idle {
   gap: 0;
   padding: 0;
