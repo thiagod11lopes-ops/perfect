@@ -13622,3 +13622,88 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   text-transform: uppercase;
   color: rgba(255, 186, 110, 0.85);
 }
+
+
+/* ===== Lista de compras / bloqueio ===== */
+.shop-list-card__tabs button.is-locked {
+  opacity: 0.72;
+}
+
+.shop-list-card__tabs button.is-locked:not(.active) {
+  border-color: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 248, 241, 0.7);
+}
+
+.shop-list-locked {
+  margin-top: 0.15rem;
+  padding: 0.95rem 1rem;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)),
+    rgba(18, 14, 12, 0.72);
+}
+
+.shop-list-locked__reasons {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.45rem;
+  color: rgba(255, 248, 241, 0.82);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.shop-list-locked__meters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.shop-list-locked__meter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.55rem 0.6rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.shop-list-locked__meter span {
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 248, 241, 0.55);
+}
+
+.shop-list-locked__meter strong {
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  color: #fff8f1;
+}
+
+.shop-list-locked__meter.is-ok {
+  border-color: rgba(62, 207, 142, 0.35);
+  background: rgba(62, 207, 142, 0.1);
+}
+
+.shop-unlock-card {
+  text-align: center;
+}
+
+.shop-unlock-badge {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin: 0 auto 0.75rem;
+  border-radius: 999px;
+  color: #fff;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04)),
+    linear-gradient(135deg, rgba(240, 112, 0, 0.75), rgba(196, 84, 0, 0.45));
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.16) inset,
+    0 10px 24px rgba(240, 112, 0, 0.28);
+}
