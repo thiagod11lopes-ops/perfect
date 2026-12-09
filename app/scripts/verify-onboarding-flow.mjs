@@ -54,8 +54,11 @@ check('peso absurdo recusado', await has(/Peso deve ficar entre/))
 check('altura absurda recusada', await has(/Altura em cm/))
 await page.fill('#profile-weight', '78,5')
 await page.fill('#profile-height', '165')
-await page.getByRole('button', { name: '5 kg', exact: true }).click()
-check('atalho de meta 5 kg seleciona o valor', (await goalInput.inputValue()) === '5')
+await goalInput.fill('5')
+check('slider define meta de 5 kg', (await goalInput.inputValue()) === '5')
+await page.getByRole('button', { name: 'Sem meta' }).click()
+check('botão Sem meta zera a meta', (await goalInput.inputValue()) === '0')
+await goalInput.fill('5')
 
 // 4) triagem: gestante bloqueia
 const radio = (id, v) => page.locator(`input[name="screening-${id}"][value="${v}"]`)
