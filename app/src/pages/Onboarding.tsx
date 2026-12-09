@@ -259,11 +259,11 @@ export function Onboarding() {
   return (
     <div className="app-shell">
       <main className="main fade-in" style={isMobileSim ? undefined : { maxWidth: 720 }}>
-        <div className="page-eyebrow-row onboarding-account-row">
-          <p className="eyebrow">Bem-vindo ao desafio</p>
-          <AccountAvatarMenu />
-        </div>
         <div className="hero-panel stack">
+          <div className="page-eyebrow-row onboarding-hero-account">
+            <p className="eyebrow">Bem-vindo ao desafio</p>
+            <AccountAvatarMenu />
+          </div>
           <img className="logo-mark" src={publicUrl('/logo.png?v=do-zero-cinza-solido')} alt={brand.name} />
           <h1 className="display h1">Do zero ao topo em 28 dias</h1>
           <div className="row" style={{ flexWrap: 'wrap' }}>
