@@ -329,6 +329,14 @@ const ACTIVITY_RULES = {
       'roupa casual sem aparência de treino, ausência de garrafa de água, só a garrafa sem pessoa/roupa, comida, prints de redes sociais ou imagens da internet',
     screens: false,
   },
+  story: {
+    label: 'print de Story do Instagram marcando @drcristianosantos',
+    accept:
+      'captura de tela (print) da interface do Instagram Stories (ou similar) onde aparece claramente a menção/marcação @drcristianosantos ou drcristianosantos',
+    reject:
+      'foto comum da câmera sem interface do Instagram, story/print sem a marcação do handle, prints de outros apps, imagens aleatórias ou montagens sem o @',
+    screens: true,
+  },
   habito: {
     label: 'hábito do desafio',
     accept: 'foto que mostre claramente a pessoa ou o ambiente realizando o hábito descrito',
@@ -377,7 +385,11 @@ async function verifyAtividade(apiKey, body) {
     photoDataUrl: body.photoDataUrl,
   })
 
-  const approved = Boolean(result.approved && result.isRelevant && !result.isStockOrScreenCopy)
+  // Story pede print de tela de propósito; as demais cartas rejeitam cópia de tela.
+  const approved =
+    key === 'story'
+      ? Boolean(result.approved && result.isRelevant)
+      : Boolean(result.approved && result.isRelevant && !result.isStockOrScreenCopy)
   const conf = Math.min(1, Math.max(0, Number(result.confidence) || (approved ? 0.75 : 0.35)))
   const text = (result.message || '').trim()
   return {

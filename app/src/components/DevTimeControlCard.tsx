@@ -137,7 +137,8 @@ export function DevTimeControlCard() {
           c.kind !== 'jogo' &&
           !c.id.includes('estrela-pre-treino') &&
           !c.id.includes('estrela-abs') &&
-          !c.id.includes('estrela-aula'),
+          !c.id.includes('estrela-aula') &&
+          !c.id.includes('estrela-story'),
       ).length,
     [dayChallenges],
   )

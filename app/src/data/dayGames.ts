@@ -203,10 +203,15 @@ export function isPreGymStarCard(card: { challengeId?: string }): boolean {
   return (card.challengeId ?? '').includes('estrela-pre-treino')
 }
 
-/** Missões de foto que viram estrela (abs / aula coletiva). */
+/** Missões de foto com janela (abs / aula coletiva). */
 export function isMissionStarCard(card: { challengeId?: string }): boolean {
   const id = card.challengeId ?? ''
   return id.includes('estrela-abs') || id.includes('estrela-aula')
+}
+
+/** Story do Instagram marcando o coach (print da galeria). */
+export function isStoryStarCard(card: { challengeId?: string }): boolean {
+  return (card.challengeId ?? '').includes('estrela-story')
 }
 
 export function isScratchStarCard(card: {
@@ -223,13 +228,13 @@ export function isStarExtraCard(card: {
   kind?: string
   proofMode?: string
 }): boolean {
-  if (isPreGymStarCard(card) || isMissionStarCard(card)) return true
+  if (isPreGymStarCard(card) || isMissionStarCard(card) || isStoryStarCard(card)) return true
   return isGameCard(card) && !isWorkoutVisionCard(card)
 }
 
 /**
- * Estrelas jogáveis o dia todo (jogos + raspadinha).
- * Pré-treino e missões com foto seguem a própria janela.
+ * Estrelas jogáveis o dia todo (jogos + raspadinha + Story).
+ * Pré-treino e missões abs/aula seguem a própria janela.
  */
 export function isFreePlayStarCard(card: {
   challengeId?: string
@@ -324,10 +329,22 @@ export type BuildStarOpts = {
 
 const ABS_STAR_WEEKDAYS = [1, 3, 5] as const
 const AULA_STAR_WEEKDAYS = [1, 4] as const
+const STORY_STAR_WEEKDAYS: Record<1 | 2 | 3 | 4, readonly number[] | 'all'> = {
+  1: [1, 3, 5],
+  2: 'all',
+  3: [1, 3, 5],
+  4: [1, 4],
+}
 const ABS_STAR_OFFSET_MIN = 30
 const ABS_STAR_DURATION_MIN = 120
 const AULA_STAR_DURATION_MIN = 720
 const MISSION_STAR_COINS = 100
+const STORY_STAR_COINS = 40
+
+function storyStarScheduled(week: 1 | 2 | 3 | 4, weekday: number): boolean {
+  const days = STORY_STAR_WEEKDAYS[week]
+  return days === 'all' || days.includes(weekday)
+}
 
 /** Semana 3: estrela de abdominais (seg/qua/sex), ~2 h a partir de acordar+30 min. */
 export function buildAbsStarChallenge(week: 1 | 2 | 3 | 4, wakeMin: number): DailyChallenge {
@@ -377,6 +394,29 @@ export function buildAulaStarChallenge(week: 1 | 2 | 3 | 4, treinoStartMin: numb
   }
 }
 
+/** Story marcando o coach: print da galeria, jogável o dia todo. */
+export function buildStoryStarChallenge(week: 1 | 2 | 3 | 4): DailyChallenge {
+  return {
+    id: `w${week}-estrela-story`,
+    week,
+    band: 'dia',
+    unlockHour: 0,
+    unlockMinutes: 0,
+    windowStartMinutes: 0,
+    windowEndMinutes: STAR_CARD_DAY_END_MIN,
+    windowKind: 'interval',
+    flexible: true,
+    title: '✦ Story do desafio',
+    description:
+      'Publique um Story no Instagram marcando @drcristianosantos e importe o print da tela para comprovar.',
+    proofHint: 'Print do Story com @drcristianosantos visível na marcação.',
+    coins: STORY_STAR_COINS,
+    durationMin: STAR_CARD_DAY_END_MIN,
+    kind: 'missao',
+    proofMode: 'photo',
+  }
+}
+
 /** Estrelas do dia: jogo + (pré-treino | raspadinha) + missões estrela da semana. */
 export function buildDailyStarChallenges(
   week: 1 | 2 | 3 | 4,
@@ -411,6 +451,9 @@ export function buildDailyStarChallenges(
       missionStars.push(buildAulaStarChallenge(week, opts.treinoStartMin))
     }
   }
+  if (storyStarScheduled(week, weekday) && (week === 2 || !opts.isRest)) {
+    missionStars.push(buildStoryStarChallenge(week))
+  }
 
   return [...entertainment, ...(second ? [second] : []), ...missionStars]
 }
@@ -443,7 +486,8 @@ export function injectDailyGameCard(
         !/-jogo-/.test(c.id) &&
         !c.id.includes('estrela-pre-treino') &&
         !c.id.includes('estrela-abs') &&
-        !c.id.includes('estrela-aula'),
+        !c.id.includes('estrela-aula') &&
+        !c.id.includes('estrela-story'),
     ),
     week,
     wday,

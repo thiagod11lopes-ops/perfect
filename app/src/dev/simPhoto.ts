@@ -1,5 +1,5 @@
 /** Gerador de foto de teste (canvas). Usado só em desenvolvimento, via import dinâmico sob import.meta.env.DEV. */
-export type SimPhotoScene = 'meal' | 'workout' | 'water' | 'habit' | 'pre_gym'
+export type SimPhotoScene = 'meal' | 'workout' | 'water' | 'habit' | 'pre_gym' | 'story'
 
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,

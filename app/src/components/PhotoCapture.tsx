@@ -15,6 +15,11 @@ const sceneCopy: Record<PhotoScene, { label: string; hint: string; note?: string
     label: 'Foto a caminho',
     hint: 'Roupa de academia e a garrafa de água na mão — mostre que está indo treinar.',
   },
+  story: {
+    label: 'Print do Story',
+    hint: 'Importe o print do Instagram Stories com @drcristianosantos marcado.',
+    note: 'Use um print da galeria. A IA confere se a marcação @drcristianosantos aparece.',
+  },
   habit: { label: 'Foto do check-in', hint: 'Tire uma foto que comprove a missão.' },
 }
 
@@ -69,7 +74,9 @@ export function PhotoCapture({
   const rejected = verifyStatus === 'rejected'
   const held = verifyStatus === 'held'
   const blocked = disabled || scanning
-  const canImport = allowGalleryImport && (scene === 'water' || scene === 'meal')
+  const canImport =
+    scene === 'story' || (allowGalleryImport && (scene === 'water' || scene === 'meal'))
+  const importPreferred = scene === 'story'
 
   const stopStream = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop())
@@ -263,7 +270,7 @@ export function PhotoCapture({
       </div>
 
       {copy.note ? (
-        <p className="photo-capture-note photo-capture-note-strong" data-photo-note="water" role="note">
+        <p className="photo-capture-note photo-capture-note-strong" data-photo-note={scene} role="note">
           {copy.note}
         </p>
       ) : (
@@ -271,7 +278,7 @@ export function PhotoCapture({
           {LIVE_ONLY_NOTE}
         </p>
       )}
-      {canImport ? (
+      {canImport && !importPreferred ? (
         <p className="photo-capture-note" data-photo-note="admin-import" role="note">
           Modo administrador: você também pode importar uma imagem para testar.
         </p>
@@ -314,17 +321,31 @@ export function PhotoCapture({
               Fechar câmera
             </button>
           </>
+        ) : state === 'starting' ? (
+          <button type="button" className="btn btn-primary btn-block" disabled>
+            Abrindo câmera…
+          </button>
+        ) : importPreferred ? (
+          <button
+            type="button"
+            className="btn btn-primary btn-block"
+            disabled={blocked}
+            data-story-import-btn
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Importar print do Story
+          </button>
         ) : (
           <button
             type="button"
             className="btn btn-primary btn-block"
-            disabled={blocked || state === 'starting'}
+            disabled={blocked}
             onClick={() => void openCamera()}
           >
-            {state === 'starting' ? 'Abrindo câmera…' : 'Abrir câmera'}
+            Abrir câmera
           </button>
         )}
-        {canImport && !preview && state === 'off' ? (
+        {canImport && !importPreferred && !preview && state === 'off' ? (
           <button
             type="button"
             className="btn btn-ghost btn-block"
@@ -333,6 +354,16 @@ export function PhotoCapture({
             onClick={() => fileInputRef.current?.click()}
           >
             Importar imagem
+          </button>
+        ) : null}
+        {importPreferred && !preview && state === 'off' ? (
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={blocked}
+            onClick={() => void openCamera()}
+          >
+            Usar câmera (opcional)
           </button>
         ) : null}
         {import.meta.env.DEV && !preview && state === 'off' ? (

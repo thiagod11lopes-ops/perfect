@@ -12,8 +12,7 @@ export const missions: WeekMission[] = [
       { label: 'Quarta → Quinta', detail: '8 horas — início à noite, café + check-in de manhã' },
       { label: 'Sexta → Sábado', detail: '12 horas — início à noite, café + check-in de manhã' },
     ],
-    validation:
-      'Conclua "Iniciar Jejum" e "Finalizar Jejum" na aba Hoje. Publique 1 Story em cada dia e marque @drcristianosantos.',
+    validation: 'Conclua "Iniciar Jejum" e "Finalizar Jejum" e a carta-estrela do Story na aba Hoje.',
     records: 3,
   },
   {
@@ -26,8 +25,7 @@ export const missions: WeekMission[] = [
       { label: 'Período', detail: '7 dias da semana' },
       { label: 'Validação', detail: '1 registro por dia em que a meta for batida (7 no total)' },
     ],
-    validation:
-      'Conclua as cartas de água na aba Hoje até bater a meta do dia. Publique 1 Story por dia mostrando a meta e marque @drcristianosantos.',
+    validation: 'Conclua as cartas de água e a carta-estrela do Story na aba Hoje.',
     records: 7,
   },
   {
@@ -41,7 +39,7 @@ export const missions: WeekMission[] = [
       { label: 'Volume', detail: '80 reps/dia · 240 na semana' },
     ],
     validation:
-      'Conclua a carta-estrela "Abdominais remadores" na aba Hoje. Publique 1 Story em cada dia da missão e marque @drcristianosantos.',
+      'Conclua a carta-estrela "Abdominais remadores" e a carta-estrela do Story na aba Hoje.',
     records: 3,
   },
   {
@@ -55,7 +53,7 @@ export const missions: WeekMission[] = [
       { label: 'Validação', detail: '1 Story por aula (2 registros)' },
     ],
     validation:
-      'Conclua a carta-estrela "Aula coletiva" na aba Hoje (segunda e quinta). Publique 1 Story em cada aula e marque @drcristianosantos.',
+      'Conclua a carta-estrela "Aula coletiva" e a carta-estrela do Story na aba Hoje (segunda e quinta).',
     records: 2,
   },
 ]
