@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 export const SHOP_INTRO_SKIP_KEY = 'perfect-shop-intro-skip-v1'
 
@@ -8,6 +9,10 @@ export function shouldSkipShopIntro(): boolean {
   } catch {
     return false
   }
+}
+
+function shopIntroPortalRoot(): HTMLElement {
+  return document.querySelector<HTMLElement>('.phone-app') ?? document.body
 }
 
 type ShoppingListIntroModalProps = {
@@ -44,7 +49,7 @@ export function ShoppingListIntroModal({ open, onClose, onContinue }: ShoppingLi
     onContinue()
   }
 
-  return (
+  return createPortal(
     <div className="shop-intro-overlay" role="presentation" onClick={onClose}>
       <div
         className="shop-intro-modal"
@@ -93,6 +98,7 @@ export function ShoppingListIntroModal({ open, onClose, onContinue }: ShoppingLi
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    shopIntroPortalRoot(),
   )
 }

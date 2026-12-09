@@ -13310,18 +13310,31 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 .shop-intro-overlay {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 120;
   display: grid;
   place-items: center;
+  place-content: center;
   padding: 1.1rem;
+  margin: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-height: 100dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
   background: rgba(4, 4, 6, 0.62);
   backdrop-filter: blur(10px) saturate(1.15);
   -webkit-backdrop-filter: blur(10px) saturate(1.15);
   animation: shop-intro-fade 180ms ease;
 }
 
+/* Dentro do shell do celular: cobre o frame visível, não a página rolada. */
 .phone-app .shop-intro-overlay {
   position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-height: none;
   border-radius: inherit;
 }
 
