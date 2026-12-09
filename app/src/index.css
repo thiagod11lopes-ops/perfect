@@ -13071,6 +13071,119 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 /* ===== Ranking ===== */
+.ranking-board-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.75rem 0.8rem 0.8rem;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02)),
+    linear-gradient(165deg, rgba(240, 112, 0, 0.14), rgba(14, 12, 10, 0.72));
+  box-shadow:
+    0 0 0 1px rgba(255, 154, 46, 0.08) inset,
+    0 12px 28px rgba(0, 0, 0, 0.24);
+}
+
+.ranking-board-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.7rem;
+}
+
+.ranking-board-card__meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.ranking-board-card__blurb {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: rgba(255, 248, 241, 0.62);
+}
+
+.ranking-board-card__rank {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.08rem;
+  min-width: 3.6rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 154, 46, 0.28);
+  background:
+    radial-gradient(circle at 70% 20%, rgba(255, 186, 110, 0.22), transparent 55%),
+    rgba(0, 0, 0, 0.28);
+}
+
+.ranking-board-card__rank-label {
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 186, 110, 0.85);
+}
+
+.ranking-board-card__rank strong {
+  font-size: 1.15rem;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: #fff7ef;
+  font-variant-numeric: tabular-nums;
+}
+
+.ranking-board-card__rank-note {
+  font-size: 0.58rem;
+  color: rgba(255, 248, 241, 0.55);
+}
+
+.ranking-board-card__tabs {
+  margin: 0;
+  gap: 0.3rem;
+}
+
+.ranking-board-card__tabs button {
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem 0.35rem;
+  font-size: 0.74rem;
+}
+
+.ranking-board-card__you {
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.22);
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: rgba(255, 248, 241, 0.88);
+}
+
+.ranking-board-card__you strong {
+  color: #fff7ef;
+}
+
+.ranking-board-card__you span {
+  color: rgba(255, 248, 241, 0.68);
+}
+
+.phone-app .ranking-board-card {
+  padding: 0.68rem 0.7rem 0.72rem;
+  border-radius: 16px;
+}
+
+.phone-app .ranking-board-card__rank strong {
+  font-size: 1.05rem;
+}
+
 .ranking-page .ranking-list {
   gap: 0.55rem;
 }

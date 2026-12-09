@@ -99,16 +99,11 @@ export function Ranking() {
 
   return (
     <div className="stack fade-in ranking-page">
-      <header className="stack-sm">
-        <div className="page-eyebrow-row">
-          <p className="eyebrow">Placar</p>
-          <PageCoinsChip />
-        </div>
-        <h1 className="display h1">Ranking</h1>
-        <p className="muted">
-          Top {TOP_N} por moedas acumuladas. Sua posição aparece mesmo fora do topo.
-          {hasApi() ? '' : ' (modo local de desenvolvimento)'}
-        </p>
+      <header className="page-eyebrow-row">
+        <h1 className="display h1" style={{ margin: 0 }}>
+          Ranking
+        </h1>
+        <PageCoinsChip />
       </header>
 
       {needsNickname ? (
@@ -153,40 +148,54 @@ export function Ranking() {
         </section>
       ) : (
         <>
-          <div className="pill-tabs" role="tablist" aria-label="Tipo de ranking">
-            <button
-              type="button"
-              className={board === 'season' ? 'active' : ''}
-              onClick={() => setBoard('season')}
-            >
-              Temporada
-            </button>
-            <button
-              type="button"
-              className={board === 'total' ? 'active' : ''}
-              onClick={() => setBoard('total')}
-            >
-              Geral
-            </button>
-          </div>
+          <section className="ranking-board-card" aria-label="Seu placar">
+            <div className="ranking-board-card__top">
+              <div className="ranking-board-card__meta">
+                <p className="eyebrow" style={{ margin: 0 }}>
+                  {board === 'season' ? CURRENT_SEASON.title : 'Todas as temporadas'}
+                </p>
+                <p className="ranking-board-card__blurb">
+                  Top {TOP_N} por moedas. Sua posição aparece mesmo fora do topo.
+                  {hasApi() ? '' : ' (modo local)'}
+                </p>
+              </div>
+              {me ? (
+                <div className="ranking-board-card__rank" aria-label={`Posição atual #${me.rank}`}>
+                  <span className="ranking-board-card__rank-label">Posição</span>
+                  <strong>#{me.rank}</strong>
+                  {!me.inTop ? (
+                    <span className="ranking-board-card__rank-note">fora do top</span>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
 
-          <section className="card soft stack-sm">
-            <p className="eyebrow">
-              {board === 'season' ? CURRENT_SEASON.title : 'Todas as temporadas'}
-            </p>
-            <p style={{ margin: 0 }}>
+            <div className="pill-tabs ranking-board-card__tabs" role="tablist" aria-label="Tipo de ranking">
+              <button
+                type="button"
+                className={board === 'season' ? 'active' : ''}
+                onClick={() => setBoard('season')}
+              >
+                Temporada
+              </button>
+              <button
+                type="button"
+                className={board === 'total' ? 'active' : ''}
+                onClick={() => setBoard('total')}
+              >
+                Geral
+              </button>
+            </div>
+
+            <p className="ranking-board-card__you">
               Você: <strong>@{state.profile.nickname}</strong>
-              {' · '}
-              {board === 'season'
-                ? `${formatCoins(scores.seasonCoins)} na temporada`
-                : `${formatCoins(scores.totalCoins)} no total`}
+              <span>
+                {' · '}
+                {board === 'season'
+                  ? `${formatCoins(scores.seasonCoins)} na temporada`
+                  : `${formatCoins(scores.totalCoins)} no total`}
+              </span>
             </p>
-            {me ? (
-              <p className="muted" style={{ margin: 0 }}>
-                Posição atual: <strong>#{me.rank}</strong>
-                {me.inTop ? '' : ` (fora do top ${TOP_N})`}
-              </p>
-            ) : null}
           </section>
 
           {error ? (
