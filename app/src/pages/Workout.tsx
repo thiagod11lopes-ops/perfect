@@ -369,10 +369,6 @@ export function Workout() {
               <p className="muted workout-select-days">{workout.days}</p>
             </div>
           </div>
-          <p className="muted workout-select-hint">
-            Em cada bloco: 6 min força+cardio · 1 min descanso · 3 min cardio · 1 min transição.
-            Sem esteira? Use bike, elíptico, escada ou marcha.
-          </p>
         </div>
       </section>
 

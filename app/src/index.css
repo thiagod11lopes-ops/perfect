@@ -692,13 +692,6 @@ img {
   line-height: 1.2;
 }
 
-.workout-select-hint {
-  margin: 0;
-  font-size: 0.72rem;
-  line-height: 1.35;
-  opacity: 0.92;
-}
-
 .workout-start-btn-block {
   width: 100%;
   min-height: 2.55rem;
@@ -825,11 +818,6 @@ img {
 
 .phone-app .workout-select-days {
   font-size: 0.7rem;
-}
-
-.phone-app .workout-select-hint {
-  font-size: 0.64rem;
-  line-height: 1.3;
 }
 
 .phone-app .workout-block-actions {
