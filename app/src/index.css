@@ -13187,13 +13187,145 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 
-/* ===== Dieta / botao lista de compra ===== */
+/* ===== Dieta / painel do cardápio + botao lista ===== */
 .diet-title-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   flex-wrap: wrap;
+}
+
+.diet-plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.8rem 0.85rem 0.85rem;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02)),
+    linear-gradient(165deg, rgba(240, 112, 0, 0.16), rgba(14, 12, 10, 0.72));
+  box-shadow:
+    0 0 0 1px rgba(255, 154, 46, 0.08) inset,
+    0 12px 28px rgba(0, 0, 0, 0.24);
+}
+
+.diet-plan-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.diet-plan-card__meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
+.diet-plan-card__kcal {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: rgba(255, 248, 241, 0.94);
+}
+
+.diet-plan-card__hint {
+  margin: 0.08rem 0 0;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: rgba(255, 248, 241, 0.58);
+}
+
+.diet-plan-card__subs {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0.48rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.28);
+  color: rgba(255, 248, 241, 0.9);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    opacity 150ms ease;
+}
+
+.diet-plan-card__subs:hover:not(:disabled) {
+  border-color: rgba(255, 186, 110, 0.4);
+  background: rgba(240, 112, 0, 0.22);
+}
+
+.diet-plan-card__subs.is-active {
+  border-color: rgba(255, 154, 46, 0.55);
+  background: linear-gradient(145deg, rgba(240, 112, 0, 0.45), rgba(196, 84, 0, 0.28));
+  color: #fff7ef;
+}
+
+.diet-plan-card__subs:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.diet-plan-card__tabs {
+  margin: 0;
+  gap: 0.3rem;
+}
+
+.diet-plan-card__tabs button {
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem 0.35rem;
+  font-size: 0.74rem;
+}
+
+.diet-plan-card__tabs button.is-locked {
+  opacity: 0.72;
+}
+
+.diet-plan-card__tabs button.is-locked:not(.active) {
+  border-color: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 248, 241, 0.7);
+}
+
+.diet-plan-card__note {
+  margin: 0;
+  padding: 0.55rem 0.65rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.22);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: rgba(255, 248, 241, 0.72);
+}
+
+.diet-plan-card__note a {
+  color: #ffb36a;
+  font-weight: 650;
+}
+
+.phone-app .diet-plan-card {
+  padding: 0.7rem 0.72rem 0.75rem;
+  border-radius: 16px;
+}
+
+.phone-app .diet-plan-card__kcal {
+  font-size: 0.84rem;
+}
+
+.phone-app .diet-plan-card__subs {
+  max-width: 8.6rem;
+  text-align: center;
 }
 
 .diet-shop-btn {
