@@ -125,6 +125,7 @@ export async function claimNicknameRemote(nickname: string): Promise<{
   nickname?: string
   error?: string
   already?: boolean
+  existingNickname?: string
 }> {
   const format = nicknameFormatError(nickname)
   if (format) return { ok: false, error: format }
@@ -135,7 +136,11 @@ export async function claimNicknameRemote(nickname: string): Promise<{
     const norm = display.toLowerCase()
     const mine = store.board[localUid()]
     if (mine?.nicknameNorm && mine.nicknameNorm !== norm) {
-      return { ok: false, error: 'Você já escolheu um apelido. Ele não pode ser trocado.' }
+      return {
+        ok: false,
+        error: 'Você já escolheu um apelido. Ele não pode ser trocado.',
+        existingNickname: mine.nickname,
+      }
     }
     if (mine?.nicknameNorm === norm) {
       return { ok: true, nickname: mine.nickname, already: true }
@@ -171,15 +176,33 @@ export async function claimNicknameRemote(nickname: string): Promise<{
       nickname?: string
       error?: string
       already?: boolean
+      existingNickname?: string
     }
     return {
       ok: Boolean(data.ok),
       nickname: data.nickname,
       error: data.error,
       already: data.already,
+      existingNickname: data.existingNickname,
     }
   } catch {
     return { ok: false, error: 'Não foi possível reservar o apelido.' }
+  }
+}
+
+/** Apelido já reservado na conta logada (se houver). */
+export async function fetchMyNicknameRemote(): Promise<{ ok: boolean; nickname?: string; error?: string }> {
+  if (isLocalLeaderboardMock()) {
+    const mine = readLocal().board[localUid()]
+    return mine?.nickname ? { ok: true, nickname: mine.nickname } : { ok: true }
+  }
+  try {
+    const board = await fetchLeaderboardRemote('total', 1)
+    if (!board.ok) return { ok: false, error: board.error }
+    const nick = board.me?.nickname?.trim()
+    return nick ? { ok: true, nickname: nick } : { ok: true }
+  } catch {
+    return { ok: false, error: 'Não foi possível carregar o apelido da conta.' }
   }
 }
 

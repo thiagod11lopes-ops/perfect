@@ -65,7 +65,11 @@ export async function claimNickname(db, uid, nickname) {
       if (userSnap.exists) {
         const prev = userSnap.data() || {}
         if (prev.nicknameNorm && prev.nicknameNorm !== norm) {
-          return { ok: false, error: 'Você já escolheu um apelido. Ele não pode ser trocado.' }
+          return {
+            ok: false,
+            error: 'Você já escolheu um apelido. Ele não pode ser trocado.',
+            existingNickname: prev.nickname || '',
+          }
         }
         if (prev.nicknameNorm === norm) {
           return { ok: true, nickname: prev.nickname || display, already: true }

@@ -4,7 +4,11 @@ import { useNavigate } from 'react-router-dom'
 import { brand, goldenRules } from '../data/content'
 import { nicknameFormatError } from '../data/nickname'
 import { publicUrl } from '../utils/publicUrl'
-import { checkNicknameAvailability, claimNicknameRemote } from '../utils/leaderboardApi'
+import {
+  checkNicknameAvailability,
+  claimNicknameRemote,
+  fetchMyNicknameRemote,
+} from '../utils/leaderboardApi'
 import {
   cloneDailyRoutine,
   completedWeekdayCount,
@@ -151,9 +155,19 @@ export function Onboarding() {
   const [acceptedAi, setAcceptedAi] = useState(() => draft?.acceptedAi ?? false)
   const [nickStatus, setNickStatus] = useState<'idle' | 'checking' | 'ok' | 'taken' | 'error'>('idle')
   const [nickRemoteError, setNickRemoteError] = useState('')
+  const [nickLocked, setNickLocked] = useState(false)
   const [claimBusy, setClaimBusy] = useState(false)
   const [initialPhotos, setInitialPhotos] = useState<Partial<Record<ProgressPoseId, string>>>({})
   const finishingRef = useRef(false)
+
+  const lockExistingNickname = (nickname: string) => {
+    const nick = nickname.trim()
+    if (!nick) return
+    setProfile((p) => ({ ...p, nickname: nick }))
+    setNickLocked(true)
+    setNickStatus('ok')
+    setNickRemoteError('')
+  }
 
   useEffect(() => {
     if (finishingRef.current) return
@@ -272,7 +286,24 @@ export function Onboarding() {
     flashCopy(`Rotina copiada de ${WEEKDAY_META[previousDay].short}`)
   }
 
+  // Conta que já reservou apelido: trava o campo e segue o cadastro com esse valor.
   useEffect(() => {
+    let alive = true
+    void fetchMyNicknameRemote().then((r) => {
+      if (!alive || !r.nickname) return
+      lockExistingNickname(r.nickname)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (nickLocked) {
+      setNickStatus('ok')
+      setNickRemoteError('')
+      return
+    }
     const raw = profile.nickname
     const format = nicknameFormatError(raw)
     if (format) {
@@ -293,6 +324,7 @@ export function Onboarding() {
         if (r.available) {
           setNickStatus('ok')
           setNickRemoteError('')
+          if (r.yours) lockExistingNickname(raw)
         } else {
           setNickStatus('taken')
           setNickRemoteError(r.error || 'Este apelido já está em uso.')
@@ -300,7 +332,7 @@ export function Onboarding() {
       })
     }, 450)
     return () => window.clearTimeout(t)
-  }, [profile.nickname])
+  }, [profile.nickname, nickLocked])
 
   const start = async () => {
     if (!profileValid) {
@@ -308,7 +340,7 @@ export function Onboarding() {
       setStep(1)
       return
     }
-    if (nickStatus === 'taken') {
+    if (!nickLocked && nickStatus === 'taken') {
       setShowProfileErrors(true)
       setStep(1)
       return
@@ -316,16 +348,18 @@ export function Onboarding() {
     if (!isWeeklyRoutineComplete(weekly)) return
 
     setClaimBusy(true)
+    let nickToClaim = profile.nickname.trim()
+
     // Remount / retorno da câmera zera nickStatus; revalida em vez de empurrar de volta ao cadastro.
-    if (nickStatus !== 'ok') {
-      const format = nicknameFormatError(profile.nickname)
+    if (!nickLocked && nickStatus !== 'ok') {
+      const format = nicknameFormatError(nickToClaim)
       if (format) {
         setClaimBusy(false)
         setShowProfileErrors(true)
         setStep(1)
         return
       }
-      const avail = await checkNicknameAvailability(profile.nickname)
+      const avail = await checkNicknameAvailability(nickToClaim)
       if (!avail.ok && avail.error) {
         setClaimBusy(false)
         setShowProfileErrors(true)
@@ -342,10 +376,26 @@ export function Onboarding() {
         setStep(1)
         return
       }
-      setNickStatus('ok')
+      if (avail.yours) {
+        lockExistingNickname(nickToClaim)
+      } else {
+        setNickStatus('ok')
+      }
     }
 
-    const claimed = await claimNicknameRemote(profile.nickname)
+    let claimed = await claimNicknameRemote(nickToClaim)
+    if (!claimed.ok) {
+      const existing =
+        claimed.existingNickname?.trim() ||
+        (claimed.error?.includes('não pode ser trocado')
+          ? (await fetchMyNicknameRemote()).nickname?.trim()
+          : undefined)
+      if (existing) {
+        lockExistingNickname(existing)
+        nickToClaim = existing
+        claimed = await claimNicknameRemote(nickToClaim)
+      }
+    }
     setClaimBusy(false)
     if (!claimed.ok) {
       setShowProfileErrors(true)
@@ -358,7 +408,7 @@ export function Onboarding() {
     clearOnboardDraft()
     dispatch({
       type: 'COMPLETE_ONBOARDING',
-      profile: { ...profile, nickname: claimed.nickname || profile.nickname.trim() },
+      profile: { ...profile, nickname: claimed.nickname || nickToClaim },
       routine: weekly,
       startDate,
       consents: { version: LEGAL_CONFIG.version, acceptedAt: new Date().toISOString(), aiPhotos: acceptedAi },
@@ -435,15 +485,22 @@ export function Onboarding() {
                     type="button"
                     className="btn btn-ghost btn-sm form-example-btn"
                     onClick={() => {
-                      const nick = `Admin${Date.now().toString(36).slice(-6)}`
+                      const nick = nickLocked
+                        ? profile.nickname
+                        : `Admin${Date.now().toString(36).slice(-6)}`
                       setProfile({ ...exampleProfile, nickname: nick })
                       setWeekly(exampleWeeklyRoutine())
                       setAccepted(true)
                       setAcceptedLegal(true)
                       setAcceptedAi(true)
                       setShowProfileErrors(false)
-                      setNickStatus('idle')
-                      setNickRemoteError('')
+                      if (nickLocked) {
+                        setNickStatus('ok')
+                        setNickRemoteError('')
+                      } else {
+                        setNickStatus('idle')
+                        setNickRemoteError('')
+                      }
                     }}
                   >
                     Preencher exemplo
@@ -469,17 +526,27 @@ export function Onboarding() {
                   <input
                     id="profile-nickname"
                     value={profile.nickname}
-                    onChange={(e) => update('nickname', e.target.value)}
+                    onChange={(e) => {
+                      if (!nickLocked) update('nickname', e.target.value)
+                    }}
                     placeholder="Ex.: TopoFit"
                     autoComplete="off"
                     maxLength={16}
                     spellCheck={false}
+                    readOnly={nickLocked}
+                    aria-readonly={nickLocked || undefined}
                   />
                   <p className="muted" style={{ margin: '0.3rem 0 0', fontSize: '0.8rem' }}>
-                    Público no placar. Único no app · 3–16 caracteres · sem espaços.
+                    {nickLocked
+                      ? 'Este apelido já está ligado à sua conta e não pode ser trocado.'
+                      : 'Público no placar. Único no app · 3–16 caracteres · sem espaços.'}
                   </p>
                   {fieldError('nickname') ? (
                     <p className="field-error" role="alert">{fieldError('nickname')}</p>
+                  ) : nickLocked ? (
+                    <p className="muted" style={{ margin: '0.3rem 0 0', fontSize: '0.8rem', color: 'var(--ok, #3ecf8e)' }}>
+                      Apelido reservado na sua conta.
+                    </p>
                   ) : nickStatus === 'checking' ? (
                     <p className="muted" style={{ margin: '0.3rem 0 0', fontSize: '0.8rem' }}>
                       Verificando disponibilidade…
