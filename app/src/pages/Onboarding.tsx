@@ -431,12 +431,14 @@ export function Onboarding() {
             <p className="eyebrow">Bem-vindo ao desafio</p>
             <AccountAvatarMenu />
           </div>
-          <img className="logo-mark" src={publicUrl('/logo.jpg?v=perfect-circle-20261209')} alt={brand.name} />
-          <h1 className="display h1">O SEU MELHOR</h1>
-          <div className="row" style={{ flexWrap: 'wrap' }}>
-            <span className="stat-chip orange">28 dias</span>
-            <span className="stat-chip">4 fases</span>
-            <span className="stat-chip">Dieta + Treino + Missões</span>
+          <div className="onboarding-hero-brand">
+            <img className="logo-mark" src={publicUrl('/logo.jpg?v=perfect-circle-20261209')} alt={brand.name} />
+            <h1 className="display h1">O SEU MELHOR</h1>
+            <div className="onboarding-hero-chips">
+              <span className="stat-chip orange">28 dias</span>
+              <span className="stat-chip">4 fases</span>
+              <span className="stat-chip">Dieta + Treino + Missões</span>
+            </div>
           </div>
         </div>
 
