@@ -13197,3 +13197,110 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 .progress-photos-grid--readonly {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+
+
+/* ===== Dieta / botao lista de compra ===== */
+.diet-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.diet-shop-btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.55rem 0.95rem 0.55rem 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  color: #fff7ef;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  cursor: pointer;
+  overflow: hidden;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03)),
+    linear-gradient(135deg, rgba(240, 112, 0, 0.55), rgba(196, 84, 0, 0.35));
+  box-shadow:
+    0 0 0 1px rgba(255, 154, 46, 0.18) inset,
+    0 10px 28px rgba(240, 112, 0, 0.22),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(14px) saturate(1.25);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    border-color 160ms ease,
+    filter 160ms ease;
+}
+
+.diet-shop-btn__glow {
+  position: absolute;
+  inset: -40% -20%;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(255, 214, 160, 0.45), transparent 42%),
+    radial-gradient(circle at 80% 70%, rgba(240, 112, 0, 0.35), transparent 48%);
+  opacity: 0.85;
+  pointer-events: none;
+  transition: opacity 180ms ease, transform 220ms ease;
+}
+
+.diet-shop-btn__icon {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 999px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.04));
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12) inset;
+  color: #fff;
+}
+
+.diet-shop-btn__label {
+  white-space: nowrap;
+}
+
+.diet-shop-btn:hover {
+  transform: translateY(-1px) scale(1.02);
+  border-color: rgba(255, 186, 110, 0.45);
+  box-shadow:
+    0 0 0 1px rgba(255, 186, 110, 0.28) inset,
+    0 14px 34px rgba(240, 112, 0, 0.32),
+    0 4px 12px rgba(0, 0, 0, 0.35);
+  filter: saturate(1.08);
+}
+
+.diet-shop-btn:hover .diet-shop-btn__glow {
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+.diet-shop-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.diet-shop-btn:focus-visible {
+  outline: 2px solid rgba(255, 154, 46, 0.85);
+  outline-offset: 3px;
+}
+
+@media (max-width: 380px) {
+  .diet-shop-btn {
+    padding: 0.5rem 0.8rem 0.5rem 0.6rem;
+    font-size: 0.72rem;
+  }
+
+  .diet-shop-btn__icon {
+    width: 1.55rem;
+    height: 1.55rem;
+  }
+}

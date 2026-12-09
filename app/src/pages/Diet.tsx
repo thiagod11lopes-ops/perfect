@@ -42,7 +42,35 @@ export function Diet() {
           <p className="eyebrow">Plano alimentar</p>
           <PageCoinsChip />
         </div>
-        <h1 className="display h1">Dieta</h1>
+        <div className="diet-title-row">
+          <h1 className="display h1" style={{ margin: 0 }}>
+            Dieta
+          </h1>
+          <button
+            type="button"
+            className="diet-shop-btn"
+            onClick={() => {
+              setShowSubs(false)
+              setShowShop(true)
+            }}
+          >
+            <span className="diet-shop-btn__glow" aria-hidden />
+            <span className="diet-shop-btn__icon" aria-hidden>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+                <path
+                  d="M3.5 5h1.6l1.1 1.2L8.2 14h9.1l2.2-7.2H7.1"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <circle cx="9.2" cy="18" r="1.35" fill="currentColor" />
+                <circle cx="16.4" cy="18" r="1.35" fill="currentColor" />
+              </svg>
+            </span>
+            <span className="diet-shop-btn__label">Lista de compra</span>
+          </button>
+        </div>
         <p className="muted">
           Semana {week} — {diet.phase} · meta {diet.kcal} kcal · 4 refeições
         </p>
@@ -58,16 +86,6 @@ export function Diet() {
       <div className="row" style={{ flexWrap: 'wrap' }}>
         <button type="button" className={`btn btn-sm ${showSubs ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setShowSubs((v) => !v)}>
           {showSubs ? 'Ver cardápio' : 'Guia de substituições'}
-        </button>
-        <button
-          type="button"
-          className="btn btn-sm btn-ghost"
-          onClick={() => {
-            setShowSubs(false)
-            setShowShop(true)
-          }}
-        >
-          Lista de compras
         </button>
         {!isCurrent && <span className="stat-chip">Visualização — check-in só na semana atual</span>}
       </div>
