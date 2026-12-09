@@ -13156,25 +13156,6 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   font-size: 0.74rem;
 }
 
-.ranking-board-card__you {
-  margin: 0;
-  padding: 0.5rem 0.6rem;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(0, 0, 0, 0.22);
-  font-size: 0.82rem;
-  line-height: 1.35;
-  color: rgba(255, 248, 241, 0.88);
-}
-
-.ranking-board-card__you strong {
-  color: #fff7ef;
-}
-
-.ranking-board-card__you span {
-  color: rgba(255, 248, 241, 0.68);
-}
-
 .phone-app .ranking-board-card {
   padding: 0.68rem 0.7rem 0.72rem;
   border-radius: 16px;

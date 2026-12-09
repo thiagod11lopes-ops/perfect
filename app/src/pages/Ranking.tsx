@@ -220,29 +220,6 @@ export function Ranking() {
               </button>
             </div>
 
-            <p className="ranking-board-card__you">
-              {tab === 'feitos' ? (
-                <>
-                  Você: <strong>@{state.profile.nickname}</strong>
-                  <span>
-                    {' · '}
-                    {prizes.length === 0
-                      ? 'nenhum prêmio ainda'
-                      : `${prizes.length} prêmio${prizes.length === 1 ? '' : 's'} conquistado${prizes.length === 1 ? '' : 's'}`}
-                  </span>
-                </>
-              ) : (
-                <>
-                  Você: <strong>@{state.profile.nickname}</strong>
-                  <span>
-                    {' · '}
-                    {tab === 'season'
-                      ? `${formatCoins(scores.seasonCoins)} na temporada`
-                      : `${formatCoins(scores.totalCoins)} no total`}
-                  </span>
-                </>
-              )}
-            </p>
           </section>
 
           {tab === 'feitos' ? (
