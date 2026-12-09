@@ -77,33 +77,11 @@ export function Diet() {
         onContinue={openShoppingList}
       />
 
-      <header className="stack-sm">
-        <div className="page-eyebrow-row">
-          <p className="eyebrow">Plano alimentar</p>
-          <PageCoinsChip />
-        </div>
-        <div className="diet-title-row">
-          <h1 className="display h1" style={{ margin: 0 }}>
-            Dieta
-          </h1>
-          <button type="button" className="diet-shop-btn" onClick={requestShoppingList}>
-            <span className="diet-shop-btn__glow" aria-hidden />
-            <span className="diet-shop-btn__icon" aria-hidden>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
-                <path
-                  d="M3.5 5h1.6l1.1 1.2L8.2 14h9.1l2.2-7.2H7.1"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <circle cx="9.2" cy="18" r="1.35" fill="currentColor" />
-                <circle cx="16.4" cy="18" r="1.35" fill="currentColor" />
-              </svg>
-            </span>
-            <span className="diet-shop-btn__label">Lista de compra</span>
-          </button>
-        </div>
+      <header className="page-eyebrow-row">
+        <h1 className="display h1" style={{ margin: 0 }}>
+          Dieta
+        </h1>
+        <PageCoinsChip />
       </header>
 
       <section className="diet-plan-card" aria-label="Cardápio semanal">
@@ -112,27 +90,42 @@ export function Diet() {
             <p className="eyebrow" style={{ margin: 0 }}>
               Semana {week} — {diet.phase}
             </p>
-            <p className="diet-plan-card__kcal">
-              Meta {diet.kcal} kcal · 4 refeições
-            </p>
+            <p className="diet-plan-card__kcal">Meta {diet.kcal} kcal</p>
             <p className="diet-plan-card__hint">
               {unlock.unlocked
-                ? trackable
-                  ? 'Acompanhe o que já foi feito nesta semana'
-                  : isCurrent
-                    ? 'Cardápio da semana atual'
-                    : 'Visualização — check-in só na semana atual'
+                ? isCurrent
+                  ? 'Cardápio da semana atual'
+                  : 'Visualização — check-in só na semana atual'
                 : 'Cardápio bloqueado — veja o motivo abaixo'}
             </p>
           </div>
-          <button
-            type="button"
-            className={`diet-plan-card__subs${showSubs ? ' is-active' : ''}`}
-            onClick={() => setShowSubs((v) => !v)}
-            disabled={!unlock.unlocked}
-          >
-            {showSubs ? 'Ver cardápio' : 'Guia de substituições'}
-          </button>
+          <div className="diet-plan-card__actions">
+            <button type="button" className="diet-shop-btn" onClick={requestShoppingList}>
+              <span className="diet-shop-btn__glow" aria-hidden />
+              <span className="diet-shop-btn__icon" aria-hidden>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+                  <path
+                    d="M3.5 5h1.6l1.1 1.2L8.2 14h9.1l2.2-7.2H7.1"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <circle cx="9.2" cy="18" r="1.35" fill="currentColor" />
+                  <circle cx="16.4" cy="18" r="1.35" fill="currentColor" />
+                </svg>
+              </span>
+              <span className="diet-shop-btn__label">Lista de compras</span>
+            </button>
+            <button
+              type="button"
+              className={`diet-plan-card__subs${showSubs ? ' is-active' : ''}`}
+              onClick={() => setShowSubs((v) => !v)}
+              disabled={!unlock.unlocked}
+            >
+              {showSubs ? 'Ver cardápio' : 'Guia de substituições'}
+            </button>
+          </div>
         </div>
 
         <div className="pill-tabs diet-plan-card__tabs">

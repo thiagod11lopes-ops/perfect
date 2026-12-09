@@ -13218,6 +13218,19 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   gap: 0.75rem;
 }
 
+.diet-plan-card__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.diet-plan-card__actions .diet-shop-btn {
+  width: 100%;
+  justify-content: center;
+}
+
 .diet-plan-card__meta {
   min-width: 0;
   display: flex;
@@ -13241,7 +13254,6 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .diet-plan-card__subs {
-  flex-shrink: 0;
   margin: 0;
   padding: 0.48rem 0.72rem;
   border-radius: 999px;
@@ -13254,6 +13266,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   letter-spacing: 0.01em;
   line-height: 1.2;
   cursor: pointer;
+  white-space: nowrap;
   transition:
     background 150ms ease,
     border-color 150ms ease,
@@ -13323,8 +13336,11 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   font-size: 0.84rem;
 }
 
+.phone-app .diet-plan-card__actions {
+  max-width: 10.5rem;
+}
+
 .phone-app .diet-plan-card__subs {
-  max-width: 8.6rem;
   text-align: center;
 }
 
