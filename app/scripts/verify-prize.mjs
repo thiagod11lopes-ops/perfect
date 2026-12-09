@@ -99,7 +99,12 @@ check('reabrir não duplica o prêmio', s.prizes.length === 1 && s.prizes[0].cod
 
 await page.locator('[data-action="redeem-prize"]').click()
 await page.waitForTimeout(1000)
-check('navega para /premio', new URL(page.url()).pathname.endsWith('/premio'), page.url())
+const afterRedeem = new URL(page.url())
+check(
+  'navega para ranking de prêmios',
+  afterRedeem.pathname.endsWith('/ranking') && afterRedeem.searchParams.get('tab') === 'premios',
+  page.url(),
+)
 text = (await page.locator('body').innerText()).replace(/\s+/g, ' ')
 check('mostra o código do prêmio', text.includes(code))
 const href = await page.locator('a', { hasText: 'Abrir Instagram' }).getAttribute('href')

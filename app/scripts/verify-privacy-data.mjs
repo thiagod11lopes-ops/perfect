@@ -66,9 +66,13 @@ await page.getByText('Dia de preparação').waitFor()
 const notified = () => page.evaluate(() => window.__notified.length)
 const appState = () => page.evaluate(() => JSON.parse(localStorage.getItem('zero-ao-topo-mvp-v1')))
 
-// tela e atalho em Mais
+// tela e atalho em Mais → Configurações
 await page.goto(`${base}/mais`, { waitUntil: 'networkidle' })
-check('Mais tem o atalho "Privacidade e dados"', (await page.getByText('Privacidade e dados').count()) > 0)
+await page.getByRole('button', { name: /Configurações/i }).click()
+check(
+  'Mais tem o atalho "Privacidade e dados"',
+  (await page.getByRole('link', { name: /Privacidade e dados/i }).count()) > 0,
+)
 await page.goto(`${base}/dados`, { waitUntil: 'networkidle' })
 check('tela /dados abre', (await page.locator('[data-section="reminders"]').count()) === 1)
 check('lembretes começam desligados', /desligados/i.test(await page.locator('[data-status="reminders"]').innerText()))
