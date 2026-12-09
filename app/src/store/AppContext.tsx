@@ -1384,7 +1384,7 @@ function reduceCore(state: AppState, action: Action): AppState {
           sex: 'F',
           weight: '78',
           height: '165',
-          goalKg: '6',
+          goalKg: '5',
           health: 'Nenhum',
           meds: 'Não',
           allergies: 'Nenhuma',

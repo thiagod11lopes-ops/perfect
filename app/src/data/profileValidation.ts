@@ -7,7 +7,8 @@ export type ProfileErrors = Partial<Record<ProfileField, string>>
 
 export const WEIGHT_RANGE_KG = { min: 30, max: 300 } as const
 export const HEIGHT_RANGE_CM = { min: 100, max: 250 } as const
-export const MAX_GOAL_KG = 60
+/** Máximo de perda no desafio de 28 dias. */
+export const MAX_GOAL_KG = 5
 export const AGE_RANGE_YEARS = { min: MIN_AGE_YEARS, max: 100 } as const
 
 /** Aceita "78", "78.5" e "78,5". Retorna null se vazio ou inválido. */
@@ -71,7 +72,7 @@ export function validateProfile(profile: Profile, today: Date = new Date()): Pro
   if (profile.goalKg.trim()) {
     const goal = parseDecimal(profile.goalKg)
     if (goal == null || goal <= 0 || goal > MAX_GOAL_KG || (weight != null && goal >= weight)) {
-      errors.goalKg = `Meta em kg, maior que 0 e menor que seu peso (máx. ${MAX_GOAL_KG}).`
+      errors.goalKg = `Meta entre 0,5 e ${MAX_GOAL_KG} kg nos 28 dias (menor que seu peso).`
     }
   }
 

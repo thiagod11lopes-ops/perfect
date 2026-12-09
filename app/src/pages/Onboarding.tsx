@@ -30,6 +30,7 @@ import { ageFromBirthDate, validateProfile, type ProfileField } from '../data/pr
 import type { ProgressPoseId } from '../data/progressCycle'
 import { defaultStartDateKey } from '../data/startDate'
 import { AccountAvatarMenu } from '../components/AccountAvatarMenu'
+import { GoalKgPicker } from '../components/GoalKgPicker'
 import { ProgressPhotosEditor } from '../components/ProgressPhotosEditor'
 import { StartDatePicker } from '../components/StartDatePicker'
 import type { Profile } from '../data/types'
@@ -68,7 +69,7 @@ const exampleProfile: Profile = {
   sex: 'M',
   weight: '78',
   height: '175',
-  goalKg: '6',
+  goalKg: '5',
   health: 'Nenhum',
   meds: 'Não',
   allergies: 'Nenhuma',
@@ -594,11 +595,12 @@ export function Onboarding() {
                     {fieldError('height') ? <p className="field-error" role="alert">{fieldError('height')}</p> : null}
                   </div>
                 </div>
-                <div className={`field${fieldError('goalKg') ? ' has-error' : ''}`}>
-                  <label htmlFor="profile-goal">Meta de perda (kg) · opcional</label>
-                  <input id="profile-goal" value={profile.goalKg} onChange={(e) => update('goalKg', e.target.value)} inputMode="decimal" placeholder="6" />
-                  {fieldError('goalKg') ? <p className="field-error" role="alert">{fieldError('goalKg')}</p> : null}
-                </div>
+                <GoalKgPicker
+                  value={profile.goalKg}
+                  weightKg={profile.weight}
+                  error={fieldError('goalKg')}
+                  onChange={(next) => update('goalKg', next)}
+                />
               </div>
 
               <div className="form-section">
