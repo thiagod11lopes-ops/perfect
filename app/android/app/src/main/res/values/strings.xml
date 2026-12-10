@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Desafio do Zero ao Topo</string>
-    <string name="title_activity_main">Desafio do Zero ao Topo</string>
+    <string name="app_name">O seu Melhor</string>
+    <string name="title_activity_main">O seu Melhor</string>
     <string name="package_name">br.com.zeroaotopo</string>
     <string name="custom_url_scheme">br.com.zeroaotopo</string>
 </resources>

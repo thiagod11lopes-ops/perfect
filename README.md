@@ -1,4 +1,4 @@
-# PERFECT — Desafio Zero ao Topo
+# PERFECT — O seu Melhor
 
 Aplicativo web de **desafio de dieta e treino** (28 dias): rotina diária, cartões de hábitos, economia de moedas, minijogos e celebrações ao desbloquear novas semanas.
 

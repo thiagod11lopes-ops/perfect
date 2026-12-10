@@ -1,5 +1,5 @@
 /**
- * API HTTP do app "Desafio do Zero ao Topo" (Firebase Functions, 2ª geração).
+ * API HTTP do app "O seu Melhor" (Firebase Functions, 2ª geração).
  *
  *  GET  /time           horário do servidor (anti relógio adulterado)
  *  POST /verify-photo   verificação de foto com Gemini, exige login (inclusive anônimo)

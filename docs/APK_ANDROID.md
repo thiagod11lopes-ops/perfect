@@ -29,7 +29,7 @@ Com Android Studio instalado (inclui o SDK):
 ```bash
 cd app
 npm i @capacitor/core @capacitor/cli @capacitor/android
-npx cap init "Desafio do Zero ao Topo" br.com.zeroaotopo --web-dir dist
+npx cap init "O seu Melhor" br.com.zeroaotopo --web-dir dist
 # build SEM o modo ghpages (base "/"), com as VITE_FIREBASE_* em app/.env.production.local (docs/FIREBASE_SETUP.md):
 npm run build
 npx cap add android
