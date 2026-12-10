@@ -1388,7 +1388,7 @@ export function DailyChallenges({
         >
           <p className="deck-stars-unlocked-banner">Cartas extras desbloqueadas</p>
           <div
-            className={`deck-grid deck-grid--stars deck-grid--stars-${Math.min(3, Math.max(1, starCards.length))}`}
+            className={`deck-grid deck-grid--stars deck-grid--stars-${Math.min(4, Math.max(1, starCards.length))}`}
             role="list"
           >
             {starCards.map((card, index) => (
