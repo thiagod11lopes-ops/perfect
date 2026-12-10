@@ -14925,7 +14925,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   justify-content: center;
   pointer-events: none;
   overflow: hidden;
-  background: #f7f7f8;
+  background: #ebe6df;
 }
 
 .scratch-card-media {
@@ -14935,7 +14935,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: #f7f7f8;
+  background: #ebe6df;
 }
 
 .scratch-card-video {
@@ -14943,10 +14943,11 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   height: 100%;
   max-width: 100%;
   max-height: 100%;
-  object-fit: contain;
-  object-position: center;
+  /* cover evita “só o nome” em vídeos com muito fundo branco (ex.: leg press) */
+  object-fit: cover;
+  object-position: center 42%;
   display: block;
-  background: transparent;
+  background: #ebe6df;
 }
 
 .scratch-card-symbol-label {

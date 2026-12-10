@@ -11,6 +11,8 @@ export type ScratchSymbolMeta = {
   id: ScratchSymbolId
   label: string
   faceSrc: string
+  /** Frame estático (boneco) para não ficar célula em branco antes do vídeo. */
+  posterSrc: string
 }
 
 /** Prêmio: maior quantidade de iguais na grade. */
@@ -118,6 +120,11 @@ export function scratchBoardTallies(cells: ScratchSymbolId[]): Map<ScratchSymbol
   return tallies
 }
 
+function posterPathFromFaceSrc(faceSrc: string): string {
+  // /exercises/leg-press-animacao.mp4 → /exercises/leg-press-boneco.jpg
+  return faceSrc.replace(/-animacao\.mp4$/i, '-boneco.jpg')
+}
+
 export function scratchSymbolMeta(id: ScratchSymbolId): ScratchSymbolMeta {
   const entry =
     MEMORY_MATCH_FACE_VIDEOS.find((s) => s.faceSrc === id) ?? MEMORY_MATCH_FACE_VIDEOS[0]!
@@ -125,5 +132,6 @@ export function scratchSymbolMeta(id: ScratchSymbolId): ScratchSymbolMeta {
     id: entry.faceSrc,
     label: entry.title,
     faceSrc: publicUrl(entry.faceSrc),
+    posterSrc: publicUrl(posterPathFromFaceSrc(entry.faceSrc)),
   }
 }

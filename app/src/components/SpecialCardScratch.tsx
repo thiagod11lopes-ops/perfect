@@ -366,11 +366,12 @@ export function SpecialCardScratch({
                         <video
                           className="scratch-card-video"
                           src={meta.faceSrc}
+                          poster={meta.posterSrc}
                           autoPlay={revealed || settled}
                           loop
                           muted
                           playsInline
-                          preload="metadata"
+                          preload={revealed || settled ? 'auto' : 'metadata'}
                           aria-hidden
                         />
                       </div>
