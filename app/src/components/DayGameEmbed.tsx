@@ -108,7 +108,7 @@ export function DayGameEmbed({
       <div className="day-game-embed day-game-embed--scratch-card">
         <SpecialCardScratch
           dateKey={dateKey ?? sessionKey ?? challengeId}
-          disabled={phaseBusy}
+          onBusyChange={onBusyChange}
           onWin={(reward) => onScratchWin?.(reward)}
         />
       </div>

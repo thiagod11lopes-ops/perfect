@@ -14,6 +14,10 @@ import { formatClockTime } from '../utils/dates'
 import { formatCoins } from '../utils/format'
 import { AccountAvatarMenu } from './AccountAvatarMenu'
 import { CoinIcon } from './CoinIcon'
+import {
+  CoinRewardCelebration,
+  type CoinCelebrationMode,
+} from './CoinRewardCelebration'
 
 type CoinsDisplayCtx = {
   displayCoins: number
@@ -28,10 +32,19 @@ type CoinsDisplayCtx = {
 
 const CoinsDisplayContext = createContext<CoinsDisplayCtx | null>(null)
 
+type ForceCeleb = {
+  amount: number
+  fromBalance: number
+  toBalance: number
+  title: string
+  mode: CoinCelebrationMode
+}
+
 export function CoinsDisplayProvider({ children }: { children: ReactNode }) {
   const { state } = useApp()
   const [displayCoins, setDisplayCoins] = useState(state.coins)
   const [celebrating, setCelebrating] = useState(false)
+  const [forceCeleb, setForceCeleb] = useState<ForceCeleb | null>(null)
   const pinnedUntilSyncRef = useRef<number | null>(null)
 
   const pinDisplayCoinsUntilSynced = useCallback((value: number) => {
@@ -53,19 +66,43 @@ export function CoinsDisplayProvider({ children }: { children: ReactNode }) {
     const pinned = pinnedUntilSyncRef.current
     if (pinned !== null) {
       setDisplayCoins(pinned)
-      if (!celebrating && state.coins >= pinned) {
+      if (!celebrating && !forceCeleb && state.coins >= pinned) {
         pinnedUntilSyncRef.current = null
         setDisplayCoins(state.coins)
       }
       return
     }
-    if (celebrating) return
+    if (celebrating || forceCeleb) return
     setDisplayCoins(state.coins)
-  }, [state.coins, celebrating])
+  }, [state.coins, celebrating, forceCeleb])
 
   const setCoinCelebrating = useCallback((value: boolean) => {
     setCelebrating(value)
   }, [])
+
+  // QA / demo: window.__PERFECT_FORCE_COIN_CELEB(40)
+  useEffect(() => {
+    const w = window as Window & {
+      __PERFECT_FORCE_COIN_CELEB?: (amount?: number) => void
+    }
+    w.__PERFECT_FORCE_COIN_CELEB = (amount = 40) => {
+      const reward = Math.max(10, Math.floor(amount))
+      const fromBalance = state.coins
+      const toBalance = fromBalance + reward
+      setDisplayCoins(fromBalance)
+      setCelebrating(true)
+      setForceCeleb({
+        amount: reward,
+        fromBalance,
+        toBalance,
+        title: 'Raspadinha do treino',
+        mode: 'reward',
+      })
+    }
+    return () => {
+      delete w.__PERFECT_FORCE_COIN_CELEB
+    }
+  }, [state.coins])
 
   const value = useMemo(
     () => ({
@@ -73,19 +110,41 @@ export function CoinsDisplayProvider({ children }: { children: ReactNode }) {
       setDisplayCoins,
       pinDisplayCoinsUntilSynced,
       alignDisplayWithAppWallet,
-      coinCelebrating: celebrating,
+      coinCelebrating: celebrating || !!forceCeleb,
       setCoinCelebrating,
     }),
     [
       alignDisplayWithAppWallet,
       celebrating,
+      forceCeleb,
       displayCoins,
       pinDisplayCoinsUntilSynced,
       setCoinCelebrating,
     ],
   )
 
-  return <CoinsDisplayContext.Provider value={value}>{children}</CoinsDisplayContext.Provider>
+  return (
+    <CoinsDisplayContext.Provider value={value}>
+      {children}
+      {forceCeleb ? (
+        <CoinRewardCelebration
+          key={`force-${forceCeleb.fromBalance}-${forceCeleb.toBalance}`}
+          amount={forceCeleb.amount}
+          fromBalance={forceCeleb.fromBalance}
+          toBalance={forceCeleb.toBalance}
+          missionTitle={forceCeleb.title}
+          mode={forceCeleb.mode}
+          targetSelector="[data-coin-chip]"
+          onBalanceChange={setDisplayCoins}
+          onDone={() => {
+            setDisplayCoins(forceCeleb.toBalance)
+            setForceCeleb(null)
+            setCelebrating(false)
+          }}
+        />
+      ) : null}
+    </CoinsDisplayContext.Provider>
+  )
 }
 
 export function useCoinsDisplay() {

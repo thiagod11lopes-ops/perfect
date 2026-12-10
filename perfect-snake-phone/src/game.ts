@@ -11,6 +11,17 @@ export type Expression = 'idle' | 'eat' | 'dead';
 /** Haltere ocupa 3×3 células; `food` é o canto superior-esquerdo. */
 export type Food = { x: number; y: number };
 
+/** Flash de impacto ao coletar um haltere (número 1…target). */
+export type ImpactFx = {
+  foodX: number;
+  foodY: number;
+  number: number;
+  bornAtMs: number;
+};
+
+/** Impacto visual + número no topo (2s). */
+export const IMPACT_LIFE_MS = 2000;
+
 export const FOOD_CELLS = 3;
 
 /** Arena inclusiva: cobra e halteres só dentro deste retângulo. */
@@ -65,6 +76,7 @@ export type GameState = {
   eatTicks: number;
   seed: number;
   gameOverLatch: boolean;
+  impactFx: ImpactFx | null;
 };
 
 const TICK_HZ = 60;
@@ -152,6 +164,7 @@ export function createGame(cfg: Config, grid: GridMetrics): GameState {
     eatTicks: 0,
     seed: (Date.now() & 0xffffffff) || 1,
     gameOverLatch: false,
+    impactFx: null,
   };
 }
 
@@ -184,6 +197,12 @@ export function forceMissionWin(state: GameState): void {
   state.userPaused = false;
   state.alive = true;
   state.expression = 'eat';
+  state.impactFx = {
+    foodX: state.food.x,
+    foodY: state.food.y,
+    number: state.cfg.targetCoins,
+    bornAtMs: 0,
+  };
   postProgress(state.collected, state.cfg.targetCoins);
   playWinCelebration(
     () => postComplete(true, state.collected, state.cfg.targetCoins),
@@ -230,16 +249,26 @@ function stepSnake(state: GameState): void {
     const lenBeforeEat = state.snake.length - 1;
     state.growth += Math.max(1, Math.floor(lenBeforeEat * 0.5));
     state.expression = 'eat';
-    state.eatTicks = 8;
+    state.eatTicks = 14;
     state.moveIntervalTicks = moveIntervalForApples(state.collected);
+    state.impactFx = {
+      foodX: state.food.x,
+      foodY: state.food.y,
+      number: state.collected,
+      // 0 = carimba no 1º paint (evita idade negativa vs timestamp do rAF)
+      bornAtMs: 0,
+    };
     postProgress(state.collected, state.cfg.targetCoins);
 
     if (state.collected >= state.cfg.targetCoins) {
       state.paused = true;
-      playWinCelebration(
-        () => postComplete(true, state.collected, state.cfg.targetCoins),
-        state.cfg.targetCoins,
-      );
+      // Deixa o banner do número/impacto aparecer antes do vídeo de vitória
+      window.setTimeout(() => {
+        playWinCelebration(
+          () => postComplete(true, state.collected, state.cfg.targetCoins),
+          state.cfg.targetCoins,
+        );
+      }, 900);
     } else {
       const occ = new Set(state.snake.map((c) => `${c.x},${c.y}`));
       state.food = randFood(state.grid.play, occ);

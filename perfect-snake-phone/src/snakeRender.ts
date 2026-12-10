@@ -221,7 +221,30 @@ export function renderSnake(
   }
   ctx.restore();
 
-  drawHead(ctx, px[0]!, py[0]!, cell, state.dir, state.expression, baseHue, timeMs, state.seed);
+  // Impacto: cabeça “bate” e dilata no momento da coleta
+  let headScale = 1;
+  if (state.impactFx) {
+    const born = state.impactFx.bornAtMs > 0 ? state.impactFx.bornAtMs : timeMs;
+    const age = Math.max(0, timeMs - born);
+    if (age < 320) {
+      const punch = 1 - age / 320;
+      headScale = 1 + punch * 0.72;
+    }
+  } else if (state.expression === 'eat' && state.eatTicks > 0) {
+    headScale = 1.18;
+  }
+
+  const hx = px[0]!;
+  const hy = py[0]!;
+  if (headScale !== 1) {
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.scale(headScale, headScale);
+    drawHead(ctx, 0, 0, cell, state.dir, state.expression, baseHue, timeMs, state.seed);
+    ctx.restore();
+  } else {
+    drawHead(ctx, hx, hy, cell, state.dir, state.expression, baseHue, timeMs, state.seed);
+  }
 }
 
 export function clearSnakeTrail(): void {

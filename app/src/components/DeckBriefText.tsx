@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 type DeckBriefTextProps = {
   text: string
+  onDone?: () => void
 }
 
 function prefersReducedMotion() {
@@ -12,7 +13,7 @@ function prefersReducedMotion() {
 }
 
 /** Typewriter + soft shine for the “O que fazer” brief. */
-export function DeckBriefText({ text }: DeckBriefTextProps) {
+export function DeckBriefText({ text, onDone }: DeckBriefTextProps) {
   const [visible, setVisible] = useState(() => (prefersReducedMotion() ? text : ''))
   const [done, setDone] = useState(() => prefersReducedMotion() || text.length === 0)
 
@@ -20,6 +21,7 @@ export function DeckBriefText({ text }: DeckBriefTextProps) {
     if (prefersReducedMotion() || text.length === 0) {
       setVisible(text)
       setDone(true)
+      onDone?.()
       return
     }
 
@@ -33,11 +35,12 @@ export function DeckBriefText({ text }: DeckBriefTextProps) {
       if (i >= text.length) {
         window.clearInterval(id)
         setDone(true)
+        onDone?.()
       }
     }, stepMs)
 
     return () => window.clearInterval(id)
-  }, [text])
+  }, [text, onDone])
 
   return (
     <p className={`deck-brief__text${done ? ' is-shimmer' : ' is-typing'}`} aria-label={text}>

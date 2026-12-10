@@ -1,18 +1,17 @@
+import { MEMORY_MATCH_FACE_VIDEOS } from './exerciseDemos'
 import { hashDateKey } from './dayGames'
+import { publicUrl } from '../utils/publicUrl'
 
-/** Símbolos/desenhos de treino na raspadinha (9 células). */
-export const SCRATCH_SYMBOLS = [
-  { id: 'halter', label: 'Halter', emoji: '🏋️' },
-  { id: 'tenis', label: 'Tênis', emoji: '👟' },
-  { id: 'garrafa', label: 'Garrafa', emoji: '💧' },
-  { id: 'corda', label: 'Corda', emoji: '🪢' },
-  { id: 'crono', label: 'Cronômetro', emoji: '⏱️' },
-  { id: 'coracao', label: 'Cardio', emoji: '❤️' },
-] as const
-
-export type ScratchSymbolId = (typeof SCRATCH_SYMBOLS)[number]['id']
+/** Mesmos exercícios/vídeos do jogo da memória. */
+export type ScratchSymbolId = (typeof MEMORY_MATCH_FACE_VIDEOS)[number]['faceSrc']
 
 export const SCRATCH_CELL_COUNT = 9
+
+export type ScratchSymbolMeta = {
+  id: ScratchSymbolId
+  label: string
+  faceSrc: string
+}
 
 /** Prêmio: maior quantidade de iguais na grade. */
 export function scratchRewardForMatchCount(matchCount: number): number {
@@ -32,33 +31,59 @@ function mulberry32(seed: number) {
   }
 }
 
+function shuffleInPlace<T>(arr: T[], rnd: () => number): T[] {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1))
+    ;[arr[i], arr[j]] = [arr[j]!, arr[i]!]
+  }
+  return arr
+}
+
 /**
- * Gera 9 símbolos com um “alvo” de 3–6 iguais (peso para prêmios médios).
- * Determinístico por dateKey para o mesmo dia.
+ * Gera 9 células:
+ * - exatamente `matchCount` (3–6) do exercício vencedor
+ * - demais células com exercícios **diferentes** entre si (máx. 1 cada)
+ * - evita tabuleiro repetitivo e garante as regras de prêmio
  */
 export function buildScratchBoard(dateKey: string): ScratchSymbolId[] {
-  const rnd = mulberry32(hashDateKey(`${dateKey}:scratch-v1`))
+  const rnd = mulberry32(hashDateKey(`${dateKey}:scratch-v3`))
+  const pool = [...MEMORY_MATCH_FACE_VIDEOS]
+  shuffleInPlace(pool, rnd)
+
   const matchRoll = rnd()
   const matchCount =
     matchRoll < 0.35 ? 3 : matchRoll < 0.65 ? 4 : matchRoll < 0.88 ? 5 : 6
 
-  const primary = SCRATCH_SYMBOLS[Math.floor(rnd() * SCRATCH_SYMBOLS.length)]!.id
-  const others = SCRATCH_SYMBOLS.map((s) => s.id).filter((id) => id !== primary)
+  // Alterna o vencedor pelo dia (após shuffle) para não repetir o mesmo exercício
+  const primary = pool[0]!.faceSrc
+  const fillersNeeded = SCRATCH_CELL_COUNT - matchCount
+  const fillerPool = pool.slice(1).map((s) => s.faceSrc)
 
-  const cells: ScratchSymbolId[] = Array.from({ length: matchCount }, () => primary)
+  // Um de cada filler — nunca outro grupo com 3+ iguais
+  const fillers = fillerPool.slice(0, fillersNeeded)
+  while (fillers.length < fillersNeeded) {
+    // Pool esgotado (improvável com 14 vídeos): completa com ítems ainda sem uso
+    const used = new Set([primary, ...fillers])
+    const extra = MEMORY_MATCH_FACE_VIDEOS.map((s) => s.faceSrc).find((id) => !used.has(id))
+    if (!extra) break
+    fillers.push(extra)
+  }
+
+  const cells: ScratchSymbolId[] = [
+    ...Array.from({ length: matchCount }, () => primary),
+    ...fillers,
+  ]
+
+  // Garante tamanho 9 sem inflar o grupo vencedor
   while (cells.length < SCRATCH_CELL_COUNT) {
-    const pick = others[Math.floor(rnd() * others.length)]!
-    // Evita criar um empate maior que o alvo.
-    const count = cells.filter((c) => c === pick).length
-    if (count + 1 >= matchCount) continue
-    cells.push(pick)
+    const used = new Set(cells)
+    const extra = MEMORY_MATCH_FACE_VIDEOS.map((s) => s.faceSrc).find((id) => !used.has(id))
+    if (!extra) break
+    cells.push(extra)
   }
 
-  for (let i = cells.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1))
-    ;[cells[i], cells[j]] = [cells[j]!, cells[i]!]
-  }
-  return cells
+  shuffleInPlace(cells, rnd)
+  return cells.slice(0, SCRATCH_CELL_COUNT)
 }
 
 export function maxScratchMatchCount(cells: ScratchSymbolId[]): number {
@@ -69,6 +94,34 @@ export function maxScratchMatchCount(cells: ScratchSymbolId[]): number {
   return max
 }
 
-export function scratchSymbolMeta(id: ScratchSymbolId) {
-  return SCRATCH_SYMBOLS.find((s) => s.id === id) ?? SCRATCH_SYMBOLS[0]!
+/** Exercício com mais repetições (para destacar o grupo do prêmio). */
+export function winningScratchSymbol(cells: ScratchSymbolId[]): ScratchSymbolId | null {
+  const tallies = new Map<ScratchSymbolId, number>()
+  for (const id of cells) tallies.set(id, (tallies.get(id) ?? 0) + 1)
+  let bestId: ScratchSymbolId | null = null
+  let best = 0
+  for (const [id, n] of tallies) {
+    if (n > best) {
+      best = n
+      bestId = id
+    }
+  }
+  return best >= 3 ? bestId : null
+}
+
+/** Contagem por símbolo (útil em testes / UI). */
+export function scratchBoardTallies(cells: ScratchSymbolId[]): Map<ScratchSymbolId, number> {
+  const tallies = new Map<ScratchSymbolId, number>()
+  for (const id of cells) tallies.set(id, (tallies.get(id) ?? 0) + 1)
+  return tallies
+}
+
+export function scratchSymbolMeta(id: ScratchSymbolId): ScratchSymbolMeta {
+  const entry =
+    MEMORY_MATCH_FACE_VIDEOS.find((s) => s.faceSrc === id) ?? MEMORY_MATCH_FACE_VIDEOS[0]!
+  return {
+    id: entry.faceSrc,
+    label: entry.title,
+    faceSrc: publicUrl(entry.faceSrc),
+  }
 }

@@ -1,191 +1,400 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import {
   buildScratchBoard,
   maxScratchMatchCount,
   scratchRewardForMatchCount,
   scratchSymbolMeta,
-  SCRATCH_CELL_COUNT,
+  winningScratchSymbol,
   type ScratchSymbolId,
 } from '../data/scratchCard'
 import { formatCoins } from '../utils/format'
 import { CoinIcon } from './CoinIcon'
+import { DayChallengeBackArt } from './DayChallengeBackArt'
+import { DeckBriefText } from './DeckBriefText'
+import { GamePreviewShot } from './GamePreviewShot'
 
 type SpecialCardScratchProps = {
   dateKey: string
-  disabled?: boolean
   onWin: (reward: number) => void
+  onBusyChange?: (busy: boolean) => void
 }
 
-const BRUSH = 22
+type ScratchPhase = 'intro' | 'play'
 
-export function SpecialCardScratch({ dateKey, disabled = false, onWin }: SpecialCardScratchProps) {
+const BRUSH = 38
+/** Completa e dispara moedas a partir de 95% raspado. */
+const COMPLETE_RATIO = 0.95
+const INTRO_COPY = 'Raspe a carta e descubra os símbolos do treino.'
+
+export function SpecialCardScratch({
+  dateKey,
+  onWin,
+  onBusyChange,
+}: SpecialCardScratchProps) {
   const board = useMemo(() => buildScratchBoard(dateKey), [dateKey])
-  const [revealed, setRevealed] = useState(() => Array.from({ length: SCRATCH_CELL_COUNT }, () => false))
+  const matchCount = useMemo(() => maxScratchMatchCount(board), [board])
+  const winnerId = useMemo(() => winningScratchSymbol(board), [board])
+  const [phase, setPhase] = useState<ScratchPhase>('intro')
+  const [briefDone, setBriefDone] = useState(false)
+  const [scratchPct, setScratchPct] = useState(0)
+  const [revealed, setRevealed] = useState(false)
   const [settled, setSettled] = useState(false)
   const [reward, setReward] = useState(0)
-  const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([])
+  const shellRef = useRef<HTMLDivElement | null>(null)
+  const coverBackRef = useRef<HTMLDivElement | null>(null)
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const drawing = useRef(false)
-  const activeCell = useRef<number | null>(null)
   const finished = useRef(false)
+  const revealedRef = useRef(false)
+  const settledRef = useRef(false)
+  const coverLockedRef = useRef(false)
+  const lastPctRef = useRef(0)
+  const lastSampleAt = useRef(0)
+  const maskRafRef = useRef(0)
 
-  const paintCover = (canvas: HTMLCanvasElement) => {
-    const ctx = canvas.getContext('2d')
+  revealedRef.current = revealed
+  settledRef.current = settled
+
+  const handleBriefDone = useCallback(() => {
+    setBriefDone(true)
+  }, [])
+
+  const startPlay = () => {
+    coverLockedRef.current = false
+    lastPctRef.current = 0
+    setScratchPct(0)
+    setPhase('play')
+    onBusyChange?.(true)
+  }
+
+  /** Máscara alfa: branco = verso visível; buracos = símbolos. */
+  const applyCoverMask = useCallback(() => {
+    const canvas = canvasRef.current
+    const back = coverBackRef.current
+    if (!canvas || !back || canvas.width < 2 || canvas.height < 2) return
+    const url = canvas.toDataURL('image/png')
+    back.style.webkitMaskImage = `url(${url})`
+    back.style.maskImage = `url(${url})`
+    back.style.webkitMaskSize = '100% 100%'
+    back.style.maskSize = '100% 100%'
+    back.style.webkitMaskRepeat = 'no-repeat'
+    back.style.maskRepeat = 'no-repeat'
+  }, [])
+
+  const scheduleCoverMask = useCallback(() => {
+    if (maskRafRef.current) return
+    maskRafRef.current = window.requestAnimationFrame(() => {
+      maskRafRef.current = 0
+      applyCoverMask()
+    })
+  }, [applyCoverMask])
+
+  /** Canvas invisível só guarda a máscara de raspagem; o verso HTML é o visual real. */
+  const paintMask = (canvas: HTMLCanvasElement) => {
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
     if (!ctx) return
     const w = canvas.width
     const h = canvas.height
-    const grad = ctx.createLinearGradient(0, 0, w, h)
-    grad.addColorStop(0, '#c4c4c8')
-    grad.addColorStop(0.45, '#9a9aa3')
-    grad.addColorStop(1, '#6e6e78')
+    if (w < 2 || h < 2) return
     ctx.globalCompositeOperation = 'source-over'
-    ctx.fillStyle = grad
+    ctx.fillStyle = '#ffffff'
     ctx.fillRect(0, 0, w, h)
-    ctx.fillStyle = 'rgba(255,255,255,0.22)'
-    for (let i = 0; i < 10; i++) {
-      const x = ((i * 47) % Math.max(1, w))
-      const y = ((i * 73) % Math.max(1, h))
-      ctx.beginPath()
-      ctx.arc(x, y, 2 + (i % 3), 0, Math.PI * 2)
-      ctx.fill()
-    }
-    ctx.fillStyle = 'rgba(40,40,48,0.55)'
-    ctx.font = '600 12px system-ui, sans-serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText('RASPE', w / 2, h / 2)
   }
 
-  const syncCanvas = useCallback((index: number) => {
-    const el = canvasRefs.current[index]
-    if (!el || revealed[index] || settled) return
-    const rect = el.getBoundingClientRect()
+  const syncCanvas = useCallback(() => {
+    if (coverLockedRef.current) return
+    const el = canvasRef.current
+    const shell = shellRef.current
+    if (!el || !shell || revealedRef.current || settledRef.current) return
+    const rect = shell.getBoundingClientRect()
     if (rect.width < 2 || rect.height < 2) return
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
     const nextW = Math.max(1, Math.floor(rect.width * dpr))
     const nextH = Math.max(1, Math.floor(rect.height * dpr))
-    if (el.width !== nextW || el.height !== nextH || el.dataset.ready !== '1') {
-      el.width = nextW
-      el.height = nextH
-      paintCover(el)
-      el.dataset.ready = '1'
-    }
-  }, [revealed, settled])
+    el.width = nextW
+    el.height = nextH
+    paintMask(el)
+    applyCoverMask()
+    coverLockedRef.current = true
+  }, [applyCoverMask])
 
   useEffect(() => {
-    for (let i = 0; i < SCRATCH_CELL_COUNT; i++) syncCanvas(i)
-    const onResize = () => {
-      for (let i = 0; i < SCRATCH_CELL_COUNT; i++) {
-        const el = canvasRefs.current[i]
-        if (el) el.dataset.ready = '0'
-        syncCanvas(i)
-      }
+    if (phase !== 'play') return
+    coverLockedRef.current = false
+    let frame = 0
+    const measure = () => {
+      syncCanvas()
+      frame = window.requestAnimationFrame(() => syncCanvas())
     }
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [syncCanvas, board])
+    measure()
 
-  const finishIfDone = useCallback(
-    (nextRevealed: boolean[]) => {
-      if (finished.current || !nextRevealed.every(Boolean)) return
-      finished.current = true
-      const match = maxScratchMatchCount(board)
-      const won = scratchRewardForMatchCount(match)
-      setReward(won)
-      setSettled(true)
-      window.setTimeout(() => onWin(won), 900)
-    },
-    [board, onWin],
-  )
+    const shell = shellRef.current
+    const ro =
+      shell && typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            if (coverLockedRef.current) return
+            syncCanvas()
+          })
+        : null
+    if (shell && ro) ro.observe(shell)
 
-  const scratchAt = (index: number, clientX: number, clientY: number) => {
-    if (disabled || settled || revealed[index]) return
-    const canvas = canvasRefs.current[index]
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    const rect = canvas.getBoundingClientRect()
-    const x = ((clientX - rect.left) / rect.width) * canvas.width
-    const y = ((clientY - rect.top) / rect.height) * canvas.height
-    ctx.globalCompositeOperation = 'destination-out'
-    ctx.beginPath()
-    ctx.arc(x, y, BRUSH * (canvas.width / Math.max(1, rect.width)), 0, Math.PI * 2)
-    ctx.fill()
+    return () => {
+      window.cancelAnimationFrame(frame)
+      if (maskRafRef.current) window.cancelAnimationFrame(maskRafRef.current)
+      maskRafRef.current = 0
+      ro?.disconnect()
+    }
+  }, [syncCanvas, phase])
 
+  const onWinRef = useRef(onWin)
+  onWinRef.current = onWin
+
+  const finishReveal = useCallback(() => {
+    if (finished.current) return
+    finished.current = true
+    setScratchPct(100)
+    setRevealed(true)
+    const match = maxScratchMatchCount(board)
+    const won = scratchRewardForMatchCount(match)
+    setReward(won)
+    setSettled(true)
+    // Assim que bate 100%: dispara animação de moedas → chip do header
+    onWinRef.current(won)
+  }, [board])
+
+  const measureCleared = (ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => {
     const sample = ctx.getImageData(0, 0, canvas.width, canvas.height).data
     let cleared = 0
-    for (let i = 3; i < sample.length; i += 16) {
+    const step = 16
+    for (let i = 3; i < sample.length; i += step) {
       if (sample[i]! < 40) cleared++
     }
-    const total = Math.ceil(sample.length / 16)
-    if (cleared / total > 0.55) {
-      setRevealed((prev) => {
-        if (prev[index]) return prev
-        const next = [...prev]
-        next[index] = true
-        finishIfDone(next)
-        return next
-      })
+    const total = Math.ceil(sample.length / step)
+    return total > 0 ? cleared / total : 0
+  }
+
+  const scratchAt = (clientX: number, clientY: number) => {
+    if (settledRef.current || revealedRef.current || finished.current) return
+    const canvas = canvasRef.current
+    if (!canvas || canvas.width < 2 || canvas.height < 2) return
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    if (!ctx) return
+    const rect = canvas.getBoundingClientRect()
+    if (rect.width < 2 || rect.height < 2) return
+
+    coverLockedRef.current = true
+
+    const x = ((clientX - rect.left) / rect.width) * canvas.width
+    const y = ((clientY - rect.top) / rect.height) * canvas.height
+    const radius = BRUSH * (canvas.width / Math.max(1, rect.width))
+
+    ctx.globalCompositeOperation = 'destination-out'
+    ctx.beginPath()
+    ctx.arc(x, y, radius, 0, Math.PI * 2)
+    ctx.fill()
+    scheduleCoverMask()
+
+    const now = performance.now()
+    if (now - lastSampleAt.current < 32) return
+    lastSampleAt.current = now
+
+    try {
+      const ratio = measureCleared(ctx, canvas)
+      // Barra chega a 100% no limiar de conclusão (capa praticamente toda raspada).
+      const pct = Math.min(100, Math.floor((ratio / COMPLETE_RATIO) * 100))
+      if (pct !== lastPctRef.current) {
+        lastPctRef.current = pct
+        setScratchPct(pct)
+      }
+      if (ratio >= COMPLETE_RATIO) finishReveal()
+    } catch {
+      /* keep scratching */
     }
   }
 
-  const onPointerDown = (index: number, e: ReactPointerEvent<HTMLCanvasElement>) => {
-    if (disabled || settled) return
+  const onPointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (settledRef.current || revealedRef.current || finished.current) return
+    e.preventDefault()
     drawing.current = true
-    activeCell.current = index
     e.currentTarget.setPointerCapture?.(e.pointerId)
-    scratchAt(index, e.clientX, e.clientY)
+    scratchAt(e.clientX, e.clientY)
   }
 
-  const onPointerMove = (index: number, e: ReactPointerEvent<HTMLCanvasElement>) => {
-    if (!drawing.current || activeCell.current !== index) return
-    scratchAt(index, e.clientX, e.clientY)
+  const onPointerMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (!drawing.current) return
+    e.preventDefault()
+    scratchAt(e.clientX, e.clientY)
   }
 
-  const onPointerUp = () => {
+  const sampleProgress = () => {
+    if (settledRef.current || revealedRef.current || finished.current) return
+    const canvas = canvasRef.current
+    if (!canvas || canvas.width < 2 || canvas.height < 2) return
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    if (!ctx) return
+    scheduleCoverMask()
+    try {
+      const ratio = measureCleared(ctx, canvas)
+      const pct = Math.min(100, Math.floor((ratio / COMPLETE_RATIO) * 100))
+      if (pct !== lastPctRef.current) {
+        lastPctRef.current = pct
+        setScratchPct(pct)
+      }
+      if (ratio >= COMPLETE_RATIO) finishReveal()
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const onPointerUp = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     drawing.current = false
-    activeCell.current = null
+    try {
+      e.currentTarget.releasePointerCapture?.(e.pointerId)
+    } catch {
+      /* already released */
+    }
+    sampleProgress()
   }
+
+  if (phase === 'intro') {
+    return (
+      <div className="skill-mission skill-mission--intro skill-mission--scratch-intro">
+        <div className="scratch-intro-brief deck-brief">
+          <DeckBriefText text={INTRO_COPY} onDone={handleBriefDone} />
+        </div>
+        <GamePreviewShot gameId="scratch-card" alt="Raspadinha do treino" />
+        <button
+          type="button"
+          className={`btn btn-primary btn-block skill-mission-start scratch-intro-start${
+            briefDone ? ' is-pulse' : ''
+          }`}
+          onClick={startPlay}
+        >
+          Raspar agora
+        </button>
+      </div>
+    )
+  }
+
+  const displayPct = settled ? 100 : scratchPct
 
   return (
-    <div className="scratch-card-panel" data-scratch-card>
-      <p className="scratch-card-title">Raspadinha do treino</p>
-      <p className="muted scratch-card-hint">
-        Raspe as 9 células. 3 iguais = 30 · 4 = 40 · 5 = 50 · 6 = 60 moedas.
-      </p>
-      <div className="scratch-card-grid" role="list">
-        {board.map((symbolId: ScratchSymbolId, index) => {
-          const meta = scratchSymbolMeta(symbolId)
-          return (
-            <div
-              key={`${symbolId}-${index}`}
-              className={`scratch-card-cell${revealed[index] ? ' is-revealed' : ''}`}
-              role="listitem"
-            >
-              <div className="scratch-card-symbol" aria-hidden>
-                <span className="scratch-card-emoji">{meta.emoji}</span>
-                <span className="scratch-card-symbol-label">{meta.label}</span>
-              </div>
-              {!revealed[index] && !settled ? (
-                <canvas
-                  className="scratch-card-cover"
-                  ref={(el) => {
-                    canvasRefs.current[index] = el
-                    if (el) syncCanvas(index)
-                  }}
-                  onPointerDown={(e) => onPointerDown(index, e)}
-                  onPointerMove={(e) => onPointerMove(index, e)}
-                  onPointerUp={onPointerUp}
-                  onPointerCancel={onPointerUp}
-                />
-              ) : null}
-            </div>
-          )
-        })}
+    <div className="scratch-card-panel scratch-card-panel--single" data-scratch-card>
+      <div
+        className={`scratch-progress${displayPct >= 100 ? ' is-complete' : ''}`}
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={displayPct}
+        aria-label="Progresso da raspagem"
+      >
+        <div className="scratch-progress__meta">
+          <span>Raspado</span>
+          <strong>{displayPct}%</strong>
+        </div>
+        <div className="scratch-progress__track">
+          <div
+            className="scratch-progress__fill"
+            style={{ width: `${displayPct}%` }}
+          />
+        </div>
       </div>
+
+      <div
+        className={`scratch-single-card${revealed ? ' is-revealed' : ''}${
+          settled ? ' is-settled' : ''
+        }`}
+      >
+        <div className="scratch-single-card__shell" ref={shellRef}>
+          <div className="scratch-single-card__face">
+            <div className="scratch-card-grid scratch-card-grid--inner" role="list">
+              {board.map((symbolId: ScratchSymbolId, index) => {
+                const meta = scratchSymbolMeta(symbolId)
+                const isWinner =
+                  settled && winnerId != null && symbolId === winnerId
+                return (
+                  <div
+                    key={`${symbolId}-${index}`}
+                    className={[
+                      'scratch-card-cell',
+                      revealed ? 'is-revealed' : '',
+                      isWinner ? 'is-winner' : '',
+                      settled && !isWinner && winnerId ? 'is-dim' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    role="listitem"
+                    aria-label={meta.label}
+                    style={
+                      isWinner
+                        ? { animationDelay: `${(index % 3) * 0.08}s` }
+                        : undefined
+                    }
+                  >
+                    <div className="scratch-card-symbol">
+                      <div className="scratch-card-media">
+                        <video
+                          className="scratch-card-video"
+                          src={meta.faceSrc}
+                          autoPlay={revealed || settled}
+                          loop
+                          muted
+                          playsInline
+                          preload="metadata"
+                          aria-hidden
+                        />
+                      </div>
+                      <span className="scratch-card-symbol-label">{meta.label}</span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+
+          {!revealed && !settled ? (
+            <div className="scratch-single-card__cover deck-card is-day-challenge">
+              {/* Mesmo verso das cartas-estrela / trabalho do baralho */}
+              <div
+                className="deck-card-back scratch-deck-back"
+                ref={coverBackRef}
+                aria-hidden
+              >
+                <div className="deck-back-pattern" />
+                <DayChallengeBackArt large />
+                <span className="deck-back-label is-day-challenge-label">Raspadinha</span>
+              </div>
+              <canvas
+                className="scratch-card-cover scratch-single-card__canvas scratch-single-card__canvas--mask"
+                aria-label="Raspe para revelar"
+                ref={canvasRef}
+                onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
+                onPointerUp={onPointerUp}
+                onPointerCancel={onPointerUp}
+              />
+            </div>
+          ) : null}
+        </div>
+      </div>
+
       {settled ? (
-        <div className="scratch-card-result" role="status">
+        <div
+          className={`scratch-card-result${reward > 0 ? ' is-win' : ' is-miss'}`}
+          role="status"
+        >
           {reward > 0 ? (
             <>
+              <span className="scratch-card-result__badge">
+                {matchCount} iguais
+              </span>
               <strong>Prêmio</strong>
               <span className="scratch-card-reward">
                 +{formatCoins(reward)} <CoinIcon />
@@ -197,7 +406,7 @@ export function SpecialCardScratch({ dateKey, disabled = false, onWin }: Special
         </div>
       ) : (
         <p className="muted scratch-card-progress">
-          Reveladas {revealed.filter(Boolean).length}/{SCRATCH_CELL_COUNT}
+          Raspe a carta até 95% para revelar o prêmio
         </p>
       )}
     </div>

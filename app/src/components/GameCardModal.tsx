@@ -107,7 +107,11 @@ export function GameCardModal({
   const isWordSearchCard = gameId === 'word-search'
   const isQuizCard = gameId === 'quiz'
   const isScratchCard = gameId === 'scratch-card'
-  const flipBackLabel = isWorkoutVisionCard ? 'Desafio do dia' : 'Moedas extras'
+  const flipBackLabel = isWorkoutVisionCard
+    ? 'Desafio do dia'
+    : isScratchCard
+      ? 'Raspadinha'
+      : 'Moedas extras'
   const skillEmbedActive =
     (isSkillCard && skillPhase === 'embed') ||
     (isMemoryCard && memoryPhase === 'play') ||

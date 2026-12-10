@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { formatCoins } from '../utils/format'
+
+/** querySelector('') lança SyntaxError e derrubava a celebração no StrictMode. */
+function qs(sel: string | null | undefined): Element | null {
+  if (!sel) return null
+  return document.querySelector(sel)
+}
 import {
   ROULETTE_ANIM_PACE,
   SNAKE_WIN_CELEBRATION_MS,
@@ -88,9 +94,9 @@ export function CoinRewardCelebration({
   const isSnakeWin = embedVariant === 'snake-win'
   const absAmount = Math.abs(amount)
   const [phase, setPhase] = useState<Phase>(potTransfer ? 'fly' : 'burst')
-  const uiShrink = isSnakeWin
-    ? phase === 'fade'
-    : phase === 'fly' || phase === 'count' || phase === 'fade'
+  // Só encolhe no fade — antes o card sumia no "fly" e sobrava só o véu escuro (tela preta).
+  const uiShrink = phase === 'fade'
+  const doneOnceRef = useRef(false)
   const [flyCoins, setFlyCoins] = useState<FlyCoin[]>([])
   const centerRef = useRef<HTMLDivElement>(null)
   const onDoneRef = useRef(onDone)
@@ -135,16 +141,20 @@ export function CoinRewardCelebration({
 
   // Ciclo único na montagem — não depende de callbacks (evita travar no tick do app)
   useEffect(() => {
-    if (!skipCreditRef.current) onBalanceRef.current(fromRef.current)
+    let alive = true
     let raf = 0
     let finished = false
     const timers: number[] = []
+    doneOnceRef.current = false
+    if (!skipCreditRef.current) onBalanceRef.current(fromRef.current)
+
     const finish = () => {
-      if (finished) return
+      if (!alive || finished || doneOnceRef.current) return
       finished = true
-      document.querySelector(targetRef.current)?.classList.remove('coin-chip-pop')
-      document.querySelector(targetRef.current)?.classList.remove('coin-chip-receiving')
-      document.querySelector(originRef.current ?? '')?.classList.remove('coin-chip-receiving')
+      doneOnceRef.current = true
+      qs(targetRef.current)?.classList.remove('coin-chip-pop')
+      qs(targetRef.current)?.classList.remove('coin-chip-receiving')
+      qs(originRef.current)?.classList.remove('coin-chip-receiving')
       if (!skipCreditRef.current) onBalanceRef.current(toRef.current)
       if (sessionSummaryRef.current) {
         onSummaryCompleteRef.current?.()
@@ -157,15 +167,17 @@ export function CoinRewardCelebration({
     const isSummaryOnly = skipCreditRef.current || sessionSummaryRef.current
 
     if (isPotTransfer) {
-      timers.push(window.setTimeout(() => setPhase('fly'), rouletteAnimMs(80)))
+      timers.push(window.setTimeout(() => { if (alive) setPhase('fly') }, rouletteAnimMs(80)))
       timers.push(
         window.setTimeout(() => {
+          if (!alive) return
           setPhase('count')
           const start = performance.now()
           const duration = rouletteAnimMs(900)
           const from = fromRef.current
           const to = toRef.current
           const tick = (now: number) => {
+            if (!alive) return
             const t = Math.min(1, (now - start) / duration)
             const eased = 1 - Math.pow(1 - t, 3)
             onBalanceRef.current(Math.round(from + (to - from) * eased))
@@ -173,13 +185,13 @@ export function CoinRewardCelebration({
             else onBalanceRef.current(to)
           }
           raf = requestAnimationFrame(tick)
-          document.querySelector(targetRef.current)?.classList.add('coin-chip-pop')
+          qs(targetRef.current)?.classList.add('coin-chip-pop')
         }, rouletteAnimMs(1150)),
       )
-      timers.push(window.setTimeout(() => setPhase('fade'), rouletteAnimMs(2100)))
+      timers.push(window.setTimeout(() => { if (alive) setPhase('fade') }, rouletteAnimMs(2100)))
       timers.push(window.setTimeout(finish, rouletteAnimMs(2550)))
     } else if (isSummaryOnly) {
-      timers.push(window.setTimeout(() => setPhase('fade'), rouletteAnimMs(3000)))
+      timers.push(window.setTimeout(() => { if (alive) setPhase('fade') }, rouletteAnimMs(3000)))
       timers.push(window.setTimeout(finish, rouletteAnimMs(3450)))
     } else if (embedVariantRef.current === 'snake-win') {
       const end = SNAKE_WIN_CELEBRATION_MS
@@ -188,14 +200,16 @@ export function CoinRewardCelebration({
       const countAt = Math.round(2_200 * scale)
       const countDur = 900
       const fadeAt = SNAKE_WIN_UI_VISIBLE_MS
-      timers.push(window.setTimeout(() => setPhase('fly'), flyAt))
+      timers.push(window.setTimeout(() => { if (alive) setPhase('fly') }, flyAt))
       timers.push(
         window.setTimeout(() => {
+          if (!alive) return
           setPhase('count')
           const start = performance.now()
           const from = fromRef.current
           const to = toRef.current
           const tick = (now: number) => {
+            if (!alive) return
             const t = Math.min(1, (now - start) / countDur)
             const eased = 1 - Math.pow(1 - t, 3)
             onBalanceRef.current(Math.round(from + (to - from) * eased))
@@ -203,21 +217,23 @@ export function CoinRewardCelebration({
             else onBalanceRef.current(to)
           }
           raf = requestAnimationFrame(tick)
-          document.querySelector(targetRef.current)?.classList.add('coin-chip-pop')
+          qs(targetRef.current)?.classList.add('coin-chip-pop')
         }, countAt),
       )
-      timers.push(window.setTimeout(() => setPhase('fade'), fadeAt))
+      timers.push(window.setTimeout(() => { if (alive) setPhase('fade') }, fadeAt))
       timers.push(window.setTimeout(finish, end))
     } else {
-      timers.push(window.setTimeout(() => setPhase('fly'), rouletteAnimMs(1500)))
+      timers.push(window.setTimeout(() => { if (alive) setPhase('fly') }, rouletteAnimMs(1500)))
       timers.push(
         window.setTimeout(() => {
+          if (!alive) return
           setPhase('count')
           const start = performance.now()
           const duration = rouletteAnimMs(850)
           const from = fromRef.current
           const to = toRef.current
           const tick = (now: number) => {
+            if (!alive) return
             const t = Math.min(1, (now - start) / duration)
             const eased = 1 - Math.pow(1 - t, 3)
             onBalanceRef.current(Math.round(from + (to - from) * eased))
@@ -225,20 +241,30 @@ export function CoinRewardCelebration({
             else onBalanceRef.current(to)
           }
           raf = requestAnimationFrame(tick)
-          document.querySelector(targetRef.current)?.classList.add('coin-chip-pop')
+          qs(targetRef.current)?.classList.add('coin-chip-pop')
         }, rouletteAnimMs(2500)),
       )
-      timers.push(window.setTimeout(() => setPhase('fade'), rouletteAnimMs(3400)))
+      timers.push(window.setTimeout(() => { if (alive) setPhase('fade') }, rouletteAnimMs(3400)))
       timers.push(window.setTimeout(finish, rouletteAnimMs(3900)))
     }
 
+    // Failsafe: nunca deixar o véu preto eterno se algum timer for perdido.
+    timers.push(
+      window.setTimeout(() => {
+        if (!alive || doneOnceRef.current) return
+        if (import.meta.env.DEV) console.warn('[coin-celeb] failsafe finish')
+        finish()
+      }, rouletteAnimMs(5200)),
+    )
+
     return () => {
-      const unmountBeforeEnd = !finished
+      // StrictMode: monta→limpa→remonta. Não chamar onDone aqui (abortava / deixava véu preto).
+      alive = false
       timers.forEach((id) => window.clearTimeout(id))
       cancelAnimationFrame(raf)
-      document.querySelector(targetRef.current)?.classList.remove('coin-chip-pop')
-      document.querySelector(targetRef.current)?.classList.remove('coin-chip-receiving')
-      if (unmountBeforeEnd) onDoneRef.current()
+      qs(targetRef.current)?.classList.remove('coin-chip-pop')
+      qs(targetRef.current)?.classList.remove('coin-chip-receiving')
+      qs(originRef.current)?.classList.remove('coin-chip-receiving')
     }
   }, [])
 
@@ -249,11 +275,9 @@ export function CoinRewardCelebration({
 
     const run = () => {
       if (cancelled) return
-      const target = document.querySelector(targetRef.current) as HTMLElement | null
+      const target = qs(targetRef.current) as HTMLElement | null
       const originEl =
-        (originRef.current
-          ? (document.querySelector(originRef.current) as HTMLElement | null)
-          : null) ?? centerRef.current
+        (qs(originRef.current) as HTMLElement | null) ?? centerRef.current
       const origin = originEl?.getBoundingClientRect()
       const dest = target?.getBoundingClientRect()
       if (!origin || !dest) {
@@ -417,5 +441,6 @@ export function CoinRewardCelebration({
     </div>
   )
 
-  return createPortal(node, document.querySelector('.phone-app') ?? document.body)
+  // body: escapa overflow/isolation do .phone-app (evita overlay “preso” / tela preta)
+  return createPortal(node, document.body)
 }

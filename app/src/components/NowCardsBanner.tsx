@@ -33,6 +33,15 @@ function NextCountdown({
   )
 }
 
+function ExtrasJumpButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className="now-cards-extras-jump" onClick={onClick}>
+      <span className="now-cards-extras-jump__shine" aria-hidden />
+      <span className="now-cards-extras-jump__text">Cartas extras desbloqueadas</span>
+    </button>
+  )
+}
+
 interface Props {
   /** Cartas de rotina do dia (sem cartas-estrela), na ordem do baralho. */
   cards: DayCard[]
@@ -66,10 +75,11 @@ export function NowCardsBanner({
           .sort((a, b) => a.windowStartMinutes - b.windowStartMinutes)[0]
       : undefined
 
-  if (openNow.length === 0 && !next) return null
+  const showExtras = extrasUnlocked && !!onJumpToExtras
+
+  if (openNow.length === 0 && !next && !showExtras) return null
 
   if (openNow.length === 0 && next) {
-    const showExtras = extrasUnlocked && !!onJumpToExtras
     return (
       <section
         className={`now-cards now-cards--idle${showExtras ? ' has-extras' : ''}`}
@@ -91,19 +101,21 @@ export function NowCardsBanner({
               nowMs={nowMs}
             />
           </div>
-          {showExtras ? (
-            <button
-              type="button"
-              className="now-cards-extras-jump"
-              onClick={onJumpToExtras}
-            >
-              <span className="now-cards-extras-jump__shine" aria-hidden />
-              <span className="now-cards-extras-jump__text">Cartas extras desbloqueadas</span>
-              <span className="now-cards-extras-jump__chev" aria-hidden>
-                ↓
-              </span>
-            </button>
-          ) : null}
+        </div>
+        {showExtras ? (
+          <div className="now-cards-jump-stack">
+            <ExtrasJumpButton onClick={onJumpToExtras!} />
+          </div>
+        ) : null}
+      </section>
+    )
+  }
+
+  if (openNow.length === 0 && showExtras) {
+    return (
+      <section className="now-cards now-cards--open-jump" aria-label="Cartas extras">
+        <div className="now-cards-jump-stack">
+          <ExtrasJumpButton onClick={onJumpToExtras!} />
         </div>
       </section>
     )
@@ -113,23 +125,25 @@ export function NowCardsBanner({
   const count = openNow.length
   return (
     <section className="now-cards now-cards--open-jump" aria-label="Cartas abertas agora">
-      <button
-        type="button"
-        className="now-cards-open-jump"
-        onClick={() => {
-          if (firstOpen && onJumpToOpen) onJumpToOpen(firstOpen)
-        }}
-      >
-        <span className="now-cards-open-jump__glow" aria-hidden />
-        <span className="now-cards-open-jump__shine" aria-hidden />
-        <span className="now-cards-open-jump__pulse" aria-hidden />
-        <span className="now-cards-open-jump__text">
-          Cartas abertas agora ({count})
-        </span>
-        <span className="now-cards-open-jump__chev" aria-hidden>
-          ↓
-        </span>
-      </button>
+      <div className="now-cards-jump-stack">
+        <button
+          type="button"
+          className="now-cards-open-jump"
+          onClick={() => {
+            if (firstOpen && onJumpToOpen) onJumpToOpen(firstOpen)
+          }}
+        >
+          <span className="now-cards-open-jump__shine" aria-hidden />
+          <span className="now-cards-open-jump__text">Cartas abertas agora</span>
+          <span className="now-cards-open-jump__count" aria-label={`${count} cartas`}>
+            <span className="now-cards-open-jump__count-plus" aria-hidden>
+              +
+            </span>
+            {count}
+          </span>
+        </button>
+        {showExtras ? <ExtrasJumpButton onClick={onJumpToExtras!} /> : null}
+      </div>
     </section>
   )
 }

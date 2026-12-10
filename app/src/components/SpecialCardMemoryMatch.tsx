@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { CoinIcon } from './CoinIcon'
+import { DeckBriefText } from './DeckBriefText'
 import { GamePreviewShot } from './GamePreviewShot'
 import { MemoryMatchBoard } from './MemoryMatchBoard'
 import {
@@ -7,6 +8,9 @@ import {
   memoryLevelDef,
   type MemoryMatchLevel,
 } from '../data/memoryMatchLevels'
+
+const INTRO_COPY =
+  'Encontre os pares de exercícios em 1 minuto. Escolha o nível:'
 
 export type MemoryMatchPhase = 'intro' | 'play'
 
@@ -32,6 +36,20 @@ export function SpecialCardMemoryMatch({
 }: Props) {
   const [level, setLevel] = useState<MemoryMatchLevel>(1)
   const [boardKey, setBoardKey] = useState(0)
+  const [briefDone, setBriefDone] = useState(false)
+  const [pulseIdx, setPulseIdx] = useState(0)
+
+  const handleBriefDone = useCallback(() => {
+    setBriefDone(true)
+  }, [])
+
+  useEffect(() => {
+    if (phase !== 'intro' || !briefDone) return
+    const id = window.setInterval(() => {
+      setPulseIdx((i) => (i + 1) % MEMORY_MATCH_LEVELS.length)
+    }, 900)
+    return () => window.clearInterval(id)
+  }, [briefDone, phase])
 
   const startLevel = (lv: MemoryMatchLevel) => {
     setLevel(lv)
@@ -66,17 +84,18 @@ export function SpecialCardMemoryMatch({
 
   return (
     <div className="skill-mission skill-mission--intro skill-mission--memory-intro">
+      <div className="memory-intro-brief deck-brief">
+        <DeckBriefText text={INTRO_COPY} onDone={handleBriefDone} />
+      </div>
       <GamePreviewShot gameId="memory-match" alt="Memória do treino" />
-      <p className="display h2 skill-mission-title">Memória do treino</p>
-      <p className="skill-mission-lead">
-        Encontre os pares de exercícios em <strong>1 minuto</strong>. Escolha o nível:
-      </p>
       <div className="memory-level-pick">
-        {MEMORY_MATCH_LEVELS.map((lv) => (
+        {MEMORY_MATCH_LEVELS.map((lv, index) => (
           <button
             key={lv.level}
             type="button"
-            className="memory-level-pick-btn"
+            className={`memory-level-pick-btn${
+              briefDone && pulseIdx === index ? ' is-pulse' : ''
+            }`}
             onClick={() => startLevel(lv.level)}
           >
             <span className="memory-level-pick-num">Nível {lv.level}</span>
@@ -86,13 +105,6 @@ export function SpecialCardMemoryMatch({
           </button>
         ))}
       </div>
-      <button
-        type="button"
-        className="btn btn-primary btn-block skill-mission-start"
-        onClick={() => startLevel(1)}
-      >
-        Jogar agora
-      </button>
     </div>
   )
 }

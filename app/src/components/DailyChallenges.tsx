@@ -266,9 +266,10 @@ export function DailyChallenges({
     latePenalty?: number
     challengeId?: string
     snakeWin?: boolean
-    /** Celebração com modal aberto — moedas voam pro chip do caça-palavras. */
+    /** Celebração com modal aberto — moedas voam pro chip do jogo. */
     wordSearchModal?: boolean
-    quizModal?: boolean
+    /** Seletor do chip de destino (caça-palavras / raspadinha). */
+    coinTargetSelector?: string
   } | null>(null)
   const setDisplayCoinsStable = useCallback(
     (value: number) => setDisplayCoins(value),
@@ -394,9 +395,12 @@ export function DailyChallenges({
       setBusy(false)
       return
     }
+    // Caça-palavras: modal fica aberto durante a animação de moedas.
+    const pocketCoinCelebOpen = Boolean(celebration?.wordSearchModal)
     if (
       activeCard.status === 'completed' &&
-      !isDevGameCardReplayable(activeCard, state.devMode, state.devGameCardReplayEpoch)
+      !isDevGameCardReplayable(activeCard, state.devMode, state.devGameCardReplayEpoch) &&
+      !pocketCoinCelebOpen
     ) {
       setModalOpen(false)
       setActiveId(null)
@@ -406,7 +410,13 @@ export function DailyChallenges({
       setError('')
       setBusy(false)
     }
-  }, [modalOpen, activeCard, state.devMode, state.devGameCardReplayEpoch])
+  }, [
+    modalOpen,
+    activeCard,
+    celebration,
+    state.devMode,
+    state.devGameCardReplayEpoch,
+  ])
 
   useEffect(() => {
     if (!modalOpen && !reviewView) return
@@ -699,7 +709,7 @@ export function DailyChallenges({
       return
     }
     const closePocketGameAfter =
-      (celebration.wordSearchModal || celebration.quizModal) &&
+      celebration.wordSearchModal &&
       !(celebration.mode === 'reward' && celebration.latePenalty)
     if (celebration) {
       setDisplayCoins(celebration.toBalance)
@@ -810,6 +820,8 @@ export function DailyChallenges({
       aiMessage,
       coinsAwarded: reward,
     })
+    // Mesmo fluxo da Memória: fecha o modal e celebra no chip da home
+    // (o chip do modal some no unmount / 3D flip e a animação falhava).
     setDisplayCoins(fromBalance)
     setCoinCelebrating(true)
     setCelebration({
@@ -820,8 +832,8 @@ export function DailyChallenges({
       kind: card.kind,
       mode: 'reward',
       challengeId: card.challengeId,
-      quizModal: true,
     })
+    finishCloseModal()
   }
 
   const settleScratch = (card: DayCard, reward: number) => {
@@ -842,6 +854,7 @@ export function DailyChallenges({
       aiMessage,
       coinsAwarded: reward,
     })
+    // Mesmo fluxo do Quiz/Memória: celebração + fecha modal (chip da home).
     setDisplayCoins(fromBalance)
     if (reward > 0) {
       setCoinCelebrating(true)
@@ -888,6 +901,7 @@ export function DailyChallenges({
       mode: 'reward',
       challengeId: card.challengeId,
       wordSearchModal: true,
+      coinTargetSelector: '.game-card-modal-panel--word-search [data-coin-chip]',
     })
   }
 
@@ -1277,15 +1291,46 @@ export function DailyChallenges({
             document.querySelector<HTMLElement>('.phone-app .mobile-main') ??
             document.querySelector<HTMLElement>('.mobile-main') ??
             document.querySelector<HTMLElement>('.phone-app .main')
-          if (scrollEl) {
-            const scrollRect = scrollEl.getBoundingClientRect()
-            const targetRect = target.getBoundingClientRect()
-            const nextTop =
-              scrollEl.scrollTop + (targetRect.top - scrollRect.top) - 10
-            scrollEl.scrollTo({ top: Math.max(0, nextTop), behavior: 'smooth' })
-            return
+
+          const scrollStarsFully = () => {
+            const padTop = 10
+            const padBottom = 20
+            if (!scrollEl) {
+              target.scrollIntoView({ behavior: 'smooth', block: 'end' })
+              return
+            }
+            const sRect = scrollEl.getBoundingClientRect()
+            const tRect = target.getBoundingClientRect()
+            const viewH = sRect.height
+            const targetH = tRect.height
+            const maxScroll = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight)
+
+            // Desce o suficiente para o fundo das cartas-estrela entrar na tela.
+            const alignBottom =
+              scrollEl.scrollTop + (tRect.bottom - sRect.bottom) + padBottom
+            // Limite para não cortar o topo do bloco, se couber.
+            const alignTop =
+              scrollEl.scrollTop + (tRect.top - sRect.top) - padTop
+
+            let nextTop: number
+            if (targetH + padTop + padBottom <= viewH) {
+              // Intervalo que mantém o bloco inteiro visível: [alignBottom, alignTop]
+              const lo = Math.min(alignBottom, alignTop)
+              const hi = Math.max(alignBottom, alignTop)
+              nextTop = lo + (hi - lo) * 0.2
+            } else {
+              nextTop = alignTop
+            }
+
+            scrollEl.scrollTo({
+              top: Math.max(0, Math.min(maxScroll, nextTop)),
+              behavior: 'smooth',
+            })
           }
-          target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
+          requestAnimationFrame(() => {
+            requestAnimationFrame(scrollStarsFully)
+          })
         }}
       />
 
@@ -1506,11 +1551,10 @@ export function DailyChallenges({
           mode={celebration.mode}
           embedVariant={celebration.snakeWin ? 'snake-win' : undefined}
           targetSelector={
-            celebration.quizModal
-              ? '.game-card-modal-panel--quiz [data-coin-chip]'
-              : celebration.wordSearchModal
-                ? '.game-card-modal-panel--word-search [data-coin-chip]'
-                : '[data-coin-chip]'
+            celebration.coinTargetSelector ??
+            (celebration.wordSearchModal
+              ? '.game-card-modal-panel--word-search [data-coin-chip]'
+              : '[data-coin-chip]')
           }
           onBalanceChange={setDisplayCoinsStable}
           onDone={finishCoinCelebration}
@@ -1630,9 +1674,11 @@ function DeckTile({
   const showCurrentGlow = canConfirm && !starExtra
   const starLabel = dayChallenge
     ? 'Desafio do dia'
-    : entertainmentChallenge
-      ? 'Moedas extras'
-      : card.title.replace(/^✦\s*/, '')
+    : gameId === 'scratch-card'
+      ? 'Raspadinha'
+      : entertainmentChallenge
+        ? 'Moedas extras'
+        : card.title.replace(/^✦\s*/, '')
   const timeLabel = card.pendingVerification
     ? 'Verificação pendente'
     : card.windowKind === 'interval'

@@ -1163,6 +1163,7 @@ function reduceCore(state: AppState, action: Action): AppState {
       const isMemoryMatchGame = isGameCard(card) && gameId === 'memory-match'
       const isWordSearchGame = isGameCard(card) && gameId === 'word-search'
       const isQuizGame = isGameCard(card) && gameId === 'quiz'
+      const isScratchCardGame = isGameCard(card) && gameId === 'scratch-card'
       const canFinish =
         card.status === 'analyzing' ||
         card.status === 'active' ||
@@ -1179,7 +1180,10 @@ function reduceCore(state: AppState, action: Action): AppState {
         (isWordSearchGame &&
           card.status !== 'completed' &&
           card.status !== 'expired') ||
-        (isQuizGame && card.status !== 'completed' && card.status !== 'expired')
+        (isQuizGame && card.status !== 'completed' && card.status !== 'expired') ||
+        (isScratchCardGame &&
+          card.status !== 'completed' &&
+          card.status !== 'expired')
       if (!canFinish) return state
       const waterGain = card.waterMl ?? 0
       const fromWater = waterMlFromQueue(queue)
