@@ -33,7 +33,7 @@ const check = (name, cond, extra = '') => {
   check('todos no futuro e dentro do horizonte', plan.every((p) => p.at > from && p.at.getTime() <= from.getTime() + 24 * 3_600_000))
   check('ordenado por horário', plan.every((p, i) => i === 0 || plan[i - 1].at <= p.at))
   check('ids únicos e int32', new Set(plan.map((p) => p.id)).size === plan.length && plan.every((p) => p.id >= 0 && p.id < 2 ** 31))
-  check('título padronizado', plan.every((p) => p.title.startsWith('Zero ao Topo · ')))
+  check('título padronizado', plan.every((p) => p.title.startsWith('O seu Melhor · ')))
   const none = buildReminderPlan({ startDate: '2026-12-08', routine: exampleWeeklyRoutine(), from, hours: 0 })
   check('horizonte 0 → vazio', none.length === 0)
 }
@@ -93,7 +93,7 @@ const after = await notified()
 check('nada antes da hora', before === 0, `before=${before}`)
 check('notificação disparou na hora da carta', after >= 1, `after=${after}`)
 const first = await page.evaluate(() => window.__notified[0])
-check('conteúdo da notificação', first?.title?.startsWith('Zero ao Topo · ') && /Carta aberta até \d{2}:\d{2}/.test(first?.body ?? ''), JSON.stringify(first))
+check('conteúdo da notificação', first?.title?.startsWith('O seu Melhor · ') && /Carta aberta até \d{2}:\d{2}/.test(first?.body ?? ''), JSON.stringify(first))
 
 // desligar para de notificar
 await page.locator('[data-action="toggle-reminders"]').click()

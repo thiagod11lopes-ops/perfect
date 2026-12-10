@@ -4,7 +4,7 @@
  * - Nunca intercepta POST (verificação Gemini), outros domínios nem requisições com Range (vídeos).
  * Para forçar atualização do cache em todos os aparelhos, aumente CACHE_VERSION.
  */
-const CACHE_VERSION = 'v2'
+const CACHE_VERSION = 'v3'
 const CACHE_NAME = `zero-ao-topo-${CACHE_VERSION}`
 const SCOPE = self.registration.scope
 const PRECACHE = [SCOPE, `${SCOPE}manifest.webmanifest`, `${SCOPE}icons/icon-192.png`, `${SCOPE}icons/icon-512.png`]
@@ -89,7 +89,7 @@ self.addEventListener('push', (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : '' }
   }
-  const title = data.title || 'Zero ao Topo'
+  const title = data.title || 'O seu Melhor'
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || 'Tem uma carta esperando por você.',

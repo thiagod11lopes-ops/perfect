@@ -4,7 +4,7 @@ import { getWorkoutLetterForDate } from './workouts'
 import { addDays, parseISODate, toISODate } from '../utils/dates'
 
 const CHALLENGE_DAYS = 28
-const PRODID = '-//Zero ao Topo//Lembretes do desafio//PT-BR'
+const PRODID = '-//O seu Melhor//Lembretes do desafio//PT-BR'
 
 interface Occurrence {
   weekday: number
@@ -155,14 +155,14 @@ export function buildChallengeIcs(opts: {
     `PRODID:${PRODID}`,
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    'X-WR-CALNAME:Zero ao Topo',
+    'X-WR-CALNAME:O seu Melhor',
   ]
 
   series.forEach((s, idx) => {
     const begin = new Date(s.first.date)
     begin.setHours(0, s.first.startMin, 0, 0)
     const end = new Date(begin.getTime() + s.first.durationMin * 60_000)
-    const title = `Zero ao Topo · ${s.first.title}`
+    const title = `O seu Melhor · ${s.first.title}`
     lines.push(
       'BEGIN:VEVENT',
       `UID:zat-${opts.startDate}-${idx}-${s.first.weekday}-${s.first.startMin}@zeroaotopo`,
@@ -228,7 +228,7 @@ export function buildReminderPlan(opts: {
     items.push({
       id: stableId(`${toISODate(at)}|${occ.startMin}|${occ.title}`),
       at,
-      title: `Zero ao Topo · ${occ.title}`,
+      title: `O seu Melhor · ${occ.title}`,
       body: `Carta aberta até ${fmtHm(endMin)}. Abra o app e conclua agora.`,
     })
   }
