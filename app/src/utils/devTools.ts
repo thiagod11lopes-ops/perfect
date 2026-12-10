@@ -7,7 +7,10 @@ import { cloudStore } from './cloud'
 export const DEV_TOOLS_ENABLED: boolean = import.meta.env.DEV
 
 /** Contas de administrador: só elas veem o card "Controle" (dia, hora e moedas de teste). */
-export const ADMIN_EMAILS: readonly string[] = ['thiagod11lopes@gmail.com']
+export const ADMIN_EMAILS: readonly string[] = [
+  'thiagod11lopes@gmail.com',
+  'cris.ednut@icloud.com',
+]
 
 /** Administrador = e-mail da lista, já confirmado (Google confirma sozinho; senha exige o link). */
 export function isAdminAuth(auth: { email: string; verified: boolean } | null | undefined): boolean {
