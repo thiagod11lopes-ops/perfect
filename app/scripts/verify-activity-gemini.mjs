@@ -1,7 +1,7 @@
 // Treino/hábitos com foto passam pelo Gemini (mode "atividade"); sono vale 30 min.
 import { chromium } from 'playwright'
 import { fillSignupAndAccept } from './_onboard.mjs'
-import { concludeApprovedPhoto, installFakeCamera, takeLivePhoto } from './_fakeCamera.mjs'
+import { installFakeCamera, takeLivePhoto } from './_fakeCamera.mjs'
 
 const base = process.env.PERFECT_URL || 'http://localhost:5173'
 const browser = await chromium.launch()
@@ -77,31 +77,55 @@ await page.clock.runFor(3000)
 await page.waitForTimeout(400)
 if ((await sonoCard()).status !== 'expired') fail('sono deveria estar perdido após 30 minutos')
 
-// ---- Treino: foto vai ao Gemini como atividade "treino" ----
-await page.clock.setFixedTime(at(D, 9, 0))
+// ---- Treino: foto vai ao Gemini como atividade "treino" (janela padrão 18:00–19:00) ----
+await page.clock.setFixedTime(at(D, 18, 15))
+await page.clock.runFor(3000)
+// Evita overlay/animação das cartas extras atrapalhar o modal do treino.
+await page.evaluate(() => {
+  const raw = localStorage.getItem('zero-ao-topo-mvp-v1')
+  if (!raw) return
+  const s = JSON.parse(raw)
+  s.starCardsRevealed = s.starCardsRevealed || {}
+  for (const key of Object.keys(s.dayQueues || {})) s.starCardsRevealed[key] = true
+  localStorage.setItem('zero-ao-topo-mvp-v1', JSON.stringify(s))
+})
 await page.reload({ waitUntil: 'networkidle' })
 await page.waitForTimeout(600)
-const treino = page.locator('button.deck-card', { hasText: 'Treino A' }).first()
-await treino.waitFor({ timeout: 8000 }).catch(() => fail('carta Treino A não encontrada (dia 2 deveria ser segunda)'))
+const treino = page.locator('button.deck-card', { hasText: /Treino A/ }).first()
+await treino.waitFor({ timeout: 8000 }).catch(() => fail('carta Treino A não encontrada (deveria ser dia de treino A)'))
 await treino.scrollIntoViewIfNeeded()
 await treino.click()
 await page.locator('.deck-modal-scroll').waitFor()
 await page.waitForTimeout(700)
 const photo = await page.screenshot()
 await takeLivePhoto(page, photo)
-await concludeApprovedPhoto(page)
-await page.waitForTimeout(800)
+await page.clock.runFor(3_000)
+await page.locator('[data-conclude-approved]:not([disabled])').waitFor({ timeout: 25_000 })
+await page.locator('[data-conclude-approved]').click()
+await page.clock.runFor(3_000)
+await page
+  .waitForFunction(
+    () => {
+      const s = JSON.parse(localStorage.getItem('zero-ao-topo-mvp-v1') || '{}')
+      const card = Object.values(s.dayQueues || {})
+        .flatMap((q) => q.cards)
+        .find((c) => /^w\d+-treino$/.test(c.challengeId))
+      return card?.status === 'completed'
+    },
+    null,
+    { timeout: 15_000 },
+  )
+  .catch(() => fail('treino aprovado deveria concluir'))
 const req = requests.find((r) => r.mode === 'atividade')
 if (!req) fail('nenhuma requisição "atividade" enviada ao verificador')
 if (req.activity !== 'treino') fail(`activity esperado "treino", veio "${req.activity}"`)
 if (!req.photoDataUrl?.startsWith('data:image/')) fail('foto não enviada')
 
-// rejeição do Gemini mantém a carta sem concluir
 const treinoState = await page.evaluate(() => {
   const s = JSON.parse(localStorage.getItem('zero-ao-topo-mvp-v1'))
   return Object.values(s.dayQueues)
     .flatMap((q) => q.cards)
-    .find((c) => c.challengeId.endsWith('-treino'))?.status
+    .find((c) => /^w\d+-treino$/.test(c.challengeId))?.status
 })
 if (treinoState !== 'completed') fail(`treino aprovado deveria concluir, status: ${treinoState}`)
 

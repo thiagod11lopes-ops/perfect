@@ -36,12 +36,17 @@ await banner().waitFor({ timeout: 8000 }).catch(() => fail('banner não apareceu
 const early = await banner().innerText()
 if (!/nenhuma carta aberta/i.test(early) || !/próxima/i.test(early)) fail(`05:30 deveria mostrar próxima carta: ${early}`)
 
-// 06:02: check-in e água abertos
+// 06:02: check-in e água abertos → botão compacto "Cartas abertas agora"
 await goto(at(1, 6, 2))
-await page.waitForFunction(() => /abertas agora|faça agora/i.test(document.querySelector('.now-cards')?.innerText || ''), null, { timeout: 8000 }).catch(() => fail('sem cartas abertas às 06:02'))
+await page
+  .waitForFunction(
+    () => /cartas abertas agora/i.test(document.querySelector('.now-cards')?.innerText || ''),
+    null,
+    { timeout: 8000 },
+  )
+  .catch(() => fail('sem cartas abertas às 06:02'))
 const live = await banner().innerText()
-if (!/Check-in da manhã/i.test(live)) fail(`check-in ausente às 06:02: ${live}`)
-if (!/restam\s*\d\d:\d\d/.test(live)) fail('sem contagem regressiva')
+if (!/Cartas abertas agora/i.test(live)) fail(`botão de abertas ausente às 06:02: ${live}`)
 if (SHOTS) await page.screenshot({ path: '.tmp-now-0602.png' })
 
 // A carta aparece no topo, acima da grade
@@ -49,8 +54,13 @@ const bannerTop = await banner().evaluate((el) => el.getBoundingClientRect().top
 const gridTop = await page.locator('.deck-grid').first().evaluate((el) => el.getBoundingClientRect().top)
 if (!(bannerTop < gridTop)) fail('banner não está acima da grade de cartas')
 
-// "Fazer agora" abre a carta (modal com confirmação "Acordado")
-await banner().getByRole('button', { name: 'Fazer agora' }).first().click()
+// Jump → carta de check-in no baralho → confirma "Acordado"
+await banner().getByRole('button', { name: /Cartas abertas agora/i }).click()
+await page.waitForTimeout(500)
+const checkIn = page.locator('button.deck-card', { hasText: 'Check-in da manhã' }).first()
+await checkIn.waitFor({ timeout: 8000 }).catch(() => fail('check-in não encontrado no baralho'))
+await checkIn.scrollIntoViewIfNeeded()
+await checkIn.click()
 await page.getByText('Acordado').first().waitFor({ timeout: 5000 }).catch(() => fail('modal da carta não abriu'))
 await page.getByRole('button', { name: /Acordado/ }).first().click()
 await page.waitForTimeout(1500)
@@ -61,11 +71,21 @@ const afterConfirm = await page.evaluate(() => {
 })
 if (afterConfirm !== 'completed') fail(`check-in deveria concluir, status=${afterConfirm}`)
 
-// 06:40: a concluída não aparece mais no banner; 12:31: almoço aberto, perdidas ficam abaixo
+// 12:31: almoço aberto no baralho; check-in concluído não deve estar ativo
 await goto(at(1, 12, 31))
-await page.waitForFunction(() => /almoço/i.test(document.querySelector('.now-cards')?.innerText || ''), null, { timeout: 8000 }).catch(() => fail('almoço ausente às 12:31'))
-const noon = await banner().innerText()
-if (/Check-in da manhã/i.test(noon)) fail('check-in concluído ainda aparece no banner')
+await page
+  .waitForFunction(
+    () => /cartas abertas agora/i.test(document.querySelector('.now-cards')?.innerText || ''),
+    null,
+    { timeout: 8000 },
+  )
+  .catch(() => fail('banner de abertas ausente às 12:31'))
+await banner().getByRole('button', { name: /Cartas abertas agora/i }).click()
+await page.waitForTimeout(500)
+const almoco = page.locator('button.deck-card.is-current, button.deck-card', { hasText: 'Almoço' }).first()
+await almoco.waitFor({ timeout: 8000 }).catch(() => fail('almoço ausente às 12:31'))
+const checkInActive = page.locator('button.deck-card.is-current', { hasText: 'Check-in da manhã' })
+if ((await checkInActive.count()) > 0) fail('check-in concluído ainda aparece como carta aberta')
 if (SHOTS) await page.screenshot({ path: '.tmp-now-1231.png' })
 
 await browser.close()

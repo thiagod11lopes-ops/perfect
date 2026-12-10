@@ -16,11 +16,7 @@ async function loadTs(rel) {
 }
 
 const { getTodayChallenges } = await loadTs('src/data/dailyChallenges.ts')
-const {
-  buildDailyStarChallenges,
-  entertainmentGameForWeekday,
-  getDayGame,
-} = await loadTs('src/data/dayGames.ts')
+const { buildDailyStarChallenges, getDayGame } = await loadTs('src/data/dayGames.ts')
 const { MEMORY_MATCH_LEVELS } = await loadTs('src/data/memoryMatchLevels.ts')
 const { WORD_SEARCH_LEVELS } = await loadTs('src/data/wordSearchLevels.ts')
 const {
@@ -60,12 +56,20 @@ function maxStarGamePayout(gameId) {
   }
 }
 
-function starMaxForWeekday(weekday, isRest) {
-  const ent = entertainmentGameForWeekday(weekday)
-  const entMax = maxStarGamePayout(ent)
-  // 2ª estrela: raspadinha (descanso) ou foto pré-treino (20)
-  const second = isRest ? maxStarGamePayout('scratch-card') : 20
-  return entMax + second
+function starMaxForWeekday(week, weekday, isRest) {
+  // Sempre: Desafio do dia + 1 jogo do ciclo (+ missões/story quando existirem).
+  const stars = buildDailyStarChallenges(week, weekday, {
+    isRest,
+    wakeMin: 6 * 60,
+    treinoStartMin: isRest ? null : 18 * 60,
+  })
+  return stars.reduce((sum, c) => {
+    const id = c.id.includes('jogo-')
+      ? c.id.replace(/^w\d+-jogo-/, '')
+      : null
+    if (id) return sum + maxStarGamePayout(id)
+    return sum + (c.coins || 0)
+  }, 0)
 }
 
 let globalMax = 0
@@ -77,7 +81,7 @@ for (const week of [1, 2, 3, 4]) {
       const isRest = weekday === 0 // só domingo é descanso (workouts.ts)
       const cards = getTodayChallenges(week, weekday, isRest)
       const routine = cards.reduce((s, c) => s + (c.coins || 0), 0)
-      const stars = starMaxForWeekday(weekday, isRest)
+      const stars = starMaxForWeekday(week, weekday, isRest)
       const total = routine + stars
       if (total > globalMax) {
         globalMax = total

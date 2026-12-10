@@ -9,6 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const load = (rel) => import(pathToFileURL(join(root, rel)).href)
 
 const { getTodayChallenges } = await load('src/data/dailyChallenges.ts')
+const { buildDailyStarChallenges } = await load('src/data/dayGames.ts')
 const { getWorkoutLetterForDate } = await load('src/data/workouts.ts')
 const { addDays, parseISODate, toISODate } = await load('src/utils/dates.ts')
 const { weekEssentials, essentialKeyOf } = await load('src/data/weekEssentials.ts')
@@ -16,6 +17,8 @@ const { activeWeekGateFail } = await load('src/data/week1Fail.ts')
 
 const startDate = '2026-12-07' // segunda
 const week = 1
+const WAKE_MIN = 6 * 60
+const TREINO_START = 18 * 60
 
 /** policy(card, dayIndex, key) → true se o perfil conclui a carta. */
 function simulate(policy) {
@@ -23,8 +26,15 @@ function simulate(policy) {
   let coins = 0
   for (let i = 0; i < 7; i++) {
     const date = addDays(parseISODate(startDate), i)
+    const weekday = date.getDay()
     const isRest = getWorkoutLetterForDate(date) === null
-    const cards = getTodayChallenges(week, date.getDay(), isRest).map((c) => {
+    const routine = getTodayChallenges(week, weekday, isRest)
+    const stars = buildDailyStarChallenges(week, weekday, {
+      isRest,
+      wakeMin: WAKE_MIN,
+      treinoStartMin: isRest ? null : TREINO_START,
+    })
+    const cards = [...routine, ...stars].map((c) => {
       const key = essentialKeyOf(c)
       const done = policy(c, i, key)
       if (done) coins += c.coins
