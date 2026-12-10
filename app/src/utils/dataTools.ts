@@ -10,7 +10,7 @@ export function buildDataExport(state: AppState, now: Date = new Date()) {
   return {
     format: EXPORT_FORMAT,
     exportedAt: now.toISOString(),
-    note: 'Seus dados do app Desafio do Zero ao Topo guardados neste aparelho. Fotos de comprovante aparecem só como miniaturas.',
+    note: 'Seus dados do app O seu Melhor guardados neste aparelho. Fotos de comprovante aparecem só como miniaturas.',
     data: rest,
   }
 }

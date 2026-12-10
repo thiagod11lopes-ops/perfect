@@ -172,7 +172,7 @@ export function renderSimPhoto(scene: SimPhotoScene, watermark: string) {
   ctx.fillText(watermark, 42, canvas.height - 54)
   ctx.font = '600 16px Manrope, sans-serif'
   ctx.fillStyle = 'rgba(255,255,255,0.7)'
-  ctx.fillText('Zero ao Topo · prova', 42, canvas.height - 30)
+  ctx.fillText('O seu Melhor · prova', 42, canvas.height - 30)
 
   return canvas.toDataURL('image/jpeg', 0.92)
 }

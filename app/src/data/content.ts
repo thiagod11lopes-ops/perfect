@@ -1,5 +1,5 @@
 export const brand = {
-  name: 'Desafio do Zero ao Topo',
+  name: 'O seu Melhor',
   coach: 'Dr. Cristiano Santos',
   handle: '@drcristianosantos',
   tagline: '28 dias • 4 fases • 1 objetivo',

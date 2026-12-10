@@ -5,7 +5,7 @@
 export const LEGAL_CONFIG = {
   /** Mude quando o texto mudar: usuários precisam aceitar de novo. */
   version: '2026-12-minuta-1',
-  appName: 'Desafio do Zero ao Topo',
+  appName: 'O seu Melhor',
   /** Razão social / CNPJ do responsável pelo app (preencher). */
   controllerName: 'Dr. Cristiano Santos (razão social e CNPJ a preencher)',
   /** E-mail do encarregado (DPO) e para pedidos de privacidade (preencher). */
@@ -22,7 +22,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
   {
     title: '1. O que é o app',
     paragraphs: [
-      `O ${LEGAL_CONFIG.appName} é um programa de 28 dias de organização de rotina, alimentação, hidratação e exercícios, com cartas diárias, moedas e prêmios. O conteúdo é educativo e coletivo.`,
+      `O aplicativo ${LEGAL_CONFIG.appName} é um programa de 28 dias de organização de rotina, alimentação, hidratação e exercícios, com cartas diárias, moedas e prêmios. O conteúdo é educativo e coletivo.`,
     ],
   },
   {

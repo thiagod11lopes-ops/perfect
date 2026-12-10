@@ -14,7 +14,7 @@ export function PrizeCard({ prize }: { prize: PrizeRecord }) {
   const { dispatch } = useApp()
   const [copied, setCopied] = useState(false)
   const expired = isPrizeExpired(prize)
-  const message = `Olá! Concluí o ${brand.name} e quero resgatar meu prêmio. Meu código: ${prize.code}`
+  const message = `Olá! Concluí o desafio ${brand.name} e quero resgatar meu prêmio. Meu código: ${prize.code}`
 
   const copy = async () => {
     try {
