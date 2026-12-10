@@ -46,7 +46,6 @@ export function SpecialCardScratch({
   const matchCount = useMemo(() => maxScratchMatchCount(board), [board])
   const winnerId = useMemo(() => winningScratchSymbol(board), [board])
   const [phase, setPhase] = useState<ScratchPhase>('intro')
-  const [briefDone, setBriefDone] = useState(false)
   const [scratchPct, setScratchPct] = useState(0)
   const [revealed, setRevealed] = useState(false)
   const [settled, setSettled] = useState(false)
@@ -73,10 +72,6 @@ export function SpecialCardScratch({
     return () => {
       if (winDelayRef.current) window.clearTimeout(winDelayRef.current)
     }
-  }, [])
-
-  const handleBriefDone = useCallback(() => {
-    setBriefDone(true)
   }, [])
 
   const startPlay = () => {
@@ -295,7 +290,7 @@ export function SpecialCardScratch({
     return (
       <div className="skill-mission skill-mission--intro skill-mission--scratch-intro">
         <div className="scratch-intro-brief deck-brief">
-          <DeckBriefText text={INTRO_COPY} onDone={handleBriefDone} />
+          <DeckBriefText text={INTRO_COPY} />
         </div>
         <GamePreviewShot gameId="scratch-card" alt="Raspadinha do treino" />
         <button
