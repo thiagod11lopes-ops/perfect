@@ -300,9 +300,7 @@ export function SpecialCardScratch({
         <GamePreviewShot gameId="scratch-card" alt="Raspadinha do treino" />
         <button
           type="button"
-          className={`btn btn-primary btn-block skill-mission-start scratch-intro-start${
-            briefDone ? ' is-pulse' : ''
-          }`}
+          className="btn btn-primary btn-block skill-mission-start scratch-intro-start is-pulse"
           onClick={startPlay}
         >
           Raspar agora
