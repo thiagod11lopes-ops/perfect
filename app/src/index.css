@@ -14870,10 +14870,10 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   border-color: rgba(255, 196, 90, 0.95);
   background: #fff;
   z-index: 2;
-  animation: scratch-winner-glow-3 1.8s ease-in-out both;
+  animation: scratch-winner-glow-5 2.8s ease-in-out both;
 }
 
-@keyframes scratch-winner-glow-3 {
+@keyframes scratch-winner-glow-5 {
   0%,
   100% {
     transform: scale(1);
@@ -14882,10 +14882,12 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
       0 0 0 1px rgba(255, 180, 70, 0.35) inset,
       0 0 10px rgba(255, 138, 26, 0.25);
   }
-  /* 3 brilhos sincronizados para destacar a combinação */
-  10%,
-  38%,
-  66% {
+  /* 5 brilhos sincronizados para destacar a combinação */
+  6%,
+  24%,
+  42%,
+  60%,
+  78% {
     transform: scale(1.08);
     filter: brightness(1.28);
     box-shadow:
@@ -14893,9 +14895,11 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
       0 0 28px rgba(255, 196, 70, 0.95),
       0 0 48px rgba(255, 160, 40, 0.65);
   }
-  24%,
-  52%,
-  80% {
+  15%,
+  33%,
+  51%,
+  69%,
+  87% {
     transform: scale(1);
     filter: brightness(1);
     box-shadow:

@@ -31,8 +31,8 @@ type ScratchPhase = 'intro' | 'play'
 const BRUSH = 38
 /** Completa e dispara moedas a partir de 95% raspado. */
 const COMPLETE_RATIO = 0.95
-/** 3 brilhos sincronizados nas cartas iguais antes das moedas. */
-const WINNER_GLOW_MS = 1800
+/** 5 brilhos sincronizados nas cartas iguais antes das moedas. */
+const WINNER_GLOW_MS = 2800
 const INTRO_COPY = 'Raspe a carta e descubra os símbolos do treino.'
 
 export function SpecialCardScratch({
@@ -176,7 +176,7 @@ export function SpecialCardScratch({
     setSettled(true)
 
     if (winDelayRef.current) window.clearTimeout(winDelayRef.current)
-    // Com prêmio: 3 brilhos nas cartas iguais, depois moedas.
+    // Com prêmio: 5 brilhos nas cartas iguais, depois moedas.
     // Sem prêmio: só um instante para ver o tabuleiro e fechar.
     const delay = won > 0 ? WINNER_GLOW_MS : 420
     winDelayRef.current = window.setTimeout(() => {
