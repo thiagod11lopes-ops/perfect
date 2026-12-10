@@ -41,20 +41,22 @@ function shuffleInPlace<T>(arr: T[], rnd: () => number): T[] {
 
 /**
  * Gera 9 células:
- * - exatamente `matchCount` (3–6) do exercício vencedor
+ * - exatamente `matchCount` (3, 4 ou 6) do exercício vencedor
  * - demais células com exercícios **diferentes** entre si (máx. 1 cada)
- * - evita tabuleiro repetitivo e garante as regras de prêmio
+ * - `playSeed` muda a cada “Raspar agora” para embaralhar de novo
  */
-export function buildScratchBoard(dateKey: string): ScratchSymbolId[] {
-  const rnd = mulberry32(hashDateKey(`${dateKey}:scratch-v3`))
+export function buildScratchBoard(
+  dateKey: string,
+  playSeed: number | string = 0,
+): ScratchSymbolId[] {
+  const rnd = mulberry32(hashDateKey(`${dateKey}:scratch-v4:${playSeed}`))
   const pool = [...MEMORY_MATCH_FACE_VIDEOS]
   shuffleInPlace(pool, rnd)
 
   const matchRoll = rnd()
-  const matchCount =
-    matchRoll < 0.35 ? 3 : matchRoll < 0.65 ? 4 : matchRoll < 0.88 ? 5 : 6
+  // Só 3, 4 ou 6 iguais (sem 5)
+  const matchCount = matchRoll < 0.4 ? 3 : matchRoll < 0.75 ? 4 : 6
 
-  // Alterna o vencedor pelo dia (após shuffle) para não repetir o mesmo exercício
   const primary = pool[0]!.faceSrc
   const fillersNeeded = SCRATCH_CELL_COUNT - matchCount
   const fillerPool = pool.slice(1).map((s) => s.faceSrc)

@@ -40,7 +40,9 @@ export function SpecialCardScratch({
   onWin,
   onBusyChange,
 }: SpecialCardScratchProps) {
-  const board = useMemo(() => buildScratchBoard(dateKey), [dateKey])
+  const [board, setBoard] = useState<ScratchSymbolId[]>(() =>
+    buildScratchBoard(dateKey, 'preview'),
+  )
   const matchCount = useMemo(() => maxScratchMatchCount(board), [board])
   const winnerId = useMemo(() => winningScratchSymbol(board), [board])
   const [phase, setPhase] = useState<ScratchPhase>('intro')
@@ -61,9 +63,11 @@ export function SpecialCardScratch({
   const lastSampleAt = useRef(0)
   const maskRafRef = useRef(0)
   const winDelayRef = useRef(0)
+  const boardRef = useRef(board)
 
   revealedRef.current = revealed
   settledRef.current = settled
+  boardRef.current = board
 
   useEffect(() => {
     return () => {
@@ -76,9 +80,17 @@ export function SpecialCardScratch({
   }, [])
 
   const startPlay = () => {
+    const playSeed = `${Date.now()}-${Math.floor(Math.random() * 1e9)}`
+    const nextBoard = buildScratchBoard(dateKey, playSeed)
+    boardRef.current = nextBoard
+    setBoard(nextBoard)
+    finished.current = false
     coverLockedRef.current = false
     lastPctRef.current = 0
     setScratchPct(0)
+    setRevealed(false)
+    setSettled(false)
+    setReward(0)
     setPhase('play')
     onBusyChange?.(true)
   }
@@ -170,7 +182,7 @@ export function SpecialCardScratch({
     finished.current = true
     setScratchPct(100)
     setRevealed(true)
-    const match = maxScratchMatchCount(board)
+    const match = maxScratchMatchCount(boardRef.current)
     const won = scratchRewardForMatchCount(match)
     setReward(won)
     setSettled(true)
@@ -183,7 +195,7 @@ export function SpecialCardScratch({
       winDelayRef.current = 0
       onWinRef.current(won)
     }, delay)
-  }, [board])
+  }, [])
 
   const measureCleared = (ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => {
     const sample = ctx.getImageData(0, 0, canvas.width, canvas.height).data
