@@ -31,6 +31,8 @@ type ScratchPhase = 'intro' | 'play'
 const BRUSH = 38
 /** Completa e dispara moedas a partir de 95% raspado. */
 const COMPLETE_RATIO = 0.95
+/** 3 brilhos sincronizados nas cartas iguais antes das moedas. */
+const WINNER_GLOW_MS = 1800
 const INTRO_COPY = 'Raspe a carta e descubra os símbolos do treino.'
 
 export function SpecialCardScratch({
@@ -58,9 +60,16 @@ export function SpecialCardScratch({
   const lastPctRef = useRef(0)
   const lastSampleAt = useRef(0)
   const maskRafRef = useRef(0)
+  const winDelayRef = useRef(0)
 
   revealedRef.current = revealed
   settledRef.current = settled
+
+  useEffect(() => {
+    return () => {
+      if (winDelayRef.current) window.clearTimeout(winDelayRef.current)
+    }
+  }, [])
 
   const handleBriefDone = useCallback(() => {
     setBriefDone(true)
@@ -165,8 +174,15 @@ export function SpecialCardScratch({
     const won = scratchRewardForMatchCount(match)
     setReward(won)
     setSettled(true)
-    // Assim que bate 100%: dispara animação de moedas → chip do header
-    onWinRef.current(won)
+
+    if (winDelayRef.current) window.clearTimeout(winDelayRef.current)
+    // Com prêmio: 3 brilhos nas cartas iguais, depois moedas.
+    // Sem prêmio: só um instante para ver o tabuleiro e fechar.
+    const delay = won > 0 ? WINNER_GLOW_MS : 420
+    winDelayRef.current = window.setTimeout(() => {
+      winDelayRef.current = 0
+      onWinRef.current(won)
+    }, delay)
   }, [board])
 
   const measureCleared = (ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => {
@@ -332,11 +348,6 @@ export function SpecialCardScratch({
                       .join(' ')}
                     role="listitem"
                     aria-label={meta.label}
-                    style={
-                      isWinner
-                        ? { animationDelay: `${(index % 3) * 0.08}s` }
-                        : undefined
-                    }
                   >
                     <div className="scratch-card-symbol">
                       <div className="scratch-card-media">

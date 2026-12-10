@@ -14869,30 +14869,47 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 .scratch-card-cell.is-winner {
   border-color: rgba(255, 196, 90, 0.95);
   background: #fff;
-  box-shadow:
-    0 0 0 1px rgba(255, 180, 70, 0.45) inset,
-    0 0 18px rgba(255, 138, 26, 0.4);
-  animation: scratch-winner-pulse 0.85s ease both;
+  z-index: 2;
+  animation: scratch-winner-glow-3 1.8s ease-in-out both;
 }
 
-@keyframes scratch-winner-pulse {
-  0% {
-    transform: scale(0.92);
-    opacity: 0.55;
-  }
-  55% {
-    transform: scale(1.05);
-    opacity: 1;
-  }
+@keyframes scratch-winner-glow-3 {
+  0%,
   100% {
     transform: scale(1);
-    opacity: 1;
+    filter: brightness(1);
+    box-shadow:
+      0 0 0 1px rgba(255, 180, 70, 0.35) inset,
+      0 0 10px rgba(255, 138, 26, 0.25);
+  }
+  /* 3 brilhos sincronizados para destacar a combinação */
+  10%,
+  38%,
+  66% {
+    transform: scale(1.08);
+    filter: brightness(1.28);
+    box-shadow:
+      0 0 0 2px rgba(255, 220, 120, 0.95) inset,
+      0 0 28px rgba(255, 196, 70, 0.95),
+      0 0 48px rgba(255, 160, 40, 0.65);
+  }
+  24%,
+  52%,
+  80% {
+    transform: scale(1);
+    filter: brightness(1);
+    box-shadow:
+      0 0 0 1px rgba(255, 180, 70, 0.4) inset,
+      0 0 12px rgba(255, 138, 26, 0.3);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .scratch-card-cell.is-winner {
     animation: none;
+    box-shadow:
+      0 0 0 2px rgba(255, 220, 120, 0.85) inset,
+      0 0 22px rgba(255, 168, 40, 0.7);
   }
 }
 
