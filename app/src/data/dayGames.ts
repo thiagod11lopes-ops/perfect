@@ -42,7 +42,7 @@ export const DAY_GAMES: DayGameDef[] = [
     id: 'workout-vision',
     title: 'Desafio do dia',
     description:
-      'Filmagem com WorkoutVision: faça o exercício do treino de hoje e confirme as repetições.',
+      'Carta-estrela: filme o exercício do dia no WorkoutVision e confirme as repetições. Aberta até 1h antes do sono.',
     proofHint: 'Toque em Fazer agora, filme a série e conclua quando confirmar as reps.',
     coins: 30,
     embedPath: '/games/workout-vision/index.html',
@@ -91,7 +91,7 @@ export const DAY_GAMES: DayGameDef[] = [
     id: 'scratch-card',
     title: 'Raspadinha do treino',
     description:
-      'Raspe os 9 desenhos: 3 iguais = 30 moedas, 4 = 40, 5 = 50, 6 = 60. Só nos dias sem treino.',
+      'Raspe os 9 desenhos: 3 iguais = 30 moedas, 4 = 40, 6 = 60. Entra no ciclo das cartas-estrela de jogo.',
     proofHint: 'Abra a carta, raspe todas as células e receba o prêmio dos iguais.',
     coins: 30,
     embedPath: null,
@@ -163,12 +163,16 @@ export function hashDateKey(dateKey: string): number {
   return h >>> 0
 }
 
-/** Um entretenimento por dia, nesta ordem; reinicia após os 4 (seg → memória … qui → caça-palavras; sex → memória). */
+/**
+ * Um jogo por dia no ciclo (além do Desafio do dia, que é estrela fixa).
+ * Seg→memória, ter→quiz, qua→Neon Ophis, qui→caça-palavras, sex→raspadinha; depois reinicia.
+ */
 export const ENTERTAINMENT_GAME_CYCLE: DayGameId[] = [
   'memory-match',
   'quiz',
   'neonophis',
   'word-search',
+  'scratch-card',
 ]
 
 export function weekdayFromDateKey(dateKey: string): number {
@@ -186,9 +190,13 @@ export function entertainmentGameForWeekday(weekday: number): DayGameId {
   return ENTERTAINMENT_GAME_CYCLE[fromMon % ENTERTAINMENT_GAME_CYCLE.length]!
 }
 
-/** Jogo interativo do ciclo (1ª estrela do dia). */
+/**
+ * Cartas-estrela de jogo do dia:
+ * - Desafio do dia (WorkoutVision) — sempre
+ * - 1 jogo do ciclo (memória / quiz / Neon Ophis / caça-palavras / raspadinha)
+ */
 export function dailyStarGameIds(weekday: number): DayGameId[] {
-  return [entertainmentGameForWeekday(weekday)]
+  return ['workout-vision', entertainmentGameForWeekday(weekday)]
 }
 
 export function isWorkoutVisionCard(card: {
@@ -229,7 +237,7 @@ export function isScratchStarCard(card: {
   return gameIdFromChallengeId(card.challengeId ?? '') === 'scratch-card'
 }
 
-/** Estrela / “moedas extras” — não inclui Desafio do dia nem A caminho do treino. */
+/** Estrela / “moedas extras” — inclui Desafio do dia e jogos; não inclui A caminho do treino. */
 export function isStarExtraCard(card: {
   challengeId?: string
   kind?: string
@@ -237,12 +245,13 @@ export function isStarExtraCard(card: {
 }): boolean {
   if (isPreGymCard(card)) return false
   if (isMissionStarCard(card) || isStoryStarCard(card)) return true
-  return isGameCard(card) && !isWorkoutVisionCard(card)
+  return isGameCard(card)
 }
 
 /**
- * Estrelas jogáveis o dia todo (jogos + raspadinha + Story).
+ * Estrelas jogáveis o dia todo (Desafio do dia + jogos + Story).
  * Missões abs/aula seguem a própria janela.
+ * Prazo visual: 1h antes do sono.
  */
 export function isFreePlayStarCard(card: {
   challengeId?: string
@@ -441,7 +450,7 @@ export function buildStoryStarChallenge(week: 1 | 2 | 3 | 4): DailyChallenge {
   }
 }
 
-/** Estrelas do dia: jogo + raspadinha (descanso) + missões estrela da semana. */
+/** Estrelas do dia: Desafio do dia + 1 jogo do ciclo + missões estrela da semana. */
 export function buildDailyStarChallenges(
   week: 1 | 2 | 3 | 4,
   weekday: number,
@@ -451,8 +460,6 @@ export function buildDailyStarChallenges(
     .map((id) => getDayGame(id))
     .filter((g): g is DayGameDef => g != null && g.enabled)
     .map((game) => buildGameChallenge(week, game))
-
-  const restScratch = opts.isRest ? buildScratchStarChallenge(week) : null
 
   const missionStars: DailyChallenge[] = []
   if (!opts.isRest) {
@@ -475,7 +482,7 @@ export function buildDailyStarChallenges(
     missionStars.push(buildStoryStarChallenge(week))
   }
 
-  return [...entertainment, ...(restScratch ? [restScratch] : []), ...missionStars]
+  return [...entertainment, ...missionStars]
 }
 
 function isLegacyOrCurrentPreGymId(id: string) {
@@ -489,7 +496,12 @@ export function mergeRoutineWithStarCards(
   weekday: number,
   opts: BuildStarOpts = {},
 ): DailyChallenge[] {
-  const routine = routineChallenges.filter((c) => !isLegacyOrCurrentPreGymId(c.id))
+  const routine = routineChallenges.filter(
+    (c) =>
+      !isLegacyOrCurrentPreGymId(c.id) &&
+      /* Desafio do dia agora é estrela (não fica na fila do treino). */
+      !c.id.includes('jogo-workout-vision'),
+  )
   if (
     !opts.isRest &&
     typeof opts.treinoStartMin === 'number' &&

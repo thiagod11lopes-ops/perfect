@@ -199,20 +199,6 @@ export function DailyChallenges({
       if (!aStar && a.windowEndMinutes !== b.windowEndMinutes) {
         return a.windowEndMinutes - b.windowEndMinutes
       }
-      if (
-        isWorkoutVisionCard(a) &&
-        b.challengeId.endsWith('-treino') &&
-        a.windowStartMinutes === b.windowStartMinutes
-      ) {
-        return -1
-      }
-      if (
-        isWorkoutVisionCard(b) &&
-        a.challengeId.endsWith('-treino') &&
-        a.windowStartMinutes === b.windowStartMinutes
-      ) {
-        return 1
-      }
       return a.challengeId.localeCompare(b.challengeId)
     })
   }, [queue?.cards])

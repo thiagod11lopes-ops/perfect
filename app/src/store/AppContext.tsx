@@ -40,7 +40,6 @@ import {
   isGameCard,
   isFreePlayStarCard,
   isStarExtraCard,
-  isWorkoutVisionCard,
 } from '../data/dayGames'
 import {
   currentCycleProgress,
@@ -318,8 +317,8 @@ function applyWindowState(
     card.windowEndMinutes,
   )
 
-  // Estrelas free-play (jogos + raspadinha): jogáveis o dia todo.
-  // Pré-treino (foto) e Desafio do dia seguem a própria janela.
+  // Estrelas free-play (Desafio do dia + jogos do ciclo + Story): jogáveis o dia todo.
+  // Prazo visual: 1h antes do sono. Pré-treino (foto) segue a própria janela.
   if (isFreePlayStarCard(card)) {
     if (card.status === 'completed') {
       if (opts?.devMode) {
@@ -537,21 +536,6 @@ function sortCardsBySchedule(cards: DayCard[]): DayCard[] {
     }
     if (!aStar && a.windowEndMinutes !== b.windowEndMinutes) {
       return a.windowEndMinutes - b.windowEndMinutes
-    }
-    // Desafio do dia imediatamente antes do treino (mesmo horário).
-    if (
-      isWorkoutVisionCard(a) &&
-      b.challengeId.endsWith('-treino') &&
-      a.windowStartMinutes === b.windowStartMinutes
-    ) {
-      return -1
-    }
-    if (
-      isWorkoutVisionCard(b) &&
-      a.challengeId.endsWith('-treino') &&
-      a.windowStartMinutes === b.windowStartMinutes
-    ) {
-      return 1
     }
     return a.challengeId.localeCompare(b.challengeId)
   })
