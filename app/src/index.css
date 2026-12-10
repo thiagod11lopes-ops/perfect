@@ -13913,10 +13913,12 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 .now-cards-extras-jump__text {
   position: relative;
   z-index: 1;
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 800;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
+  text-align: center;
+  line-height: 1.25;
 }
 
 .now-cards-extras-jump__shine {
@@ -13961,8 +13963,8 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 
 .phone-app .now-cards-extras-jump__text,
 .phone-app .now-cards-open-jump__text {
-  font-size: 0.6rem;
-  letter-spacing: 0.06em;
+  font-size: 0.56rem;
+  letter-spacing: 0.04em;
 }
 
 .phone-app .now-cards-open-jump__count {

@@ -37,7 +37,7 @@ function ExtrasJumpButton({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" className="now-cards-extras-jump" onClick={onClick}>
       <span className="now-cards-extras-jump__shine" aria-hidden />
-      <span className="now-cards-extras-jump__text">Cartas extras desbloqueadas</span>
+      <span className="now-cards-extras-jump__text">Clique aqui e desbloqueie cartas extras</span>
     </button>
   )
 }
