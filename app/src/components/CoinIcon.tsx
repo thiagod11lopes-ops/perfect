@@ -5,7 +5,7 @@ export function CoinIcon({ className = '', size }: { className?: string; size?: 
   return (
     <img
       className={`coin-icon ${className}`.trim()}
-      src={publicUrl('/coin.jpg')}
+      src={publicUrl('/coin.png?v=gold-figure-20261210')}
       alt=""
       style={style}
       draggable={false}
