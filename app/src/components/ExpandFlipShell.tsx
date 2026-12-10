@@ -132,7 +132,7 @@ export function ExpandFlipShell({
           <div className="deck-modal-face deck-modal-back">
             <div className="deck-back-pattern" />
             <span className="deck-back-logo deck-back-logo-lg" aria-hidden>
-              <img src={publicUrl('/card-seal.webp')} alt="" />
+              <img src={publicUrl('/logo.jpg?v=perfect-circle-20261209')} alt="" />
             </span>
           </div>
           <div className={`deck-modal-face deck-modal-front ${frontClassName}`.trim()}>

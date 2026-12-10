@@ -1710,7 +1710,7 @@ function DeckTile({
             <DayChallengeBackArt />
           ) : (
             <span className="deck-back-logo" aria-hidden>
-              <img src={publicUrl('/card-seal.webp')} alt="" />
+              <img src={publicUrl('/logo.jpg?v=perfect-circle-20261209')} alt="" />
             </span>
           )}
           <span
