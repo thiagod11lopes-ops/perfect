@@ -10147,8 +10147,29 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   overflow: visible;
 }
 
-.game-card-modal-panel--workout-vision:not(.game-card-modal-panel--workout-vision-embed) .wv-day-challenge .game-preview-shot {
-  max-height: 30vh;
+/* Prévia do Desafio do dia: borda justa em volta da imagem (sem faixa preta) */
+.game-card-modal-panel--workout-vision:not(.game-card-modal-panel--workout-vision-embed)
+  .wv-day-challenge
+  .game-preview-shot {
+  width: fit-content;
+  max-width: 100%;
+  max-height: none;
+  margin-inline: auto;
+  padding: 0;
+  align-self: center;
+  line-height: 0;
+}
+
+.game-card-modal-panel--workout-vision:not(.game-card-modal-panel--workout-vision-embed)
+  .wv-day-challenge
+  .game-preview-shot__img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: min(30vh, 16rem);
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
 }
 
 .game-card-modal-panel--workout-vision-embed .wv-day-challenge--embed {

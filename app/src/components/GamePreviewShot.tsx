@@ -11,7 +11,7 @@ const PREVIEW_BY_GAME: Partial<Record<DayGameId, PreviewMedia>> = {
     src: '/games/perfect-snake/assets/gym-cobra-win.mp4',
     poster: '/games/perfect-snake/assets/gym-cobra-win.png',
   },
-  'workout-vision': { kind: 'image', src: '/games/covers/workout-vision.png' },
+  'workout-vision': { kind: 'image', src: '/games/covers/workout-vision.png?v=body-scan-20260311' },
   'memory-match': { kind: 'image', src: '/games/covers/memory-match.png' },
   'word-search': { kind: 'image', src: '/games/covers/word-search.png' },
   quiz: { kind: 'image', src: '/games/covers/quiz.png' },
