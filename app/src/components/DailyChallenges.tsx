@@ -1314,7 +1314,6 @@ export function DailyChallenges({
           className="deck-stars-field is-landed"
           aria-label="Cartas especiais"
         >
-          <p className="deck-stars-unlocked-banner">Cartas extras desbloqueadas</p>
           <div
             className={`deck-grid deck-grid--stars deck-grid--stars-${Math.min(4, Math.max(1, starCards.length))}`}
             role="list"
