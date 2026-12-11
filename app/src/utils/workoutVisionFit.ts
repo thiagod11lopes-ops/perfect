@@ -4,6 +4,8 @@
  * ("Record my set", "Choose a video", "Try with a sample set") fiquem visíveis sem rolar.
  */
 
+import { installWorkoutVisionPt } from './workoutVisionPt'
+
 const STYLE_ID = 'perfect-wv-fit-style'
 const MIN_ZOOM = 0.55
 
@@ -17,11 +19,18 @@ const COMPACT_CSS = `
 .wv-experience .film-screen .caption { display: none !important; }
 .wv-experience .film-screen .steps { gap: 0.3rem !important; margin: 0.3rem 0 !important; }
 .wv-experience .film-screen .actions { margin-top: 0.5rem !important; gap: 0.4rem !important; }
+/* Desafio do dia: o exercício é o sorteado, sem botão de trocar de exercício */
+.wv-experience .film-screen .film-switch-btn { display: none !important; }
 `
 
 type FitDoc = Document & { __perfectWvFitCleanup?: () => void }
 
-export function installWorkoutVisionFit(iframe: HTMLIFrameElement | null): void {
+type FitOptions = {
+  /** Nome do exercício já em português (vem do app). */
+  exerciseLabel?: string
+}
+
+export function installWorkoutVisionFit(iframe: HTMLIFrameElement | null, options: FitOptions = {}): void {
   let doc: FitDoc | null = null
   let win: Window | null = null
   try {
@@ -40,6 +49,8 @@ export function installWorkoutVisionFit(iframe: HTMLIFrameElement | null): void 
     style.textContent = COMPACT_CSS
     doc.head.appendChild(style)
   }
+
+  const stopPt = installWorkoutVisionPt(doc, win, { exerciseLabel: options.exerciseLabel })
 
   const fit = () => {
     const root = doc?.querySelector<HTMLElement>('.wv-experience')
@@ -68,6 +79,7 @@ export function installWorkoutVisionFit(iframe: HTMLIFrameElement | null): void 
 
   doc.__perfectWvFitCleanup = () => {
     observer.disconnect()
+    stopPt()
     win?.removeEventListener('resize', schedule)
     timers.forEach((t) => win?.clearTimeout(t))
     if (raf) win?.cancelAnimationFrame(raf)

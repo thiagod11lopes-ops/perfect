@@ -11,6 +11,8 @@ export type WorkoutVisionCompletePayload = {
 
 type WorkoutVisionEmbedProps = {
   lift: string
+  /** Nome do exercício em português, exibido na tela de filmagem. */
+  exerciseLabel?: string
   sessionKey?: string
   onReady?: () => void
   onComplete: (payload: WorkoutVisionCompletePayload) => void
@@ -18,6 +20,7 @@ type WorkoutVisionEmbedProps = {
 
 export function WorkoutVisionEmbed({
   lift,
+  exerciseLabel,
   sessionKey,
   onReady,
   onComplete,
@@ -79,7 +82,7 @@ export function WorkoutVisionEmbed({
         className="day-game-frame day-game-frame--workout-vision"
         title="WorkoutVision"
         src={src}
-        onLoad={() => installWorkoutVisionFit(iframeRef.current)}
+        onLoad={() => installWorkoutVisionFit(iframeRef.current, { exerciseLabel })}
         allow="camera; microphone; autoplay"
       />
     </div>

@@ -59,6 +59,7 @@ export function SpecialCardWorkoutVision({
         <p className="eyebrow wv-day-challenge-embed-eyebrow">Filmando · {exerciseLabel}</p>
         <WorkoutVisionEmbed
           lift={lift}
+          exerciseLabel={exerciseLabel}
           sessionKey={sessionKey}
           onReady={() => onBusyChange?.(true)}
           onComplete={(payload) => {
