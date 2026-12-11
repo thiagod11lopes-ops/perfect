@@ -8258,37 +8258,31 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .phone-app .deck-grid--stars .deck-card--star-row .deck-day-challenge-art {
-  width: 64px;
-  height: 64px;
+  width: min(78%, 6.4rem);
 }
 
 .phone-app .deck-grid--stars-1 .deck-card--star-row .deck-day-challenge-art,
 .phone-app .deck-grid--stars-2 .deck-card--star-row .deck-day-challenge-art,
 .phone-app .deck-grid--stars-4 .deck-card--star-row .deck-day-challenge-art {
-  width: 78px;
-  height: 78px;
+  width: min(78%, 7.2rem);
 }
 
 .phone-app .deck-grid--stars-3 .deck-card--star-row .deck-day-challenge-art {
-  width: 48px;
-  height: 48px;
+  width: min(72%, 5.2rem);
 }
 
 .deck-grid--stars .deck-card--star-row .deck-day-challenge-art {
-  width: 76px;
-  height: 76px;
+  width: min(78%, 7.6rem);
 }
 
 .deck-grid--stars-1 .deck-card--star-row .deck-day-challenge-art,
 .deck-grid--stars-2 .deck-card--star-row .deck-day-challenge-art,
 .deck-grid--stars-4 .deck-card--star-row .deck-day-challenge-art {
-  width: 92px;
-  height: 92px;
+  width: min(78%, 8.5rem);
 }
 
 .deck-grid--stars-3 .deck-card--star-row .deck-day-challenge-art {
-  width: 56px;
-  height: 56px;
+  width: min(72%, 5.8rem);
 }
 
 .phone-app .deck-card {
@@ -9493,16 +9487,23 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
     repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.04) 0 6px, transparent 6px 12px);
 }
 
+/* Estrela como fundo centralizado, atrás do texto da carta */
 .deck-day-challenge-art {
-  position: relative;
-  z-index: 1;
-  width: 58px;
-  height: 58px;
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  z-index: 0;
+  width: min(72%, 7.5rem);
+  height: auto;
+  aspect-ratio: 1;
   display: grid;
   place-items: center;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  opacity: 0.72;
   filter:
-    drop-shadow(0 0 10px rgba(255, 220, 90, 0.85))
-    drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+    drop-shadow(0 0 12px rgba(255, 220, 90, 0.55))
+    drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
 }
 
 .deck-day-challenge-art svg {
@@ -9529,11 +9530,13 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .deck-day-challenge-art.is-lg {
-  width: 88px;
-  height: 88px;
+  width: min(58%, 11rem);
+  opacity: 0.78;
 }
 
 .deck-back-label.is-day-challenge-label {
+  position: relative;
+  z-index: 2;
   text-transform: none;
   letter-spacing: 0.06em;
   font-size: 0.7rem;
@@ -9552,8 +9555,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .phone-app .deck-day-challenge-art {
-  width: 50px;
-  height: 50px;
+  width: min(74%, 6.2rem);
 }
 
 .phone-app .deck-back-label.is-day-challenge-label {
@@ -15135,8 +15137,8 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .scratch-single-card__cover .scratch-deck-back .deck-day-challenge-art {
-  width: min(48%, 140px);
-  height: min(48%, 140px);
+  width: min(58%, 160px);
+  opacity: 0.78;
 }
 
 .scratch-single-card__cover .scratch-deck-back .deck-back-label.is-day-challenge-label {
