@@ -33,15 +33,6 @@ function NextCountdown({
   )
 }
 
-function ExtrasJumpButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button type="button" className="now-cards-extras-jump" onClick={onClick}>
-      <span className="now-cards-extras-jump__shine" aria-hidden />
-      <span className="now-cards-extras-jump__text">Clique aqui e desbloqueie cartas extras</span>
-    </button>
-  )
-}
-
 interface Props {
   /** Cartas de rotina do dia (sem cartas-estrela), na ordem do baralho. */
   cards: DayCard[]
@@ -50,9 +41,6 @@ interface Props {
   clockMinutes: number
   /** Rola até a primeira carta aberta no baralho. */
   onJumpToOpen?: (card: DayCard) => void
-  /** Cartas-estrela já reveladas no fim do baralho. */
-  extrasUnlocked?: boolean
-  onJumpToExtras?: () => void
 }
 
 /** "Carta do momento": o que fazer agora, sem precisar rolar pelas cartas já perdidas. */
@@ -62,8 +50,6 @@ export function NowCardsBanner({
   nowMs,
   clockMinutes,
   onJumpToOpen,
-  extrasUnlocked = false,
-  onJumpToExtras,
 }: Props) {
   const openNow = cards
     .filter((c) => (c.status === 'active' || c.status === 'analyzing') && !c.pendingVerification)
@@ -75,16 +61,11 @@ export function NowCardsBanner({
           .sort((a, b) => a.windowStartMinutes - b.windowStartMinutes)[0]
       : undefined
 
-  const showExtras = extrasUnlocked && !!onJumpToExtras
-
-  if (openNow.length === 0 && !next && !showExtras) return null
+  if (openNow.length === 0 && !next) return null
 
   if (openNow.length === 0 && next) {
     return (
-      <section
-        className={`now-cards now-cards--idle${showExtras ? ' has-extras' : ''}`}
-        aria-label="Próxima carta"
-      >
+      <section className="now-cards now-cards--idle" aria-label="Próxima carta">
         <div className="now-cards-panel">
           <p className="eyebrow now-cards-next__status">Nenhuma carta aberta agora</p>
           <div className="now-cards-next">
@@ -101,21 +82,6 @@ export function NowCardsBanner({
               nowMs={nowMs}
             />
           </div>
-        </div>
-        {showExtras ? (
-          <div className="now-cards-jump-stack">
-            <ExtrasJumpButton onClick={onJumpToExtras!} />
-          </div>
-        ) : null}
-      </section>
-    )
-  }
-
-  if (openNow.length === 0 && showExtras) {
-    return (
-      <section className="now-cards now-cards--open-jump" aria-label="Cartas extras">
-        <div className="now-cards-jump-stack">
-          <ExtrasJumpButton onClick={onJumpToExtras!} />
         </div>
       </section>
     )
@@ -142,7 +108,6 @@ export function NowCardsBanner({
             {count}
           </span>
         </button>
-        {showExtras ? <ExtrasJumpButton onClick={onJumpToExtras!} /> : null}
       </div>
     </section>
   )

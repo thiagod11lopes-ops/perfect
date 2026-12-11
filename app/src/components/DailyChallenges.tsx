@@ -1245,7 +1245,6 @@ export function DailyChallenges({
         dateKey={ctx.dateKey}
         nowMs={nowMs}
         clockMinutes={clockMinutes}
-        extrasUnlocked={showStarField}
         onJumpToOpen={(card) => {
           const target = document.querySelector<HTMLElement>(
             `[data-challenge-id="${card.challengeId}"]`,
@@ -1264,35 +1263,6 @@ export function DailyChallenges({
             return
           }
           target.scrollIntoView({ behavior: 'smooth', block: 'center' })
-        }}
-        onJumpToExtras={() => {
-          const target = document.getElementById('deck-stars-field')
-          if (!target) return
-          const scrollEl =
-            document.querySelector<HTMLElement>('.phone-app .mobile-main') ??
-            document.querySelector<HTMLElement>('.mobile-main') ??
-            document.querySelector<HTMLElement>('.phone-app .main')
-
-          const scrollStarsFully = () => {
-            const padTop = 10
-            if (!scrollEl) {
-              target.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              return
-            }
-            const sRect = scrollEl.getBoundingClientRect()
-            const tRect = target.getBoundingClientRect()
-            const maxScroll = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight)
-            // Cartas-estrela ficam no topo do baralho: alinha o topo do bloco na tela.
-            const nextTop = scrollEl.scrollTop + (tRect.top - sRect.top) - padTop
-            scrollEl.scrollTo({
-              top: Math.max(0, Math.min(maxScroll, nextTop)),
-              behavior: 'smooth',
-            })
-          }
-
-          requestAnimationFrame(() => {
-            requestAnimationFrame(scrollStarsFully)
-          })
         }}
       />
 

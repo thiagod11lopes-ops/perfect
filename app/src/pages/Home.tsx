@@ -31,6 +31,7 @@ export function Home() {
   const { ctx, now, devMode, weekday } = useAppClock()
   const [starRevealedSession, setStarRevealedSession] = useState(false)
   const [starRevealAnimating, setStarRevealAnimating] = useState(false)
+  const starAlreadyRevealed = Boolean(state.starCardsRevealed[ctx.dateKey])
 
   const dayRoutine = useMemo(
     () => getRoutineForWeekday(state.routine, weekday),
@@ -70,8 +71,9 @@ export function Home() {
     if (starCardsInLockWindow) setStarRevealedSession(false)
   }, [starCardsInLockWindow])
 
-  /** UI só após clique nesta sessão — persistido não abre cartas ao cruzar 08:00. */
-  const starCardsRevealed = starRevealedSession && !starCardsInLockWindow
+  /** Depois do clique (ou se já revelou neste dia), as estrelas ficam visíveis fora da janela de tranca. */
+  const starCardsRevealed =
+    (starRevealedSession || starAlreadyRevealed) && !starCardsInLockWindow
   const {
     setDisplayCoins,
     pinDisplayCoinsUntilSynced,
@@ -200,7 +202,10 @@ export function Home() {
         </div>
       </header>
 
-      {starCardsUnlockReady && !starRevealedSession && !starRevealAnimating ? (
+      {starCardsUnlockReady &&
+      !starAlreadyRevealed &&
+      !starRevealedSession &&
+      !starRevealAnimating ? (
         <StarCardsUnlockButton
           onClick={() => {
             dispatch({ type: 'REVEAL_STAR_CARDS', dateKey: ctx.dateKey })
