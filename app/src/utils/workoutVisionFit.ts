@@ -26,6 +26,9 @@ const COMPACT_CSS = `
 /* Desafio do dia: sem série de exemplo */
 .wv-experience .film-screen .film-sample-btn,
 .wv-experience .film-screen [data-testid="film-sample-error"] { display: none !important; }
+/* Desafio do dia: sem "Versão de teste" nem aviso Experimental/Beta */
+.wv-experience .film-screen .pill,
+.wv-experience .film-screen .tier { display: none !important; }
 `
 
 type FitDoc = Document & { __perfectWvFitCleanup?: () => void }
