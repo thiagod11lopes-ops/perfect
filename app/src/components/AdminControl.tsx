@@ -9,6 +9,7 @@ import { normalizeClockTimeWithSeconds } from '../utils/dates'
 import { formatCoins } from '../utils/format'
 import { useCoinsDisplay } from './CoinsDisplay'
 import { DevTimeControlCard } from './DevTimeControlCard'
+import { NumberDraftInput } from './NumberDraftInput'
 
 /** Card "Controle" da aba Mais: só aparece para a conta de administrador. */
 export function AdminControlCard() {
@@ -122,7 +123,7 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
             <div className="form-row">
               <div className="field">
                 <label htmlFor="admin-day">Dia do desafio</label>
-                <input id="admin-day" type="number" min={1} max={28} value={day} onChange={(e) => setDay(Number(e.target.value) || 1)} />
+                <NumberDraftInput id="admin-day" min={1} max={28} value={day} onCommit={setDay} />
               </div>
               <div className="field">
                 <label htmlFor="admin-time">Hora</label>
@@ -131,12 +132,11 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
             </div>
             <div className="field">
               <label htmlFor="admin-start-coins">Moedas iniciais</label>
-              <input
+              <NumberDraftInput
                 id="admin-start-coins"
-                type="number"
                 min={0}
                 value={startCoins}
-                onChange={(e) => setStartCoins(Number(e.target.value) || 0)}
+                onCommit={setStartCoins}
               />
             </div>
             <button type="button" className="btn btn-primary btn-block" data-admin-on onClick={turnOn}>
@@ -167,13 +167,12 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
               <div className="form-row">
                 <div className="field">
                   <label htmlFor="admin-live-day">Dia do desafio</label>
-                  <input
+                  <NumberDraftInput
                     id="admin-live-day"
-                    type="number"
                     min={1}
                     max={28}
                     value={devDay}
-                    onChange={(e) => setDevDay(Number(e.target.value) || 1)}
+                    onCommit={setDevDay}
                   />
                 </div>
                 <div className="field">

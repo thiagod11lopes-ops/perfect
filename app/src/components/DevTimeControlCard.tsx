@@ -10,6 +10,7 @@ import { useCoinsDisplay } from './CoinsDisplay'
 import { postPerfectSnakeForceWin } from '../lib/perfectSnakeDev'
 import { postWordSearchReveal } from '../lib/wordSearchDev'
 import { DevNeonophisGridFields } from './DevNeonophisGridFields'
+import { NumberDraftInput } from './NumberDraftInput'
 import { resetWeekUnlockCelebrationState } from '../data/weekUnlockCelebrate'
 import { normalizeClockTimeWithSeconds, resolveAppMinutes } from '../utils/dates'
 
@@ -250,13 +251,12 @@ export function DevTimeControlCard() {
           <label className="dev-time-card-field" htmlFor="dev-time-card-day">
             <span className="dev-time-card-label">Dia</span>
             <div className="dev-time-card-day-row">
-              <input
+              <NumberDraftInput
                 id="dev-time-card-day"
-                type="number"
                 min={1}
                 max={28}
                 value={devDay}
-                onChange={(e) => setDevDay(Number(e.target.value) || 1)}
+                onCommit={setDevDay}
               />
               <span className="dev-time-card-suffix">/28</span>
             </div>
