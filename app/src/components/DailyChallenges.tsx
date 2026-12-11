@@ -53,6 +53,7 @@ import {
   isFreePlayStarCard,
   isGameCard,
   isStarExtraCard,
+  isStoryStarCard,
   isWorkoutVisionCard,
   mergeRoutineWithStarCards,
 } from '../data/dayGames'
@@ -1866,7 +1867,7 @@ function CardModal({
               </div>
             </div>
 
-            {card.proofHint.trim() ? (
+            {card.proofHint.trim() && !isStoryStarCard(card) ? (
               <p className="proof-hint deck-brief-hint">
                 <span className="deck-brief-hint__label">Dica</span>
                 <span>{card.proofHint}</span>
@@ -2031,7 +2032,7 @@ function ReviewCardModal({
               </div>
             </div>
 
-            {card.proofHint.trim() ? (
+            {card.proofHint.trim() && !isStoryStarCard(card) ? (
               <p className="proof-hint deck-brief-hint">
                 <span className="deck-brief-hint__label">
                   {isDone ? 'Comprovante' : 'Comprovante esperado'}

@@ -442,7 +442,7 @@ export function buildStoryStarChallenge(week: 1 | 2 | 3 | 4): DailyChallenge {
     title: '✦ Story do desafio',
     description:
       'Publique um Story no Instagram marcando @drcristianosantos e importe o print da tela para comprovar.',
-    proofHint: 'Print do Story com @drcristianosantos visível na marcação.',
+    proofHint: '',
     coins: STORY_STAR_COINS,
     durationMin: STAR_CARD_DAY_END_MIN,
     kind: 'missao',
