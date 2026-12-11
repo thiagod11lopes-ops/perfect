@@ -8,6 +8,7 @@ import {
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { CoinIcon } from './CoinIcon'
+import { NumberDraftInput } from './NumberDraftInput'
 import {
   CoinRewardCelebration,
   type CoinCelebrationMode,
@@ -1209,13 +1210,7 @@ export function DailyChallenges({
           <div className="dev-clock-controls" aria-label="Relógio de desenvolvimento">
             <label className="dev-clock-field">
               <span>Dia</span>
-              <input
-                type="number"
-                min={1}
-                max={28}
-                value={devDay}
-                onChange={(e) => setDevDay(Number(e.target.value) || 1)}
-              />
+              <NumberDraftInput min={1} max={28} value={devDay} onCommit={setDevDay} />
               <span className="dev-clock-suffix">/28</span>
             </label>
             <label className="dev-clock-field">

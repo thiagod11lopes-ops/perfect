@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AdminControlCard } from '../components/AdminControl'
 import { PageCoinsChip } from '../components/CoinsDisplay'
+import { NumberDraftInput } from '../components/NumberDraftInput'
 import { goldenRules } from '../data/content'
 import { resetWeekUnlockCelebrationState } from '../data/weekUnlockCelebrate'
 import { useAppBase } from '../hooks/useAppBase'
@@ -167,13 +168,12 @@ export function More() {
               <div className="field">
                 <label htmlFor="dev-day-more">Dia do desafio</label>
                 <div className="dev-day-input">
-                  <input
+                  <NumberDraftInput
                     id="dev-day-more"
-                    type="number"
                     min={1}
                     max={28}
                     value={devDay}
-                    onChange={(e) => setDevDay(Number(e.target.value) || 1)}
+                    onCommit={setDevDay}
                   />
                   <span className="dev-day-suffix">/ 28</span>
                 </div>
@@ -231,13 +231,12 @@ export function More() {
               <div className="field">
                 <label htmlFor="sim-day-start">Dia do desafio</label>
                 <div className="dev-day-input">
-                  <input
+                  <NumberDraftInput
                     id="sim-day-start"
-                    type="number"
                     min={1}
                     max={28}
                     value={simDay}
-                    onChange={(e) => setSimDay(Math.min(28, Math.max(1, Number(e.target.value) || 1)))}
+                    onCommit={setSimDay}
                   />
                   <span className="dev-day-suffix">/ 28</span>
                 </div>
@@ -255,13 +254,11 @@ export function More() {
             </div>
             <div className="field">
               <label htmlFor="sim-coins-start">Moedas já ganhas</label>
-              <input
+              <NumberDraftInput
                 id="sim-coins-start"
-                type="number"
                 min={0}
-                step={1}
                 value={simCoins}
-                onChange={(e) => setSimCoins(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
+                onCommit={setSimCoins}
               />
             </div>
             <button
