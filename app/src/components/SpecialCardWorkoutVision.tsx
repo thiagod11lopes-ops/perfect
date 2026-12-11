@@ -78,7 +78,7 @@ export function SpecialCardWorkoutVision({
       <p className="display h2 wv-day-challenge-title">Faça o exercício</p>
       <p className="wv-day-challenge-exercise">{exerciseLabel}</p>
       <p className="muted wv-day-challenge-hint">
-        Use a câmera para filmar uma série. O WorkoutVision conta as repetições e valida o desafio.
+        Use a câmera para filmar uma série. A inteligência artificial conta as repetições e valida o desafio.
       </p>
       <div className="wv-day-challenge-actions">
         <button
