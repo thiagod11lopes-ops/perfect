@@ -13,6 +13,8 @@ type WorkoutVisionEmbedProps = {
   lift: string
   /** Nome do exercício em português, exibido na tela de filmagem. */
   exerciseLabel?: string
+  /** Seta de voltar da tela de filmagem: volta para a tela inicial da carta. */
+  onBack?: () => void
   sessionKey?: string
   onReady?: () => void
   onComplete: (payload: WorkoutVisionCompletePayload) => void
@@ -21,6 +23,7 @@ type WorkoutVisionEmbedProps = {
 export function WorkoutVisionEmbed({
   lift,
   exerciseLabel,
+  onBack,
   sessionKey,
   onReady,
   onComplete,
@@ -29,6 +32,8 @@ export function WorkoutVisionEmbed({
   completeRef.current = onComplete
   const onReadyRef = useRef(onReady)
   onReadyRef.current = onReady
+  const onBackRef = useRef(onBack)
+  onBackRef.current = onBack
   const handledCompleteRef = useRef(false)
   const iframeRef = useRef<HTMLIFrameElement>(null)
 
@@ -82,7 +87,12 @@ export function WorkoutVisionEmbed({
         className="day-game-frame day-game-frame--workout-vision"
         title="WorkoutVision"
         src={src}
-        onLoad={() => installWorkoutVisionFit(iframeRef.current, { exerciseLabel })}
+        onLoad={() =>
+          installWorkoutVisionFit(iframeRef.current, {
+            exerciseLabel,
+            onBack: () => onBackRef.current?.(),
+          })
+        }
         allow="camera; microphone; autoplay"
       />
     </div>

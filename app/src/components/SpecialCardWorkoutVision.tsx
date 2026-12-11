@@ -60,6 +60,7 @@ export function SpecialCardWorkoutVision({
         <WorkoutVisionEmbed
           lift={lift}
           exerciseLabel={exerciseLabel}
+          onBack={() => goPhase('intro')}
           sessionKey={sessionKey}
           onReady={() => onBusyChange?.(true)}
           onComplete={(payload) => {

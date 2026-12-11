@@ -396,7 +396,8 @@ export function GameCardModal({
             onQuizWin={onQuizWin}
             onQuizLose={handleQuizLoseFromQuiz}
             onBusyChange={(next) => {
-              if (isWorkoutVisionCard) setWvBusy(next)
+              // Desafio do dia: o usuário pode sempre fechar a carta (X); ela continua pendente.
+              if (isWorkoutVisionCard) setWvBusy(false)
               else if (isSkillCard) setSkillBusy(next)
               else if (isMemoryCard) setMemoryBusy(next)
               else if (isWordSearchCard) setWordSearchBusy(next)

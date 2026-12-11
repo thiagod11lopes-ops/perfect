@@ -21,6 +21,9 @@ const COMPACT_CSS = `
 .wv-experience .film-screen .actions { margin-top: 0.5rem !important; gap: 0.4rem !important; }
 /* Desafio do dia: o exercício é o sorteado, sem botão de trocar de exercício */
 .wv-experience .film-screen .film-switch-btn { display: none !important; }
+/* Desafio do dia: sem série de exemplo */
+.wv-experience .film-screen .film-sample-btn,
+.wv-experience .film-screen [data-testid="film-sample-error"] { display: none !important; }
 `
 
 type FitDoc = Document & { __perfectWvFitCleanup?: () => void }
@@ -28,6 +31,8 @@ type FitDoc = Document & { __perfectWvFitCleanup?: () => void }
 type FitOptions = {
   /** Nome do exercício já em português (vem do app). */
   exerciseLabel?: string
+  /** Chamado ao tocar na seta de voltar da tela de filmagem. */
+  onBack?: () => void
 }
 
 export function installWorkoutVisionFit(iframe: HTMLIFrameElement | null, options: FitOptions = {}): void {
@@ -51,6 +56,18 @@ export function installWorkoutVisionFit(iframe: HTMLIFrameElement | null, option
   }
 
   const stopPt = installWorkoutVisionPt(doc, win, { exerciseLabel: options.exerciseLabel })
+
+  // A seta de voltar do WorkoutVision, no modo embutido, leva à própria tela de filmagem (não faz nada).
+  // Aqui ela volta para a tela inicial da carta.
+  const onBackClick = (ev: Event) => {
+    const target = ev.target as Element | null
+    const btn = target?.closest?.('.film-screen .topbar > .icon-btn')
+    if (!btn) return
+    ev.preventDefault()
+    ev.stopPropagation()
+    options.onBack?.()
+  }
+  doc.addEventListener('click', onBackClick, true)
 
   const fit = () => {
     const root = doc?.querySelector<HTMLElement>('.wv-experience')
@@ -80,6 +97,7 @@ export function installWorkoutVisionFit(iframe: HTMLIFrameElement | null, option
   doc.__perfectWvFitCleanup = () => {
     observer.disconnect()
     stopPt()
+    doc?.removeEventListener('click', onBackClick, true)
     win?.removeEventListener('resize', schedule)
     timers.forEach((t) => win?.clearTimeout(t))
     if (raf) win?.cancelAnimationFrame(raf)
