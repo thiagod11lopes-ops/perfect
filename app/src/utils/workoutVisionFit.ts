@@ -1,0 +1,75 @@
+/**
+ * Ajusta a tela de filmagem do WorkoutVision (iframe same-origin) para caber inteira na carta:
+ * compacta o layout e, se ainda faltar altura, reduz a escala para que os 3 botões
+ * ("Record my set", "Choose a video", "Try with a sample set") fiquem visíveis sem rolar.
+ */
+
+const STYLE_ID = 'perfect-wv-fit-style'
+const MIN_ZOOM = 0.55
+
+const COMPACT_CSS = `
+.wv-experience .film-screen .frame {
+  width: auto !important;
+  height: 20vh !important;
+  max-height: 20vh !important;
+  margin-inline: auto !important;
+}
+.wv-experience .film-screen .caption { display: none !important; }
+.wv-experience .film-screen .steps { gap: 0.3rem !important; margin: 0.3rem 0 !important; }
+.wv-experience .film-screen .actions { margin-top: 0.5rem !important; gap: 0.4rem !important; }
+`
+
+type FitDoc = Document & { __perfectWvFitCleanup?: () => void }
+
+export function installWorkoutVisionFit(iframe: HTMLIFrameElement | null): void {
+  let doc: FitDoc | null = null
+  let win: Window | null = null
+  try {
+    doc = (iframe?.contentDocument as FitDoc | null) ?? null
+    win = iframe?.contentWindow ?? null
+  } catch {
+    return // outra origem: não dá para ajustar
+  }
+  if (!doc || !win || !doc.head || !doc.body) return
+
+  doc.__perfectWvFitCleanup?.()
+
+  if (!doc.getElementById(STYLE_ID)) {
+    const style = doc.createElement('style')
+    style.id = STYLE_ID
+    style.textContent = COMPACT_CSS
+    doc.head.appendChild(style)
+  }
+
+  const fit = () => {
+    const root = doc?.querySelector<HTMLElement>('.wv-experience')
+    const wrap = doc?.querySelector<HTMLElement>('.wv-experience .film-screen .wrap')
+    if (!root || !wrap) return
+    wrap.style.setProperty('zoom', '1')
+    const needed = root.scrollHeight
+    const available = root.clientHeight
+    if (available > 0 && needed > available + 1) {
+      const z = Math.max(MIN_ZOOM, Math.floor((available / needed) * 100) / 100)
+      wrap.style.setProperty('zoom', String(z))
+    }
+  }
+
+  let raf = 0
+  const schedule = () => {
+    if (raf) win?.cancelAnimationFrame(raf)
+    raf = win?.requestAnimationFrame(fit) ?? 0
+  }
+
+  const observer = new (win as Window & typeof globalThis).MutationObserver(schedule)
+  observer.observe(doc.body, { childList: true, subtree: true })
+  win.addEventListener('resize', schedule)
+  const timers = [150, 600, 1500].map((ms) => win!.setTimeout(schedule, ms))
+  schedule()
+
+  doc.__perfectWvFitCleanup = () => {
+    observer.disconnect()
+    win?.removeEventListener('resize', schedule)
+    timers.forEach((t) => win?.clearTimeout(t))
+    if (raf) win?.cancelAnimationFrame(raf)
+  }
+}

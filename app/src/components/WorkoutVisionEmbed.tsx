@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { publicUrl } from '../utils/publicUrl'
+import { installWorkoutVisionFit } from '../utils/workoutVisionFit'
 
 const WV_MSG = 'perfect-workout-vision'
 
@@ -78,6 +79,7 @@ export function WorkoutVisionEmbed({
         className="day-game-frame day-game-frame--workout-vision"
         title="WorkoutVision"
         src={src}
+        onLoad={() => installWorkoutVisionFit(iframeRef.current)}
         allow="camera; microphone; autoplay"
       />
     </div>
