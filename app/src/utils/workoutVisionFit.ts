@@ -5,8 +5,10 @@
  */
 
 import { installWorkoutVisionPt } from './workoutVisionPt'
+import { WV_FONT_HREF, WV_THEME_CSS } from './workoutVisionTheme'
 
 const STYLE_ID = 'perfect-wv-fit-style'
+const FONT_ID = 'perfect-wv-fit-font'
 const MIN_ZOOM = 0.55
 
 const COMPACT_CSS = `
@@ -51,8 +53,15 @@ export function installWorkoutVisionFit(iframe: HTMLIFrameElement | null, option
   if (!doc.getElementById(STYLE_ID)) {
     const style = doc.createElement('style')
     style.id = STYLE_ID
-    style.textContent = COMPACT_CSS
+    style.textContent = WV_THEME_CSS + COMPACT_CSS
     doc.head.appendChild(style)
+  }
+  if (!doc.getElementById(FONT_ID)) {
+    const link = doc.createElement('link')
+    link.id = FONT_ID
+    link.rel = 'stylesheet'
+    link.href = WV_FONT_HREF
+    doc.head.appendChild(link)
   }
 
   const stopPt = installWorkoutVisionPt(doc, win, { exerciseLabel: options.exerciseLabel })
