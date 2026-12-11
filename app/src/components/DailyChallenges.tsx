@@ -1275,34 +1275,15 @@ export function DailyChallenges({
 
           const scrollStarsFully = () => {
             const padTop = 10
-            const padBottom = 20
             if (!scrollEl) {
-              target.scrollIntoView({ behavior: 'smooth', block: 'end' })
+              target.scrollIntoView({ behavior: 'smooth', block: 'start' })
               return
             }
             const sRect = scrollEl.getBoundingClientRect()
             const tRect = target.getBoundingClientRect()
-            const viewH = sRect.height
-            const targetH = tRect.height
             const maxScroll = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight)
-
-            // Desce o suficiente para o fundo das cartas-estrela entrar na tela.
-            const alignBottom =
-              scrollEl.scrollTop + (tRect.bottom - sRect.bottom) + padBottom
-            // Limite para não cortar o topo do bloco, se couber.
-            const alignTop =
-              scrollEl.scrollTop + (tRect.top - sRect.top) - padTop
-
-            let nextTop: number
-            if (targetH + padTop + padBottom <= viewH) {
-              // Intervalo que mantém o bloco inteiro visível: [alignBottom, alignTop]
-              const lo = Math.min(alignBottom, alignTop)
-              const hi = Math.max(alignBottom, alignTop)
-              nextTop = lo + (hi - lo) * 0.2
-            } else {
-              nextTop = alignTop
-            }
-
+            // Cartas-estrela ficam no topo do baralho: alinha o topo do bloco na tela.
+            const nextTop = scrollEl.scrollTop + (tRect.top - sRect.top) - padTop
             scrollEl.scrollTo({
               top: Math.max(0, Math.min(maxScroll, nextTop)),
               behavior: 'smooth',
@@ -1330,25 +1311,6 @@ export function DailyChallenges({
           </button>
         </p>
       ) : null}
-
-      <div className="deck-grid" role="list" aria-label="Rotina do dia">
-        {routineCards.map((card, index) => (
-          <DeckTile
-            key={card.challengeId}
-            card={card}
-            index={index}
-            nowMs={nowMs}
-            devMode={state.devMode}
-            devGameCardReplayEpoch={state.devGameCardReplayEpoch}
-            hidden={
-              (modalOpen && activeId === card.challengeId) ||
-              reviewView?.card.challengeId === card.challengeId
-            }
-            onOpen={(el) => openCard(card, el)}
-            onOpenReview={(kind, el) => openReview(card, index, kind, el)}
-          />
-        ))}
-      </div>
 
       <StarCardsFlightField
         active={showStarFlight}
@@ -1409,6 +1371,25 @@ export function DailyChallenges({
           </div>
         </section>
       ) : null}
+
+      <div className="deck-grid" role="list" aria-label="Rotina do dia">
+        {routineCards.map((card, index) => (
+          <DeckTile
+            key={card.challengeId}
+            card={card}
+            index={index}
+            nowMs={nowMs}
+            devMode={state.devMode}
+            devGameCardReplayEpoch={state.devGameCardReplayEpoch}
+            hidden={
+              (modalOpen && activeId === card.challengeId) ||
+              reviewView?.card.challengeId === card.challengeId
+            }
+            onOpen={(el) => openCard(card, el)}
+            onOpenReview={(kind, el) => openReview(card, index, kind, el)}
+          />
+        ))}
+      </div>
 
       {modalOpen && activeCard && cardOrigin && isGameCard(activeCard)
         ? createPortal(
@@ -1649,7 +1630,7 @@ function DeckTile({
     gameId === 'quiz' ||
     gameId === 'scratch-card'
   const entertainmentChallenge = roletaChallenge || skillChallenge
-  /** Todas as extras da base usam verso de carta-estrela. */
+  /** Todas as extras do topo usam verso de carta-estrela. */
   const gameStarBack = starExtra
   /** Estrelas não usam a borda verde pulsante das cartas da rotina. */
   const showCurrentGlow = canConfirm && !starExtra

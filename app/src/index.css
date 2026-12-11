@@ -7833,9 +7833,10 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .deck-stars-field {
-  margin-top: 0.85rem;
-  padding-top: 0.65rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  margin: 0 0 0.85rem;
+  padding: 0 0 0.65rem;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   position: relative;
   overflow: visible;
 }
@@ -8137,7 +8138,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   border-radius: 12px;
 }
 
-/* Cartas-estrela na base: 1 centralizada; 2 grandes em linha cheia; 3 compactas. */
+/* Cartas-estrela no topo do baralho: 1 centralizada; 2 grandes em linha cheia; 3 compactas. */
 .deck-grid--stars {
   gap: 0.55rem;
   padding: 2px 0;
