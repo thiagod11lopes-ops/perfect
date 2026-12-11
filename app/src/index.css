@@ -10111,15 +10111,44 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   overflow: hidden;
 }
 
-.game-card-modal-panel--workout-vision-embed .game-card-modal-body .day-game-embed--workout-vision,
-.phone-app .game-card-modal-panel--workout-vision-embed .game-card-modal-body .day-game-embed--workout-vision {
+.game-card-modal-panel--workout-vision-embed .game-card-modal-body .day-game-embed--workout-vision {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
   width: 100%;
-  height: 100%;
+  /* desktop: o painel não tem altura fixa, então o embed precisa de uma altura própria */
+  height: min(80dvh, 740px);
   min-height: 0;
   max-height: none;
+}
+
+.phone-app .game-card-modal-panel--workout-vision-embed .game-card-modal-body .day-game-embed--workout-vision {
+  height: 100%;
+}
+
+/* Fases intro / depois: também não herdam 250px/220px (cortavam o botão "Fazer agora") */
+.game-card-modal-panel--workout-vision:not(.game-card-modal-panel--workout-vision-embed) .game-card-modal-body,
+.phone-app .game-card-modal-panel--workout-vision:not(.game-card-modal-panel--workout-vision-embed) .game-card-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.game-card-modal-panel--workout-vision:not(.game-card-modal-panel--workout-vision-embed) .game-card-modal-body .day-game-embed--workout-vision,
+.phone-app .game-card-modal-panel--workout-vision:not(.game-card-modal-panel--workout-vision-embed) .game-card-modal-body .day-game-embed--workout-vision {
+  flex: none;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+
+.game-card-modal-panel--workout-vision:not(.game-card-modal-panel--workout-vision-embed) .wv-day-challenge .game-preview-shot {
+  max-height: 30vh;
 }
 
 .game-card-modal-panel--workout-vision-embed .wv-day-challenge--embed {
