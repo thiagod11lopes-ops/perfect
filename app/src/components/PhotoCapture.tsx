@@ -79,6 +79,7 @@ export function PhotoCapture({
   const [ready, setReady] = useState(false)
   const [camError, setCamError] = useState('')
   const [frozenShot, setFrozenShot] = useState<string | null>(null)
+  const [okPressed, setOkPressed] = useState(false)
   const copy = sceneCopy[scene]
   const scanning = verifyStatus === 'scanning'
   const approved = verifyStatus === 'approved'
@@ -97,8 +98,15 @@ export function PhotoCapture({
   const overlayOpen = state === 'starting' || state === 'live' || verifying
 
   useEffect(() => {
-    if (!preview && verifyStatus === 'idle') setFrozenShot(null)
+    if (!preview && verifyStatus === 'idle') {
+      setFrozenShot(null)
+      setOkPressed(false)
+    }
   }, [preview, verifyStatus])
+
+  useEffect(() => {
+    if (!decided) setOkPressed(false)
+  }, [decided])
 
   const stopStream = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop())
@@ -276,9 +284,14 @@ export function PhotoCapture({
                 </p>
                 <button
                   type="button"
-                  className="btn btn-primary btn-block"
+                  className={`btn btn-primary btn-block photo-verify-ok-btn${okPressed ? ' is-pressed' : ''}`}
                   data-photo-verify-ok
-                  onClick={() => onResultAck?.()}
+                  disabled={okPressed}
+                  onClick={() => {
+                    if (okPressed) return
+                    setOkPressed(true)
+                    window.setTimeout(() => onResultAck?.(), 280)
+                  }}
                 >
                   OK
                 </button>

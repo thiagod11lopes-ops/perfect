@@ -226,7 +226,6 @@ export function DailyChallenges({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [checkoutDraft, setCheckoutDraft] = useState<DailyRoutine | null>(null)
-  const [holdNotice, setHoldNotice] = useState('')
   /** idle → scanning (na câmera) → resultado na câmera → OK volta ao verso. */
   const [photoVerifyStatus, setPhotoVerifyStatus] = useState<PhotoVerifyStatus>('idle')
   const [photoVerifyMessage, setPhotoVerifyMessage] = useState('')
@@ -473,12 +472,10 @@ export function DailyChallenges({
       return
     }
     if (inflightRef.current.has(card.challengeId)) {
-      setHoldNotice('Essa foto ainda está sendo verificada. Aguarde um instante.')
       return
     }
     // Foto já enviada, aguardando o verificador voltar: nada a fazer na carta por enquanto.
     if (card.pendingVerification) {
-      setHoldNotice('Essa foto já foi enviada e será conferida assim que o verificador voltar.')
       return
     }
     // Análise antiga sem request em voo (ex.: reload) não pode travar o modal
@@ -537,7 +534,6 @@ export function DailyChallenges({
     // busy imediato: evita o toque do “Tirar foto” vazar para o backdrop e fechar a carta.
     setBusy(true)
     setError('')
-    setHoldNotice('')
     setPreview(dataUrl)
     setCapturedAt(shotAt)
     setPhotoVerifyMessage('')
@@ -668,9 +664,6 @@ export function DailyChallenges({
     if (pending) {
       completeCard(pending.card, pending.message, pending.thumbnail)
       return
-    }
-    if (photoVerifyStatus === 'held' || photoVerifyStatus === 'rejected') {
-      setHoldNotice(photoVerifyMessage)
     }
     finishCloseModal()
   }
@@ -1088,7 +1081,6 @@ export function DailyChallenges({
           aiMessage: verdict.message,
         })
         if (live) showOnCamera('held', verdict.message)
-        else setHoldNotice(verdict.message)
         return
       }
       if (verdict.approved) {
@@ -1114,7 +1106,6 @@ export function DailyChallenges({
           aiMessage: verdict.message,
         })
         if (live) showOnCamera('rejected', verdict.message)
-        else setHoldNotice(verdict.message)
       }
     } catch {
       if (gen === photoVerifyGenRef.current) await waitScanFloor()
@@ -1263,15 +1254,6 @@ export function DailyChallenges({
           <strong>Baralho finalizado</strong>
           <span className="muted">+{formatCoins(earned)} moedinhas hoje</span>
         </div>
-      ) : null}
-
-      {holdNotice ? (
-        <p className="deck-hold-notice" role="status">
-          {holdNotice}
-          <button type="button" className="deck-hold-notice-close" onClick={() => setHoldNotice('')}>
-            OK
-          </button>
-        </p>
       ) : null}
 
       <StarCardsFlightField

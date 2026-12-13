@@ -9097,6 +9097,34 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   color: #fff4e8;
 }
 
+.photo-verify-ok-btn {
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease,
+    filter 0.12s ease;
+}
+
+.photo-verify-ok-btn.is-pressed,
+.photo-verify-ok-btn:active:not(:disabled) {
+  animation: photo-verify-ok-press 0.28s ease forwards;
+}
+
+@keyframes photo-verify-ok-press {
+  0% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  35% {
+    transform: scale(0.92);
+    filter: brightness(0.88);
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+  100% {
+    transform: scale(0.96);
+    filter: brightness(1.08);
+  }
+}
+
 .photo-capture-viewfinder.is-scanning .photo-capture-shot {
   filter: saturate(1.05) contrast(1.05);
 }

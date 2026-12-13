@@ -74,9 +74,9 @@ await session('Servidor trava → timeout de 20 s → carta pendente', async ({ 
   const heldMsg = await page.locator('[data-photo-verify-message]').innerText()
   check('frase na câmera após timeout', /guardada|confer/i.test(heldMsg), heldMsg)
   await page.locator('[data-photo-verify-ok]').click()
-  await page.waitForTimeout(600)
+  await page.waitForTimeout(700)
   check('modal fechou após OK', (await page.locator('.deck-modal-scroll').count()) === 0)
-  check('aviso no verso', (await page.locator('.deck-hold-notice').count()) === 1)
+  check('sem aviso acima das cartas', (await page.locator('.deck-hold-notice').count()) === 0)
   const body = await page.locator('body').innerText()
   check('nenhuma mensagem técnica na tela', !/proxy|failed to fetch|aborted|http 5/i.test(body))
   check('chamou o servidor 1 vez', api.calls === 1, String(api.calls))
@@ -90,7 +90,12 @@ await session('Fechar o modal durante a espera e reabrir', async ({ page, api, c
   check('modal fecha mesmo durante a verificação', (await page.locator('.deck-modal-scroll').count()) === 0)
   await tile().click()
   await page.waitForTimeout(500)
-  check('reabrir avisa que ainda está verificando (sem nova chamada)', (await page.locator('.deck-hold-notice').innerText()).includes('sendo verificada') && api.calls === 1)
+  check(
+    'reabrir durante verificação não abre de novo (sem nova chamada)',
+    (await page.locator('.deck-modal-scroll').count()) === 0 &&
+      (await page.locator('.deck-hold-notice').count()) === 0 &&
+      api.calls === 1,
+  )
   await page.clock.runFor(22_000)
   await page.waitForTimeout(1000)
   const c = await card()
@@ -108,6 +113,8 @@ await session('Servidor 500: mensagem amigável em português', async ({ page, a
   const notice = await page.locator('[data-photo-verify-message]').innerText()
   check('mensagem amigável', /verificador|guardada|confer/i.test(notice) && !/500|proxy/i.test(notice), notice.replace(/\s+/g, ' '))
   await page.locator('[data-photo-verify-ok]').click()
+  await page.waitForTimeout(350)
+  check('sem aviso acima das cartas após OK', (await page.locator('.deck-hold-notice').count()) === 0)
 })
 
 await browser.close()

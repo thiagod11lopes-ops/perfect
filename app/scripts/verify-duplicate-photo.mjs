@@ -127,7 +127,7 @@ await page.locator('[data-photo-verify="rejected"]').waitFor({ timeout: 15_000 }
 const msg = (await page.locator('[data-photo-verify-message]').innerText()).toLowerCase()
 check('mensagem de foto repetida aparece', msg.includes('muito parecida'), '')
 await page.locator('[data-photo-verify-ok]').click()
-await page.waitForTimeout(600)
+await page.waitForTimeout(700)
 check('IA NÃO foi chamada para a repetida', api.calls === before, `calls=${api.calls}`)
 cards = await waterCards()
 check('carta continua ativa (sem perder moedas)', cards.find((c) => c.id === next.id)?.status === 'active')

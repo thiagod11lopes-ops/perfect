@@ -69,10 +69,11 @@ export async function takeLivePhoto(page, buffer) {
   await page.getByRole('button', { name: 'Tirar foto' }).click()
 }
 
-/** Confirma o resultado da conferência na tela da câmera (botão OK). */
+/** Confirma o resultado da conferência na tela da câmera (botão OK + animação). */
 export async function ackPhotoVerify(page, timeout = 25_000) {
   await page.locator('[data-photo-verify-ok]').waitFor({ timeout })
   await page.locator('[data-photo-verify-ok]').click()
+  await page.waitForTimeout(350)
 }
 
 /** Espera a animação + IA, confirma OK na câmera e a carta conclui. */

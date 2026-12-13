@@ -91,7 +91,7 @@ for (const failMode of ['500', 'abort', '429']) {
     const c1 = await card()
     check('carta fica pendente (não rejeitada)', c1.status === 'analyzing' && c1.pending, JSON.stringify(c1))
     check('modal fechou após guardar a foto', (await page.locator('.deck-modal-scroll').count()) === 0)
-    check('aviso amigável visível', (await page.locator('.deck-hold-notice').innerText()).includes('conferida'))
+    check('sem aviso acima das cartas', (await page.locator('.deck-hold-notice').count()) === 0)
     check('etiqueta "Verificação pendente" na carta', (await page.getByText('Verificação pendente').count()) > 0)
     // passa a janela de 30 min com a API ainda fora
     await page.clock.setFixedTime(at(2, 6, 40))

@@ -145,8 +145,10 @@ await session('Fluxo normal: câmera ao vivo, avisos, reprovação por líquido 
     check('reprovação na câmera mostra a cor e "não é água"', /amarelo/.test(bodyText) && /não é água/.test(bodyText), bodyText.split('\n')[0])
     check('foto inteira na conferência', await page.locator('[data-camera-overlay].is-shot').evaluate((el) => getComputedStyle(el.querySelector('.photo-camera-video')).objectFit) === 'contain')
     await page.locator('[data-photo-verify-ok]').click()
+    await page.waitForTimeout(350)
     await page.locator('.deck-modal-scroll').waitFor({ state: 'detached', timeout: 8_000 }).catch(() => undefined)
     check('modal fechou após OK', (await page.locator('.deck-modal-scroll').count()) === 0)
+    check('sem aviso acima das cartas', (await page.locator('.deck-hold-notice').count()) === 0)
     const c1 = await card()
     check('carta fica ativa (não conclui)', c1.status === 'active' || c1.status === 'analyzing', JSON.stringify(c1))
     const req = api.requests.at(-1)
@@ -165,6 +167,7 @@ await session('Fluxo normal: câmera ao vivo, avisos, reprovação por líquido 
     const okText = await page.locator('[data-photo-verify-message]').innerText()
     check('aprovação na câmera', /água/i.test(okText), okText)
     await page.locator('[data-photo-verify-ok]').click()
+    await page.waitForTimeout(350)
     await page.waitForFunction(
       () => {
         const s = JSON.parse(localStorage.getItem('zero-ao-topo-mvp-v1') || '{}')
