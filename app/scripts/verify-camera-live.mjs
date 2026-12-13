@@ -140,10 +140,13 @@ await session('Fluxo normal: câmera ao vivo, avisos, reprovação por líquido 
     check('câmera desligada depois da foto', (await liveTracks()) === 0)
     check('animação de conferência na câmera', (await page.locator('[data-photo-verify="scanning"]').count()) === 1)
     await page.clock.runFor(2_500)
-    await page.locator('.deck-hold-notice').waitFor({ timeout: 25_000 })
-    const bodyText = await page.locator('.deck-hold-notice').innerText()
-    check('reprovação no verso mostra a cor e "não é água"', /amarelo/.test(bodyText) && /não é água/.test(bodyText), bodyText.split('\n')[0])
-    check('modal fechou após reprova', (await page.locator('.deck-modal-scroll').count()) === 0)
+    await page.locator('[data-photo-verify="rejected"]').waitFor({ timeout: 25_000 })
+    const bodyText = await page.locator('[data-photo-verify-message]').innerText()
+    check('reprovação na câmera mostra a cor e "não é água"', /amarelo/.test(bodyText) && /não é água/.test(bodyText), bodyText.split('\n')[0])
+    check('foto inteira na conferência', await page.locator('[data-camera-overlay].is-shot').evaluate((el) => getComputedStyle(el.querySelector('.photo-camera-video')).objectFit) === 'contain')
+    await page.locator('[data-photo-verify-ok]').click()
+    await page.locator('.deck-modal-scroll').waitFor({ state: 'detached', timeout: 8_000 }).catch(() => undefined)
+    check('modal fechou após OK', (await page.locator('.deck-modal-scroll').count()) === 0)
     const c1 = await card()
     check('carta fica ativa (não conclui)', c1.status === 'active' || c1.status === 'analyzing', JSON.stringify(c1))
     const req = api.requests.at(-1)
@@ -158,6 +161,10 @@ await session('Fluxo normal: câmera ao vivo, avisos, reprovação por líquido 
     await page.getByRole('button', { name: 'Tirar foto' }).click()
     await page.locator('[data-photo-verify="scanning"]').waitFor()
     await page.clock.runFor(2_500)
+    await page.locator('[data-photo-verify="approved"]').waitFor({ timeout: 25_000 })
+    const okText = await page.locator('[data-photo-verify-message]').innerText()
+    check('aprovação na câmera', /água/i.test(okText), okText)
+    await page.locator('[data-photo-verify-ok]').click()
     await page.waitForFunction(
       () => {
         const s = JSON.parse(localStorage.getItem('zero-ao-topo-mvp-v1') || '{}')
@@ -170,7 +177,7 @@ await session('Fluxo normal: câmera ao vivo, avisos, reprovação por líquido 
       null,
       { timeout: 25_000 },
     )
-    check('modal fechou após aprovar', (await page.locator('.deck-modal-scroll').count()) === 0)
+    check('modal fechou após OK da aprovação', (await page.locator('.deck-modal-scroll').count()) === 0)
     const c2 = await card()
     check('nova foto aprovada → carta concluída com moedas', c2.status === 'completed' && c2.coins > 0, JSON.stringify(c2))
     check('nenhuma câmera ficou ligada', (await liveTracks()) === 0)

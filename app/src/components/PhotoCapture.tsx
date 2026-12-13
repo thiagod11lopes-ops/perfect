@@ -50,20 +50,25 @@ export function PhotoCapture({
   disabled = false,
   preview,
   verifyStatus = 'idle',
+  verifyMessage = '',
   allowGalleryImport = false,
   onCapture,
   onRetake: _onRetake,
   onDismiss,
+  onResultAck,
 }: {
   scene: PhotoScene
   disabled?: boolean
   preview: string | null
   verifyStatus?: PhotoVerifyStatus
+  verifyMessage?: string
   allowGalleryImport?: boolean
   onCapture: (dataUrl: string, capturedAt: number) => void
   onRetake: () => void
   /** Fecha a carta (verso) se a conferência já começou. */
   onDismiss?: () => void
+  /** Confirma o resultado na câmera e volta ao verso. */
+  onResultAck?: () => void
 }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -87,7 +92,8 @@ export function PhotoCapture({
     (scene === 'water' || scene === 'meal' || scene === 'workout' || scene === 'pre_gym')
   const canImport = importPreferred || canDevImport
   const shot = frozenShot || preview
-  const verifying = Boolean(shot) && (scanning || approved || rejected || held)
+  const decided = approved || rejected || held
+  const verifying = Boolean(shot) && (scanning || decided)
   const overlayOpen = state === 'starting' || state === 'live' || verifying
 
   useEffect(() => {
@@ -158,6 +164,10 @@ export function PhotoCapture({
   }
 
   const closeCamera = () => {
+    if (decided) {
+      onResultAck?.()
+      return
+    }
     openGenRef.current += 1
     stopStream()
     setReady(false)
@@ -165,7 +175,6 @@ export function PhotoCapture({
     if (verifying) {
       setFrozenShot(null)
       onDismiss?.()
-      return
     }
   }
 
@@ -206,7 +215,7 @@ export function PhotoCapture({
   const overlay = overlayOpen
     ? createPortal(
         <div
-          className={`photo-camera-overlay${cameraOverlayHost().classList.contains('phone-app') ? ' is-phone' : ' is-page'}`}
+          className={`photo-camera-overlay${cameraOverlayHost().classList.contains('phone-app') ? ' is-phone' : ' is-page'}${shot ? ' is-shot' : ''}${verifying ? ' is-verifying' : ''}`}
           role="dialog"
           aria-modal="true"
           aria-label="Câmera"
@@ -230,7 +239,7 @@ export function PhotoCapture({
             ) : (
               <div className="photo-camera-waiting">Abrindo câmera…</div>
             )}
-            <div className="photo-camera-grid" aria-hidden />
+            {!shot ? <div className="photo-camera-grid" aria-hidden /> : null}
             {scanning ? (
               <div className="photo-verify-overlay" data-photo-verify="scanning" aria-live="polite">
                 <div className="photo-verify-grid" aria-hidden />
@@ -248,38 +257,43 @@ export function PhotoCapture({
                 </p>
               </div>
             ) : null}
-            {approved ? (
-              <div className="photo-verify-overlay is-ok" data-photo-verify="approved" aria-live="polite">
-                <div className="photo-verify-stamp" aria-hidden>
-                  ✓
+            {decided ? (
+              <div
+                className={`photo-verify-result${approved ? ' is-ok' : rejected ? ' is-bad' : ' is-held'}`}
+                data-photo-verify={approved ? 'approved' : rejected ? 'rejected' : 'held'}
+                aria-live="polite"
+              >
+                <div className={`photo-verify-stamp${rejected ? ' is-bad' : held ? ' is-held' : ''}`} aria-hidden>
+                  {approved ? '✓' : rejected ? '✕' : '…'}
                 </div>
-                <p className="photo-verify-label is-ok">Imagem aprovada</p>
+                <p className="photo-verify-result-msg" data-photo-verify-message>
+                  {verifyMessage ||
+                    (approved
+                      ? 'Imagem aprovada.'
+                      : rejected
+                        ? 'A foto não foi aprovada.'
+                        : 'Foto guardada. A conferência continua depois.')}
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-block"
+                  data-photo-verify-ok
+                  onClick={() => onResultAck?.()}
+                >
+                  OK
+                </button>
               </div>
             ) : null}
-            {rejected ? (
-              <div className="photo-verify-overlay is-bad" data-photo-verify="rejected" aria-live="polite">
-                <div className="photo-verify-stamp is-bad" aria-hidden>
-                  ✕
-                </div>
-                <p className="photo-verify-label is-bad">Não aprovada</p>
-              </div>
-            ) : null}
-            {held ? (
-              <div className="photo-verify-overlay is-held" data-photo-verify="held" aria-live="polite">
-                <div className="photo-verify-stamp is-held" aria-hidden>
-                  …
-                </div>
-                <p className="photo-verify-label is-held">Foto guardada · conferência depois</p>
-              </div>
-            ) : null}
-            <button
-              type="button"
-              className="photo-camera-close"
-              aria-label="Fechar câmera"
-              onClick={closeCamera}
-            >
-              ✕
-            </button>
+            {decided ? null : (
+              <button
+                type="button"
+                className="photo-camera-close"
+                aria-label="Fechar câmera"
+                onClick={closeCamera}
+              >
+                ✕
+              </button>
+            )}
             {!shot ? (
               <button
                 type="button"

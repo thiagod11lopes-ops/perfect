@@ -69,7 +69,13 @@ export async function takeLivePhoto(page, buffer) {
   await page.getByRole('button', { name: 'Tirar foto' }).click()
 }
 
-/** Espera a animação + IA aprovarem a foto (a carta conclui sozinha e volta ao verso). */
+/** Confirma o resultado da conferência na tela da câmera (botão OK). */
+export async function ackPhotoVerify(page, timeout = 25_000) {
+  await page.locator('[data-photo-verify-ok]').waitFor({ timeout })
+  await page.locator('[data-photo-verify-ok]').click()
+}
+
+/** Espera a animação + IA, confirma OK na câmera e a carta conclui. */
 export async function waitPhotoApproved(page, timeout = 25_000) {
   // Piso da animação (~2,2s) usa setTimeout — com page.clock instalado precisa avançar.
   try {
@@ -77,6 +83,7 @@ export async function waitPhotoApproved(page, timeout = 25_000) {
   } catch {
     /* clock não instalado nesta página */
   }
+  await ackPhotoVerify(page, timeout)
   await page.waitForFunction(
     () => {
       const s = JSON.parse(localStorage.getItem('zero-ao-topo-mvp-v1') || '{}')
@@ -89,7 +96,7 @@ export async function waitPhotoApproved(page, timeout = 25_000) {
   )
 }
 
-/** Foto aprovada: a carta já conclui sozinha; só espera o verso atualizar. */
+/** Foto aprovada: OK na câmera e espera o verso atualizar. */
 export async function concludeApprovedPhoto(page, timeout = 25_000) {
   await waitPhotoApproved(page, timeout)
 }

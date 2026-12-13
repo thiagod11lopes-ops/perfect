@@ -8684,6 +8684,22 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   background: #050506;
 }
 
+.photo-camera-overlay.is-verifying,
+.photo-camera-overlay.is-shot {
+  background: #000;
+}
+
+.photo-camera-overlay.is-verifying .photo-camera-frame,
+.photo-camera-overlay.is-shot .photo-camera-frame {
+  border: 0;
+  box-shadow: none;
+}
+
+.photo-camera-overlay.is-shot .photo-camera-video,
+.photo-camera-overlay.is-verifying .photo-capture-shot {
+  object-fit: contain;
+}
+
 .photo-camera-overlay.is-phone {
   position: absolute;
 }
@@ -9044,6 +9060,41 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 .photo-verify-label.is-held {
   color: #ffe7c8;
   border-color: rgba(255, 180, 100, 0.5);
+}
+
+.photo-verify-result {
+  position: absolute;
+  left: 0.85rem;
+  right: 0.85rem;
+  bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1rem 0.95rem;
+  border-radius: 18px;
+  background: rgba(8, 6, 4, 0.9);
+  border: 1px solid rgba(255, 180, 100, 0.32);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(14px);
+}
+
+.photo-verify-result.is-ok {
+  border-color: rgba(80, 220, 140, 0.45);
+}
+
+.photo-verify-result.is-bad {
+  border-color: rgba(240, 120, 100, 0.45);
+}
+
+.photo-verify-result-msg {
+  margin: 0;
+  max-width: 36ch;
+  text-align: center;
+  font-size: 0.92rem;
+  font-weight: 650;
+  line-height: 1.4;
+  color: #fff4e8;
 }
 
 .photo-capture-viewfinder.is-scanning .photo-capture-shot {

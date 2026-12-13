@@ -100,6 +100,8 @@ await page.waitForTimeout(700)
 const photo = await page.screenshot()
 await takeLivePhoto(page, photo)
 await page.clock.runFor(3_000)
+await page.locator('[data-photo-verify-ok]').waitFor({ timeout: 15_000 })
+await page.locator('[data-photo-verify-ok]').click()
 await page
   .waitForFunction(
     () => {

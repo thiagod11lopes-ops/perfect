@@ -72,7 +72,11 @@ async function session(label, body) {
       },
       { timeout: 25_000 },
     )
-    await page.waitForTimeout(400)
+    const okBtn = page.locator('[data-photo-verify-ok]')
+    if ((await okBtn.count()) > 0) {
+      await okBtn.click()
+      await page.waitForTimeout(500)
+    }
   }
   console.log(`\n== ${label}`)
   await body({ page, at, api, card, openAndPhoto, waitPending })
