@@ -1,0 +1,29 @@
+﻿# Pesado / irrelevante para o Agent (economiza tokens)
+Vídeos/
+**/*.mp4
+**/*.mov
+**/*.pdf
+_audit_extract/
+vite-ci.log
+**/playwright-report/
+**/test-results/
+app/dist-e2e/
+app/scripts/demo-coin-celeb-*.png
+
+# Builds e deps
+**/node_modules/
+**/dist/
+**/dist-ssr/
+**/.vite/
+**/.firebase/
+app/android/
+app/ios/
+app/public/games/
+
+# Subprojetos embutidos: só quando a tarefa for neles
+Doodle-Jump-master/
+neonophis-main/
+Slotmachine_react-master/
+workout-vision-main/
+perfect-snake-phone/
+workers/

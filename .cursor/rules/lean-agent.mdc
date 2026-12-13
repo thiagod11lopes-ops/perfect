@@ -1,0 +1,14 @@
+---
+description: Economiza tokens sem impedir alterações pedidas pelo usuário
+alwaysApply: true
+---
+
+# Agent enxuto (PERFECT)
+
+- Faça só o que o usuário pediu. Não explore o repo “por garantia”.
+- Prefira Grep/Read no arquivo certo; evite varrer pastas grandes ou abrir CSS/JS de build.
+- Não rode E2E/CI inteiro a menos que o usuário peça ou a mudança seja claramente de fluxo de foto/carta.
+- Não lance subagents/Task em paralelo salvo bloqueio real; um fluxo linear costuma bastar.
+- Respostas curtas. Sem recapitulário longo.
+- Commits/push: só quando a regra do projeto ou o usuário pedirem (ex.: “ok”).
+- Ignore Vídeos/, PDFs, android/ios, games embutidos e demos — a não ser que a tarefa cite isso.
