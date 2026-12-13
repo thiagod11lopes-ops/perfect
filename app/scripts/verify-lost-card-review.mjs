@@ -1,4 +1,4 @@
-// Carta perdida: tarja vermelha, abre só para consulta (sem captura) e mostra o conteúdo (cardápio).
+// Carta perdida: tarja vermelha, abre só para consulta (sem captura) e mostra frase curta.
 import { chromium } from 'playwright'
 import { fillSignupAndAccept } from './_onboard.mjs'
 
@@ -37,9 +37,10 @@ await modal.waitFor({ timeout: 5000 }).catch(() => fail('modal de consulta não 
 await page.waitForTimeout(700)
 const text = await modal.innerText()
 if (!/Carta Perdida/i.test(text)) fail('modal sem status "Carta Perdida"')
-if (!/Cardápio/i.test(text)) fail('modal da carta perdida sem cardápio')
-if ((await modal.locator('.food-line').count()) < 2) fail('cardápio sem itens')
-if (await page.getByText(/Tire a foto/i).count()) fail('carta perdida permite captura de foto')
+const lostBrief = await modal.locator('.deck-brief__text').getAttribute('aria-label')
+if (!/enquadrando a refeição/i.test(lostBrief || '')) fail(`modal da carta perdida sem frase curta: ${lostBrief}`)
+if ((await modal.locator('.food-line').count()) > 0) fail('carta perdida ainda mostra cardápio')
+if (await page.getByRole('button', { name: 'Abrir câmera' }).count()) fail('carta perdida permite captura de foto')
 if (await page.locator('input[type="file"]').count()) fail('carta perdida tem campo de foto')
 if (SHOTS) await page.screenshot({ path: '.tmp-lost-modal.png' })
 await page.locator('.deck-modal-actions').getByRole('button', { name: 'Fechar' }).click()
@@ -54,8 +55,9 @@ await almoco.scrollIntoViewIfNeeded()
 await almoco.click()
 await page.locator('.deck-modal-scroll').waitFor({ timeout: 5000 })
 await page.waitForTimeout(700)
-const active = await page.locator('.deck-modal-scroll').innerText()
-if (!/Cardápio/i.test(active)) fail('carta ativa de refeição sem cardápio')
+const activeBrief = await page.locator('.deck-brief__text').getAttribute('aria-label')
+if (!/enquadrando a refeição/i.test(activeBrief || '')) fail(`carta ativa de refeição sem frase curta: ${activeBrief}`)
+if ((await page.locator('.deck-modal-scroll .food-line').count()) > 0) fail('carta ativa ainda mostra cardápio')
 
 await browser.close()
 console.log('OK')
