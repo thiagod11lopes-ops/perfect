@@ -88,7 +88,6 @@ export function GameCardModal({
   const [skillPhase, setSkillPhase] = useState<NeonophisPhase>('intro')
   const [memoryPhase, setMemoryPhase] = useState<MemoryMatchPhase>('intro')
   const [memoryBusy, setMemoryBusy] = useState(false)
-  const [wordSearchBusy, setWordSearchBusy] = useState(false)
   const [quizBusy, setQuizBusy] = useState(false)
   const [scratchBusy, setScratchBusy] = useState(false)
   const [flipUnflipping, setFlipUnflipping] = useState(false)
@@ -124,7 +123,6 @@ export function GameCardModal({
     wvBusy ||
     skillBusy ||
     memoryBusy ||
-    wordSearchBusy ||
     quizBusy ||
     scratchBusy
   const pocketGameHeader = isWordSearchCard || isQuizCard || isScratchCard
@@ -143,7 +141,6 @@ export function GameCardModal({
     setSkillPhase('intro')
     setMemoryPhase('intro')
     setMemoryBusy(false)
-    setWordSearchBusy(false)
     setQuizBusy(false)
     setScratchBusy(false)
     setFlipUnflipping(false)
@@ -396,11 +393,10 @@ export function GameCardModal({
             onQuizWin={onQuizWin}
             onQuizLose={handleQuizLoseFromQuiz}
             onBusyChange={(next) => {
-              // Desafio do dia: o usuário pode sempre fechar a carta (X); ela continua pendente.
-              if (isWorkoutVisionCard) setWvBusy(false)
-              else if (isSkillCard) setSkillBusy(next)
+              // Desafio do dia e caça-palavras: o X sempre fecha o modal.
+              if (isWorkoutVisionCard || isWordSearchCard) return
+              if (isSkillCard) setSkillBusy(next)
               else if (isMemoryCard) setMemoryBusy(next)
-              else if (isWordSearchCard) setWordSearchBusy(next)
               else if (isQuizCard) setQuizBusy(next)
               else if (isScratchCard) setScratchBusy(next)
               else setRouletteBusy(next)

@@ -53,7 +53,6 @@ import {
   isFreePlayStarCard,
   isGameCard,
   isStarExtraCard,
-  isStoryStarCard,
   isWorkoutVisionCard,
   mergeRoutineWithStarCards,
 } from '../data/dayGames'
@@ -1866,13 +1865,6 @@ function CardModal({
               </div>
             </div>
 
-            {card.proofHint.trim() && !isStoryStarCard(card) ? (
-              <p className="proof-hint deck-brief-hint">
-                <span className="deck-brief-hint__label">Dica</span>
-                <span>{card.proofHint}</span>
-              </p>
-            ) : null}
-
             <div className="deck-modal-main">
               {isCheckout && checkoutDraft && checkoutWeekday != null ? (
                 <CheckoutRoutineForm
@@ -1911,7 +1903,13 @@ function CardModal({
                   preview={preview}
                   verifyStatus={photoVerifyStatus}
                   allowGalleryImport={
-                    allowGalleryImport && (card.kind === 'agua' || card.kind === 'dieta')
+                    import.meta.env.DEV &&
+                    allowGalleryImport &&
+                    (card.kind === 'agua' ||
+                      card.kind === 'dieta' ||
+                      card.kind === 'treino' ||
+                      card.challengeId.includes('caminho-treino') ||
+                      card.challengeId.includes('estrela-pre-treino'))
                   }
                   onCapture={onCapture}
                   onRetake={onRetake}
@@ -2030,15 +2028,6 @@ function ReviewCardModal({
                 </p>
               </div>
             </div>
-
-            {card.proofHint.trim() && !isStoryStarCard(card) ? (
-              <p className="proof-hint deck-brief-hint">
-                <span className="deck-brief-hint__label">
-                  {isDone ? 'Comprovante' : 'Comprovante esperado'}
-                </span>
-                <span>{card.proofHint}</span>
-              </p>
-            ) : null}
 
             <div className="deck-modal-main">
               {card.photoDataUrl ? (

@@ -24,7 +24,7 @@ check(
     !/\bcapture=/.test(src),
 )
 check('PhotoCapture usa getUserMedia', src.includes('getUserMedia'))
-check('foto de teste só em build de desenvolvimento', /import\.meta\.env\.DEV/.test(src))
+check('sem botão de foto de teste', !src.includes('Foto de teste'))
 
 const browser = await chromium.launch({
   args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
@@ -101,16 +101,19 @@ await session('Fluxo normal: câmera ao vivo, avisos, reprovação por líquido 
       /foto é real/i.test(waterNote) && /mostra água/i.test(waterNote) && /não mede ml/i.test(waterNote) && /sem galeria/i.test(waterNote),
       waterNote,
     )
-    check('dica: foto de cima com a garrafa aberta', /de cima/i.test(await page.locator('.photo-capture-empty').innerText()) && /garrafa aberta/i.test(await page.locator('.photo-capture-empty').innerText()))
+    check('sem retângulo vazio da câmera na carta', (await page.locator('.photo-capture-empty').count()) === 0)
+    check('preview só depois da foto', (await page.locator('.photo-capture-viewfinder').count()) === 0)
     check('aviso único na água (sem nota duplicada)', (await page.locator('[data-photo-note="live-only"]').count()) === 0)
     check('concluir ausente sem foto', (await page.locator('[data-conclude-approved]').count()) === 0)
 
     api.mode = 'reject'
     await page.getByRole('button', { name: 'Abrir câmera' }).click()
+    await page.locator('[data-camera-overlay]').waitFor()
     const shutter = page.getByRole('button', { name: 'Tirar foto' })
     await shutter.waitFor()
     const dims = await page.locator('video.photo-capture-video').evaluate((v) => ({ w: v.videoWidth, h: v.videoHeight }))
     check('vídeo ao vivo aparece com imagem', dims.w > 0 && dims.h > 0, JSON.stringify(dims))
+    check('borda e grade da câmera', (await page.locator('.photo-camera-grid').count()) === 1 && (await page.locator('.photo-camera-frame').count()) === 1)
     check('1 faixa de câmera ativa', (await liveTracks()) === 1)
     check('concluir ainda ausente com câmera aberta', (await page.locator('[data-conclude-approved]').count()) === 0)
 
@@ -152,6 +155,9 @@ await session('Fechar o cartão com a câmera ligada desliga a câmera', {
     await page.getByRole('button', { name: 'Abrir câmera' }).click()
     await page.getByRole('button', { name: 'Tirar foto' }).waitFor()
     check('câmera ligada', (await liveTracks()) === 1)
+    await page.getByRole('button', { name: 'Fechar câmera' }).click()
+    await page.waitForTimeout(400)
+    check('X da câmera desliga a câmera', (await liveTracks()) === 0)
     await page.locator('.deck-modal-close').click()
     await page.waitForTimeout(1200)
     check('ao fechar o cartão a câmera desliga', (await liveTracks()) === 0)

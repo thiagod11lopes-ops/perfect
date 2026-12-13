@@ -35,6 +35,26 @@ function lineFromSelection(
   return cells
 }
 
+/** Reta de 8 direções da âncora até a célula atual, com as letras do meio. */
+function cellsOnStraightLine(
+  a: { r: number; c: number },
+  b: { r: number; c: number },
+): { r: number; c: number }[] | null {
+  const dr = b.r - a.r
+  const dc = b.c - a.c
+  const adr = Math.abs(dr)
+  const adc = Math.abs(dc)
+  if (adr !== 0 && adc !== 0 && adr !== adc) return null
+  const steps = Math.max(adr, adc)
+  const sr = Math.sign(dr)
+  const sc = Math.sign(dc)
+  const cells: { r: number; c: number }[] = []
+  for (let i = 0; i <= steps; i++) {
+    cells.push({ r: a.r + sr * i, c: a.c + sc * i })
+  }
+  return cells
+}
+
 export function WordSearchBoard({ levelDef, sessionKey, onWin }: Props) {
   const puzzle = useMemo(
     () => buildWordSearchPuzzle(levelDef, sessionKey),
@@ -46,6 +66,8 @@ export function WordSearchBoard({ levelDef, sessionKey, onWin }: Props) {
   const [badFlash, setBadFlash] = useState<Set<CellKey>>(() => new Set())
   const [revealGlow, setRevealGlow] = useState<Set<CellKey>>(() => new Set())
   const dragging = useRef(false)
+  const pathRef = useRef<{ r: number; c: number }[]>([])
+  const dragCleanupRef = useRef<(() => void) | null>(null)
   const gridRef = useRef<HTMLDivElement>(null)
   const revealTimerRef = useRef<number | null>(null)
   const [listFontPx, setListFontPx] = useState<number | null>(null)
@@ -54,6 +76,10 @@ export function WordSearchBoard({ levelDef, sessionKey, onWin }: Props) {
   onWinRef.current = onWin
 
   useEffect(() => {
+    dragging.current = false
+    dragCleanupRef.current?.()
+    dragCleanupRef.current = null
+    pathRef.current = []
     setFound(new Set())
     setActivePath([])
     setSnapOn(true)
@@ -114,42 +140,97 @@ export function WordSearchBoard({ levelDef, sessionKey, onWin }: Props) {
     [found, gridMap, levelDef.reward, puzzle.words],
   )
 
-  const appendCell = (r: number, c: number) => {
-    setActivePath((prev) => {
-      const exists = prev.some((p) => p.r === r && p.c === c)
-      if (exists) return prev
-      if (!prev.length) return [{ r, c }]
-      const line = lineFromSelection([...prev, { r, c }])
-      return line ?? prev
-    })
+  const tryCompleteRef = useRef(tryComplete)
+  tryCompleteRef.current = tryComplete
+
+  const commitPath = (path: { r: number; c: number }[]) => {
+    pathRef.current = path
+    setActivePath(path)
   }
 
-  const onPointerDown = (r: number, c: number) => {
-    dragging.current = true
-    setActivePath([{ r, c }])
+  const samePath = (
+    a: { r: number; c: number }[],
+    b: { r: number; c: number }[],
+  ) => a.length === b.length && a.every((cell, i) => cell.r === b[i]!.r && cell.c === b[i]!.c)
+
+  /** Célula sob o dedo. No toque, pointerenter não dispara ao deslizar. */
+  const cellUnderPoint = (x: number, y: number) => {
+    const grid = gridRef.current
+    if (!grid) return null
+    const cells = grid.querySelectorAll<HTMLElement>('[data-ws-r]')
+    for (const cell of cells) {
+      const box = cell.getBoundingClientRect()
+      if (x >= box.left && x < box.right && y >= box.top && y < box.bottom) {
+        const r = Number(cell.dataset.wsR)
+        const c = Number(cell.dataset.wsC)
+        if (Number.isFinite(r) && Number.isFinite(c)) return { r, c }
+      }
+    }
+    return null
   }
 
-  const onPointerEnter = (r: number, c: number) => {
-    if (!dragging.current) return
-    appendCell(r, c)
+  const extendTo = (cell: { r: number; c: number }) => {
+    const prev = pathRef.current
+    const anchor = prev[0] ?? cell
+    const line = cellsOnStraightLine(anchor, cell)
+    if (!line || samePath(prev, line)) return
+    commitPath(line)
   }
 
-  const endDrag = () => {
+  const finishDrag = () => {
+    dragCleanupRef.current?.()
+    dragCleanupRef.current = null
     if (!dragging.current) return
     dragging.current = false
-    tryComplete(activePath)
+    const path = pathRef.current
+    pathRef.current = []
     setActivePath([])
+    tryCompleteRef.current(path)
+  }
+
+  const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    if (dragging.current) return
+    const r = Number(e.currentTarget.dataset.wsR)
+    const c = Number(e.currentTarget.dataset.wsC)
+    if (!Number.isFinite(r) || !Number.isFinite(c)) return
+    e.preventDefault()
+    dragging.current = true
+    commitPath([{ r, c }])
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    } catch {
+      /* WebView sem captura: o listener da janela ainda acompanha o dedo. */
+    }
+
+    const pointerId = e.pointerId
+    const onMove = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId || !dragging.current) return
+      if (ev.cancelable) ev.preventDefault()
+      const hit = cellUnderPoint(ev.clientX, ev.clientY)
+      if (hit) extendTo(hit)
+    }
+    const onUp = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return
+      finishDrag()
+    }
+    window.addEventListener('pointermove', onMove, { passive: false })
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+    dragCleanupRef.current = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+    }
   }
 
   useEffect(() => {
-    const up = () => endDrag()
-    window.addEventListener('pointerup', up)
-    window.addEventListener('pointercancel', up)
     return () => {
-      window.removeEventListener('pointerup', up)
-      window.removeEventListener('pointercancel', up)
+      dragging.current = false
+      dragCleanupRef.current?.()
+      dragCleanupRef.current = null
     }
-  })
+  }, [])
 
   useEffect(() => {
     const onReveal = () => {
@@ -261,11 +342,10 @@ export function WordSearchBoard({ levelDef, sessionKey, onWin }: Props) {
                   type="button"
                   className={`wordsearch-cell${isActive ? ' is-active' : ''}${isFound ? ' is-found' : ''}${isBad ? ' is-bad' : ''}${isReveal ? ' is-reveal' : ''}${snapOn ? ` is-chaos-${chaos}` : ' is-settled'}`}
                   style={{ ['--ws-delay' as string]: `${(r * puzzle.cols + c) * 18}ms` }}
-                  onPointerDown={(e) => {
-                    e.preventDefault()
-                    onPointerDown(r, c)
-                  }}
-                  onPointerEnter={() => onPointerEnter(r, c)}
+                  data-ws-r={r}
+                  data-ws-c={c}
+                  onPointerDown={onPointerDown}
+                  onContextMenu={(e) => e.preventDefault()}
                   aria-label={letter}
                 >
                   {letter}

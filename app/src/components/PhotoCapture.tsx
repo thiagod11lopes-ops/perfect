@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { fileToResizedDataUrl, videoFrameToResizedDataUrl } from '../utils/imageResize'
 import type { PhotoScene } from '../utils/photoScene'
 
@@ -8,7 +9,6 @@ const sceneCopy: Record<PhotoScene, { label: string; hint: string; note?: string
   water: {
     label: 'Foto da água',
     hint: 'Fotografe de cima, com a garrafa aberta, mostrando a água por dentro.',
-    // Confere água real, não mede ml; foto só ao vivo (sem galeria).
     note: 'Confere se a foto é real e mostra água. Não mede ml. Tirada na hora, sem galeria.',
   },
   pre_gym: {
@@ -23,7 +23,6 @@ const sceneCopy: Record<PhotoScene, { label: string; hint: string; note?: string
   habit: { label: 'Foto do check-in', hint: 'Tire uma foto que comprove a missão.' },
 }
 
-/** Aviso fixo nas demais cartas: a prova é só a câmera ao vivo, nunca a galeria. */
 const LIVE_ONLY_NOTE = 'Foto na hora, com a câmera do aparelho — sem galeria.'
 
 export type PhotoVerifyStatus = 'idle' | 'scanning' | 'approved' | 'rejected' | 'held'
@@ -42,12 +41,15 @@ function cameraErrorMessage(err: unknown): string {
   return 'Não consegui abrir a câmera. Tente de novo.'
 }
 
+function cameraOverlayHost(): HTMLElement {
+  return document.querySelector<HTMLElement>('.phone-app') ?? document.body
+}
+
 export function PhotoCapture({
   scene,
   disabled = false,
   preview,
   verifyStatus = 'idle',
-  /** Modo administrador: permite importar arquivo (água/alimentação) além da câmera. */
   allowGalleryImport = false,
   onCapture,
   onRetake,
@@ -55,7 +57,6 @@ export function PhotoCapture({
   scene: PhotoScene
   disabled?: boolean
   preview: string | null
-  /** Animação de conferência em cima da foto (após o clique em Tirar foto). */
   verifyStatus?: PhotoVerifyStatus
   allowGalleryImport?: boolean
   onCapture: (dataUrl: string, capturedAt: number) => void
@@ -65,6 +66,7 @@ export function PhotoCapture({
   const streamRef = useRef<MediaStream | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const mountedRef = useRef(true)
+  const openGenRef = useRef(0)
   const [state, setState] = useState<'off' | 'starting' | 'live'>('off')
   const [ready, setReady] = useState(false)
   const [camError, setCamError] = useState('')
@@ -74,9 +76,13 @@ export function PhotoCapture({
   const rejected = verifyStatus === 'rejected'
   const held = verifyStatus === 'held'
   const blocked = disabled || scanning
-  const canImport =
-    scene === 'story' || (allowGalleryImport && (scene === 'water' || scene === 'meal'))
   const importPreferred = scene === 'story'
+  const canDevImport =
+    import.meta.env.DEV &&
+    allowGalleryImport &&
+    (scene === 'water' || scene === 'meal' || scene === 'workout' || scene === 'pre_gym')
+  const canImport = importPreferred || canDevImport
+  const overlayOpen = (state === 'starting' || state === 'live') && !preview
 
   const stopStream = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop())
@@ -92,7 +98,6 @@ export function PhotoCapture({
     }
   }, [stopStream])
 
-  // Liga o fluxo da câmera no <video> assim que ele existe.
   useEffect(() => {
     if (state !== 'live') return
     const video = videoRef.current
@@ -112,13 +117,14 @@ export function PhotoCapture({
       )
       return
     }
+    const gen = ++openGenRef.current
     setState('starting')
     try {
       const stream = await media.getUserMedia({
         video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } },
         audio: false,
       })
-      if (!mountedRef.current) {
+      if (!mountedRef.current || gen !== openGenRef.current) {
         stream.getTracks().forEach((t) => t.stop())
         return
       }
@@ -142,6 +148,7 @@ export function PhotoCapture({
   }
 
   const closeCamera = () => {
+    openGenRef.current += 1
     stopStream()
     setReady(false)
     setState('off')
@@ -159,14 +166,6 @@ export function PhotoCapture({
     } catch (err) {
       setCamError(err instanceof Error ? err.message : 'Não consegui tirar a foto. Tente de novo.')
     }
-  }
-
-  const captureTestPhoto = async () => {
-    if (!import.meta.env.DEV || blocked) return
-    const { renderSimPhoto } = await import('../dev/simPhoto')
-    const stamp = new Date().toLocaleTimeString('pt-BR')
-    const dataUrl = renderSimPhoto(scene, stamp)
-    if (dataUrl) onCapture(dataUrl, Date.now())
   }
 
   const importFromFile = async (file: File | undefined) => {
@@ -187,87 +186,114 @@ export function PhotoCapture({
     }
   }
 
-  const cameraOn = state !== 'off' && !preview
+  const overlay = overlayOpen
+    ? createPortal(
+        <div
+          className={`photo-camera-overlay${cameraOverlayHost().classList.contains('phone-app') ? ' is-phone' : ' is-page'}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Câmera"
+          data-camera-overlay
+        >
+          <div className="photo-camera-frame">
+            {state === 'live' ? (
+              <video
+                ref={videoRef}
+                className="photo-capture-video photo-camera-video"
+                autoPlay
+                playsInline
+                muted
+                aria-label="Câmera ao vivo"
+                onPlaying={() => setReady(true)}
+                onLoadedData={() => setReady(true)}
+              />
+            ) : (
+              <div className="photo-camera-waiting">Abrindo câmera…</div>
+            )}
+            <div className="photo-camera-grid" aria-hidden />
+            <button
+              type="button"
+              className="photo-camera-close"
+              aria-label="Fechar câmera"
+              onClick={closeCamera}
+            >
+              ✕
+            </button>
+            <button
+              type="button"
+              className="photo-camera-shutter"
+              aria-label="Tirar foto"
+              disabled={blocked || state !== 'live' || !ready}
+              onClick={takePhoto}
+            >
+              <span className="photo-camera-shutter-ring" aria-hidden />
+            </button>
+          </div>
+        </div>,
+        cameraOverlayHost(),
+      )
+    : null
 
   return (
     <div
-      className={`photo-capture${blocked ? ' is-disabled' : ''}`}
+      className={`photo-capture${blocked ? ' is-disabled' : ''}${preview ? '' : ' is-compact'}`}
       data-camera-state={state}
       data-admin-import={canImport ? '1' : '0'}
     >
-      <div className="photo-capture-top">
-        <span className="photo-capture-badge">{copy.label}</span>
-      </div>
+      {overlay}
 
-      <div
-        className={`photo-capture-viewfinder${scanning ? ' is-scanning' : ''}${approved ? ' is-approved' : ''}${rejected ? ' is-rejected' : ''}${held ? ' is-held' : ''}`}
-        aria-label={copy.hint}
-        data-verify-status={verifyStatus}
-      >
-        {preview ? (
+      {preview ? (
+        <div
+          className={`photo-capture-viewfinder${scanning ? ' is-scanning' : ''}${approved ? ' is-approved' : ''}${rejected ? ' is-rejected' : ''}${held ? ' is-held' : ''}`}
+          aria-label={copy.hint}
+          data-verify-status={verifyStatus}
+        >
           <img className="photo-capture-shot" src={preview} alt="Foto tirada" />
-        ) : cameraOn ? (
-          <video
-            ref={videoRef}
-            className="photo-capture-video"
-            autoPlay
-            playsInline
-            muted
-            aria-label="Câmera ao vivo"
-            onPlaying={() => setReady(true)}
-            onLoadedData={() => setReady(true)}
-          />
-        ) : (
-          <div className="photo-capture-empty">
-            <span className="photo-capture-icon" aria-hidden>
-              📷
-            </span>
-            <p>{copy.hint}</p>
-          </div>
-        )}
-        <div className="photo-capture-frame" aria-hidden />
-        {preview && scanning ? (
-          <div className="photo-verify-overlay" data-photo-verify="scanning" aria-live="polite">
-            <div className="photo-verify-grid" aria-hidden />
-            <div className="photo-verify-beam" aria-hidden />
-            <div className="photo-verify-ring" aria-hidden />
-            <div className="photo-verify-corners" aria-hidden>
-              <span />
-              <span />
-              <span />
-              <span />
+          {scanning ? (
+            <div className="photo-verify-overlay" data-photo-verify="scanning" aria-live="polite">
+              <div className="photo-verify-grid" aria-hidden />
+              <div className="photo-verify-beam" aria-hidden />
+              <div className="photo-verify-ring" aria-hidden />
+              <div className="photo-verify-corners" aria-hidden>
+                <span />
+                <span />
+                <span />
+                <span />
+              </div>
+              <p className="photo-verify-label">
+                <span className="photo-verify-pulse" aria-hidden />
+                Conferindo imagem…
+              </p>
             </div>
-            <p className="photo-verify-label">
-              <span className="photo-verify-pulse" aria-hidden />
-              Conferindo imagem…
-            </p>
-          </div>
-        ) : null}
-        {preview && approved ? (
-          <div className="photo-verify-overlay is-ok" data-photo-verify="approved" aria-live="polite">
-            <div className="photo-verify-stamp" aria-hidden>
-              ✓
+          ) : null}
+          {approved ? (
+            <div className="photo-verify-overlay is-ok" data-photo-verify="approved" aria-live="polite">
+              <div className="photo-verify-stamp" aria-hidden>
+                ✓
+              </div>
+              <p className="photo-verify-label is-ok">Imagem aprovada</p>
             </div>
-            <p className="photo-verify-label is-ok">Imagem aprovada</p>
-          </div>
-        ) : null}
-        {preview && rejected ? (
-          <div className="photo-verify-overlay is-bad" data-photo-verify="rejected" aria-live="polite">
-            <div className="photo-verify-stamp is-bad" aria-hidden>
-              ✕
+          ) : null}
+          {rejected ? (
+            <div className="photo-verify-overlay is-bad" data-photo-verify="rejected" aria-live="polite">
+              <div className="photo-verify-stamp is-bad" aria-hidden>
+                ✕
+              </div>
+              <p className="photo-verify-label is-bad">Não aprovada</p>
             </div>
-            <p className="photo-verify-label is-bad">Não aprovada</p>
-          </div>
-        ) : null}
-        {preview && held ? (
-          <div className="photo-verify-overlay is-held" data-photo-verify="held" aria-live="polite">
-            <div className="photo-verify-stamp is-held" aria-hidden>
-              …
+          ) : null}
+          {held ? (
+            <div className="photo-verify-overlay is-held" data-photo-verify="held" aria-live="polite">
+              <div className="photo-verify-stamp is-held" aria-hidden>
+                …
+              </div>
+              <p className="photo-verify-label is-held">Foto guardada · conferência depois</p>
             </div>
-            <p className="photo-verify-label is-held">Foto guardada · conferência depois</p>
-          </div>
-        ) : null}
-      </div>
+          ) : null}
+        </div>
+      ) : (
+        <p className="photo-capture-badge">{copy.label}</p>
+      )}
 
       {copy.note ? (
         <p className="photo-capture-note photo-capture-note-strong" data-photo-note={scene} role="note">
@@ -278,7 +304,7 @@ export function PhotoCapture({
           {LIVE_ONLY_NOTE}
         </p>
       )}
-      {canImport && !importPreferred ? (
+      {canDevImport && !preview ? (
         <p className="photo-capture-note" data-photo-note="admin-import" role="note">
           Modo administrador: você também pode importar uma imagem para testar.
         </p>
@@ -307,24 +333,6 @@ export function PhotoCapture({
           <button type="button" className="btn btn-ghost btn-block" disabled={blocked} onClick={onRetake}>
             Tirar outra
           </button>
-        ) : state === 'live' ? (
-          <>
-            <button
-              type="button"
-              className="btn btn-primary btn-block"
-              disabled={blocked || !ready}
-              onClick={takePhoto}
-            >
-              {ready ? 'Tirar foto' : 'Preparando câmera…'}
-            </button>
-            <button type="button" className="btn btn-ghost btn-sm" disabled={blocked} onClick={closeCamera}>
-              Fechar câmera
-            </button>
-          </>
-        ) : state === 'starting' ? (
-          <button type="button" className="btn btn-primary btn-block" disabled>
-            Abrindo câmera…
-          </button>
         ) : importPreferred ? (
           <button
             type="button"
@@ -339,13 +347,13 @@ export function PhotoCapture({
           <button
             type="button"
             className="btn btn-primary btn-block"
-            disabled={blocked}
+            disabled={blocked || overlayOpen}
             onClick={() => void openCamera()}
           >
-            Abrir câmera
+            {state === 'starting' ? 'Abrindo câmera…' : 'Abrir câmera'}
           </button>
         )}
-        {canImport && !importPreferred && !preview && state === 'off' ? (
+        {canDevImport && !preview && !overlayOpen ? (
           <button
             type="button"
             className="btn btn-ghost btn-block"
@@ -354,21 +362,6 @@ export function PhotoCapture({
             onClick={() => fileInputRef.current?.click()}
           >
             Importar imagem
-          </button>
-        ) : null}
-        {importPreferred && !preview && state === 'off' ? (
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            disabled={blocked}
-            onClick={() => void openCamera()}
-          >
-            Usar câmera (opcional)
-          </button>
-        ) : null}
-        {import.meta.env.DEV && !preview && state === 'off' ? (
-          <button type="button" className="btn btn-ghost btn-sm" disabled={blocked} onClick={() => void captureTestPhoto()}>
-            Foto de teste (somente dev)
           </button>
         ) : null}
       </div>

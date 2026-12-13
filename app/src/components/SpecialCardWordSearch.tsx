@@ -26,7 +26,7 @@ export function SpecialCardWordSearch({
   const levelDef = wordSearchLevelDef(level)
 
   useEffect(() => {
-    onBusyChange?.(true)
+    onBusyChange?.(false)
   }, [onBusyChange, level])
 
   return (
@@ -35,7 +35,6 @@ export function SpecialCardWordSearch({
         levelDef={levelDef}
         sessionKey={sessionKey}
         onWin={(reward) => {
-          onBusyChange?.(false)
           onWin({ totalReward: reward, level })
         }}
       />
