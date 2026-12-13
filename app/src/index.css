@@ -8736,7 +8736,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   position: absolute;
   top: max(0.7rem, env(safe-area-inset-top, 0px));
   right: max(0.7rem, env(safe-area-inset-right, 0px));
-  z-index: 2;
+  z-index: 4;
   width: 2.4rem;
   height: 2.4rem;
   border: 0;

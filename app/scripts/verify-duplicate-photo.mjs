@@ -118,7 +118,12 @@ check('próxima carta de água está ativa', cards.find((c) => c.id === next.id)
 const before = api.calls
 await openWater()
 await takeLivePhoto(page, photoA)
-await page.locator('.form-error, [data-photo-verify="rejected"]').first().waitFor({ timeout: 15_000 })
+try {
+  await page.clock.runFor(2_500)
+} catch {
+  /* sem clock */
+}
+await page.locator('.deck-hold-notice').waitFor({ timeout: 15_000 })
 const msg = (await page.locator('body').innerText()).toLowerCase()
 check('mensagem de foto repetida aparece', msg.includes('muito parecida'), '')
 check('IA NÃO foi chamada para a repetida', api.calls === before, `calls=${api.calls}`)
@@ -126,7 +131,7 @@ cards = await waterCards()
 check('carta continua ativa (sem perder moedas)', cards.find((c) => c.id === next.id)?.status === 'active')
 
 // foto nova B → aprovada
-await page.getByRole('button', { name: 'Tirar outra' }).click()
+await openWater()
 await takeLivePhoto(page, photoB)
 await concludeApprovedPhoto(page)
 await page.waitForTimeout(800)

@@ -69,7 +69,7 @@ export async function takeLivePhoto(page, buffer) {
   await page.getByRole('button', { name: 'Tirar foto' }).click()
 }
 
-/** Espera a animação + IA aprovarem a foto (aí aparece Concluir carta). */
+/** Espera a animação + IA aprovarem a foto (a carta conclui sozinha e volta ao verso). */
 export async function waitPhotoApproved(page, timeout = 25_000) {
   // Piso da animação (~2,2s) usa setTimeout — com page.clock instalado precisa avançar.
   try {
@@ -77,11 +77,19 @@ export async function waitPhotoApproved(page, timeout = 25_000) {
   } catch {
     /* clock não instalado nesta página */
   }
-  await page.locator('[data-conclude-approved]').waitFor({ state: 'visible', timeout })
+  await page.waitForFunction(
+    () => {
+      const s = JSON.parse(localStorage.getItem('zero-ao-topo-mvp-v1') || '{}')
+      return Object.values(s.dayQueues || {})
+        .flatMap((q) => q.cards)
+        .some((c) => c.status === 'completed')
+    },
+    null,
+    { timeout },
+  )
 }
 
-/** Conclui a carta já aprovada (dispara animação de moedas). */
+/** Foto aprovada: a carta já conclui sozinha; só espera o verso atualizar. */
 export async function concludeApprovedPhoto(page, timeout = 25_000) {
   await waitPhotoApproved(page, timeout)
-  await page.locator('[data-conclude-approved]').click()
 }

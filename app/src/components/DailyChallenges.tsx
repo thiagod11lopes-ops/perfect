@@ -227,14 +227,8 @@ export function DailyChallenges({
   const [error, setError] = useState('')
   const [checkoutDraft, setCheckoutDraft] = useState<DailyRoutine | null>(null)
   const [holdNotice, setHoldNotice] = useState('')
-  /** idle → scanning (animação + IA) → approved | rejected. Concluir só após approved. */
+  /** idle → scanning (na câmera) → a carta conclui ou volta ao verso. */
   const [photoVerifyStatus, setPhotoVerifyStatus] = useState<PhotoVerifyStatus>('idle')
-  const [pendingApproval, setPendingApproval] = useState<{
-    message: string
-    thumbnail: string
-    photoHash: string | null
-    hashKey: string
-  } | null>(null)
   /** Cartas com verificação em andamento (o modal pode ser fechado enquanto espera). */
   const inflightRef = useRef<Set<string>>(new Set())
   const modalOpenForRef = useRef<string | null>(null)
@@ -498,8 +492,6 @@ export function DailyChallenges({
     setError('')
     setBusy(false)
     setPhotoVerifyStatus('idle')
-    setPendingApproval(null)
-    photoVerifyGenRef.current += 1
     setModalOpen(true)
   }
 
@@ -512,7 +504,6 @@ export function DailyChallenges({
   }
 
   const finishCloseModal = () => {
-    photoVerifyGenRef.current += 1
     setModalOpen(false)
     setActiveId(null)
     setCardOrigin(null)
@@ -522,7 +513,6 @@ export function DailyChallenges({
     setBusy(false)
     setCheckoutDraft(null)
     setPhotoVerifyStatus('idle')
-    setPendingApproval(null)
     setWordSearchStartLevel(null)
   }
 
@@ -537,9 +527,9 @@ export function DailyChallenges({
     // busy imediato: evita o toque do “Tirar foto” vazar para o backdrop e fechar a carta.
     setBusy(true)
     setError('')
+    setHoldNotice('')
     setPreview(dataUrl)
     setCapturedAt(shotAt)
-    setPendingApproval(null)
     setPhotoVerifyStatus('scanning')
     // Foto tirada dentro da janela garante alguns minutos para concluir.
     if (activeCard) {
@@ -561,7 +551,6 @@ export function DailyChallenges({
     setError('')
     setBusy(false)
     setPhotoVerifyStatus('idle')
-    setPendingApproval(null)
     if (card) {
       dispatch({
         type: 'MARK_CARD_CAPTURED',
@@ -988,16 +977,20 @@ export function DailyChallenges({
   /** Após a foto: anima a conferência e chama a IA. Só libera Concluir se aprovar. */
   const runPhotoVerify = async (photoDataUrl: string, shotAt: number) => {
     if (!activeCard) return
+    const leaveToVerso = (notice: string) => {
+      setHoldNotice(notice)
+      finishCloseModal()
+    }
     if (!canCompleteCard(activeCard)) {
       setPhotoVerifyStatus('rejected')
-      setError('Esta carta não pode ser concluída agora.')
-      setBusy(false)
+      leaveToVerso('Esta carta não pode ser concluída agora.')
       return
     }
     if (state.consents?.aiPhotos !== true) {
       setPhotoVerifyStatus('rejected')
-      setError('Autorize o envio de fotos para a IA em Mais → Privacidade e termos para concluir cartas com foto.')
-      setBusy(false)
+      leaveToVerso(
+        'Autorize o envio de fotos para a IA em Mais → Privacidade e termos para concluir cartas com foto.',
+      )
       return
     }
     if (
@@ -1007,8 +1000,7 @@ export function DailyChallenges({
     ) {
       dispatch({ type: 'EXPIRE_OVERDUE_CARDS', dateKey: ctx.dateKey, minutes: clockMinutes })
       setPhotoVerifyStatus('rejected')
-      setError('O tempo desta carta acabou. Tire a foto dentro da janela.')
-      setBusy(false)
+      leaveToVerso('O tempo desta carta acabou. Tire a foto dentro da janela.')
       return
     }
 
@@ -1018,7 +1010,6 @@ export function DailyChallenges({
     setBusy(true)
     setError('')
     setPhotoVerifyStatus('scanning')
-    setPendingApproval(null)
 
     const hashKey = photoHashKey(ctx.dateKey, challengeId)
     let photoHash: string | null = null
@@ -1026,9 +1017,8 @@ export function DailyChallenges({
       photoHash = await photoHashFromDataUrl(photoDataUrl)
       if (gen !== photoVerifyGenRef.current) return
       if (photoHash && findDuplicatePhoto(photoHash, hashKey)) {
-        setError(DUPLICATE_PHOTO_MESSAGE)
         setPhotoVerifyStatus('rejected')
-        setBusy(false)
+        leaveToVerso(DUPLICATE_PHOTO_MESSAGE)
         return
       }
     }
@@ -1063,7 +1053,7 @@ export function DailyChallenges({
       if (live) await waitScanFloor()
 
       if (verdict.unavailable) {
-        // Foto guardada para conferir depois — modal permanece aberto com o resultado.
+        // Foto guardada para conferir depois — volta ao verso com aviso.
         savePendingPhoto(pendingPhotoKey(ctx.dateKey, challengeId), photoDataUrl)
         if (photoHash) recordPhotoHash(hashKey, photoHash)
         dispatch({
@@ -1076,28 +1066,20 @@ export function DailyChallenges({
         setHoldNotice(verdict.message)
         if (live) {
           setPhotoVerifyStatus('held')
-          setError(verdict.message)
+          finishCloseModal()
         }
         return
       }
       if (verdict.approved) {
         const thumbnail = await dataUrlToThumbnail(photoDataUrl).catch(() => '')
-        if (photoVerifyGenRef.current !== gen) {
-          // Conferência terminou com o modal fechado: conclui e anima moedas mesmo assim.
-          if (photoHash) recordPhotoHash(hashKey, photoHash)
-          const card = queue?.cards.find((c) => c.challengeId === challengeId)
-          if (card && (card.status === 'analyzing' || card.status === 'active')) {
-            completeCard(card, verdict.message, thumbnail)
-          }
-          return
+        if (photoHash) recordPhotoHash(hashKey, photoHash)
+        const card =
+          photoVerifyGenRef.current === gen
+            ? activeCard
+            : queue?.cards.find((c) => c.challengeId === challengeId)
+        if (card && (card.status === 'analyzing' || card.status === 'active' || card.challengeId === challengeId)) {
+          completeCard(card, verdict.message, thumbnail)
         }
-        setPendingApproval({
-          message: verdict.message,
-          thumbnail,
-          photoHash,
-          hashKey,
-        })
-        setPhotoVerifyStatus('approved')
       } else {
         dispatch({
           type: 'FINISH_CARD_REJECT',
@@ -1106,8 +1088,8 @@ export function DailyChallenges({
           aiMessage: verdict.message,
         })
         if (photoVerifyGenRef.current === gen) {
-          setError(verdict.message)
           setPhotoVerifyStatus('rejected')
+          leaveToVerso(verdict.message)
         } else {
           setHoldNotice(verdict.message)
         }
@@ -1121,23 +1103,13 @@ export function DailyChallenges({
         aiMessage: 'Falha ao verificar. Tente de novo.',
       })
       if (gen === photoVerifyGenRef.current) {
-        setError('Falha ao verificar. Tente de novo.')
         setPhotoVerifyStatus('rejected')
+        leaveToVerso('Falha ao verificar. Tente de novo.')
       }
     } finally {
       inflightRef.current.delete(challengeId)
       if (gen === photoVerifyGenRef.current) setBusy(false)
     }
-  }
-
-  /** Foto já aprovada: conclui a carta e dispara a animação de moedas. */
-  const confirmApprovedPhoto = () => {
-    if (!activeCard || !pendingApproval || photoVerifyStatus !== 'approved' || busy) return
-    if (!canCompleteCard(activeCard)) return
-    if (pendingApproval.photoHash) {
-      recordPhotoHash(pendingApproval.hashKey, pendingApproval.photoHash)
-    }
-    completeCard(activeCard, pendingApproval.message, pendingApproval.thumbnail)
   }
 
   if (!queue) {
@@ -1451,7 +1423,6 @@ export function DailyChallenges({
               onExited={finishCloseModal}
               onCapture={onCapturePhoto}
               onRetake={resetPhotoFlow}
-              onSubmit={confirmApprovedPhoto}
               onConfirm={submitConfirm}
             />,
             document.querySelector('.phone-app') ?? document.body,
@@ -1726,7 +1697,6 @@ function CardModal({
   onExited,
   onCapture,
   onRetake,
-  onSubmit,
   onConfirm,
 }: {
   card: DayCard
@@ -1748,7 +1718,6 @@ function CardModal({
   onExited: () => void
   onCapture: (dataUrl: string, capturedAt: number) => void
   onRetake: () => void
-  onSubmit: () => void
   onConfirm: () => void
 }) {
   const isCheckout = Boolean(card.challengeId.endsWith('-check-noite'))
@@ -1766,13 +1735,7 @@ function CardModal({
     : late
       ? `Fora da janela: você ganha ${formatCoins(card.coins)} moedas e depois perde ${formatCoins(WORKOUT_LATE_PENALTY)} pelo atraso.`
       : null
-  const photoApproved = photoVerifyStatus === 'approved'
   const photoScanning = photoVerifyStatus === 'scanning'
-  const submitLabel = anticipate
-    ? 'Sim, antecipar treino'
-    : late
-      ? 'Concluir com atraso'
-      : 'Concluir carta'
 
   return (
     <ExpandFlipShell
@@ -1913,18 +1876,14 @@ function CardModal({
                   }
                   onCapture={onCapture}
                   onRetake={onRetake}
+                  onDismiss={requestClose}
                 />
               )}
             </div>
           </div>
 
           <footer className="deck-modal-actions">
-            {error ? <p className="form-error">{error}</p> : null}
-            {photoScanning ? (
-              <p className="muted" style={{ margin: 0, textAlign: 'center', fontSize: '0.82rem' }}>
-                Conferindo a foto… aguarde a aprovação para concluir.
-              </p>
-            ) : null}
+            {error && !photoScanning ? <p className="form-error">{error}</p> : null}
             {!locked ? (
               isConfirm ? (
                 <button
@@ -1934,16 +1893,6 @@ function CardModal({
                   onClick={onConfirm}
                 >
                   {anticipate ? 'Sim, antecipar treino' : late ? 'Concluir com atraso' : confirmLabel}
-                </button>
-              ) : photoApproved ? (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-block"
-                  disabled={busy}
-                  data-conclude-approved
-                  onClick={onSubmit}
-                >
-                  {submitLabel}
                 </button>
               ) : null
             ) : (

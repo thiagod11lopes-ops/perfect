@@ -135,32 +135,42 @@ await session('Fluxo normal: câmera ao vivo, avisos, reprovação por líquido 
     check('concluir ainda ausente com câmera aberta', (await page.locator('[data-conclude-approved]').count()) === 0)
 
     await shutter.click()
-    await page.locator('img.photo-capture-shot').waitFor()
-    check('foto congelada aparece', (await page.locator('img.photo-capture-shot').getAttribute('src'))?.startsWith('data:image/jpeg'))
+    await page.locator('[data-camera-overlay] img.photo-capture-shot').waitFor()
+    check('foto congelada na câmera', (await page.locator('[data-camera-overlay] img.photo-capture-shot').getAttribute('src'))?.startsWith('data:image/jpeg'))
     check('câmera desligada depois da foto', (await liveTracks()) === 0)
-    check('animação de conferência aparece', (await page.locator('[data-photo-verify="scanning"]').count()) === 1)
-    await page.locator('[data-photo-verify="rejected"]').waitFor({ timeout: 25_000 })
-    const bodyText = await page.locator('.form-error').first().innerText()
-    check('reprovação mostra a cor e "não é água"', /amarelo/.test(bodyText) && /não é água/.test(bodyText), bodyText.split('\n')[0])
+    check('animação de conferência na câmera', (await page.locator('[data-photo-verify="scanning"]').count()) === 1)
+    await page.clock.runFor(2_500)
+    await page.locator('.deck-hold-notice').waitFor({ timeout: 25_000 })
+    const bodyText = await page.locator('.deck-hold-notice').innerText()
+    check('reprovação no verso mostra a cor e "não é água"', /amarelo/.test(bodyText) && /não é água/.test(bodyText), bodyText.split('\n')[0])
+    check('modal fechou após reprova', (await page.locator('.deck-modal-scroll').count()) === 0)
     const c1 = await card()
     check('carta fica ativa (não conclui)', c1.status === 'active' || c1.status === 'analyzing', JSON.stringify(c1))
     const req = api.requests.at(-1)
     check('enviado ao verificador como carta de água', req?.mode === 'agua', String(req?.mode))
     check('foto enviada é JPEG da câmera', req?.photoDataUrl?.startsWith('data:image/jpeg'), String(req?.photoDataUrl).slice(0, 24))
-    check('concluir não aparece após reprova', (await page.locator('[data-conclude-approved]').count()) === 0)
 
-    // tirar outra foto e ser aprovada
     api.mode = 'ok'
-    await page.getByRole('button', { name: 'Tirar outra' }).click()
-    check('"Tirar outra" volta à câmera (sem galeria)', (await page.locator('input[type="file"]').count()) === 0 && (await page.getByRole('button', { name: 'Abrir câmera' }).count()) === 1)
+    await openCard()
+    check('sem galeria ao reabrir', (await page.locator('input[type="file"]').count()) === 0)
     await page.getByRole('button', { name: 'Abrir câmera' }).click()
     await waitLiveCamera()
     await page.getByRole('button', { name: 'Tirar foto' }).click()
     await page.locator('[data-photo-verify="scanning"]').waitFor()
-    await page.locator('[data-conclude-approved]').waitFor({ timeout: 25_000 })
-    check('selo de aprovada + botão Concluir', (await page.locator('[data-photo-verify="approved"]').count()) === 1)
-    await page.locator('[data-conclude-approved]').click()
-    await page.waitForTimeout(1200)
+    await page.clock.runFor(2_500)
+    await page.waitForFunction(
+      () => {
+        const s = JSON.parse(localStorage.getItem('zero-ao-topo-mvp-v1') || '{}')
+        const c = Object.values(s.dayQueues)
+          .flatMap((q) => q.cards)
+          .filter((x) => x.challengeId.endsWith('-agua-manha'))
+          .at(-1)
+        return c?.status === 'completed' && c.coinsAwarded > 0
+      },
+      null,
+      { timeout: 25_000 },
+    )
+    check('modal fechou após aprovar', (await page.locator('.deck-modal-scroll').count()) === 0)
     const c2 = await card()
     check('nova foto aprovada → carta concluída com moedas', c2.status === 'completed' && c2.coins > 0, JSON.stringify(c2))
     check('nenhuma câmera ficou ligada', (await liveTracks()) === 0)
