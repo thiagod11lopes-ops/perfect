@@ -86,13 +86,31 @@ async function session(label, { init, body }) {
   }
   const liveTracks = () =>
     page.evaluate(() => window.__streams.flatMap((s) => s.getTracks()).filter((t) => t.readyState === 'live').length)
+  const waitLiveCamera = async () => {
+    await page.locator('[data-camera-overlay]').waitFor()
+    const deadline = Date.now() + 15_000
+    while (Date.now() < deadline) {
+      const ready = await page.evaluate(() => {
+        const video = document.querySelector('video.photo-capture-video')
+        const shutter = document.querySelector('button.photo-camera-shutter')
+        return Boolean(video && video.videoWidth > 0 && shutter instanceof HTMLButtonElement && !shutter.disabled)
+      })
+      if (ready) return
+      try {
+        await page.clock.runFor(80)
+      } catch {
+        await page.waitForTimeout(80)
+      }
+    }
+    throw new Error('câmera ao vivo não ficou pronta')
+  }
   console.log(`\n== ${label}`)
-  await body({ page, api, card, openCard, liveTracks })
+  await body({ page, api, card, openCard, liveTracks, waitLiveCamera })
   await context.close()
 }
 
 await session('Fluxo normal: câmera ao vivo, avisos, reprovação por líquido e nova foto', {
-  async body({ page, api, card, openCard, liveTracks }) {
+  async body({ page, api, card, openCard, liveTracks, waitLiveCamera }) {
     await openCard()
     check('não existe campo de arquivo no cartão', (await page.locator('input[type="file"]').count()) === 0)
     const waterNote = await page.locator('[data-photo-note="water"]').innerText()
@@ -108,9 +126,8 @@ await session('Fluxo normal: câmera ao vivo, avisos, reprovação por líquido 
 
     api.mode = 'reject'
     await page.getByRole('button', { name: 'Abrir câmera' }).click()
-    await page.locator('[data-camera-overlay]').waitFor()
+    await waitLiveCamera()
     const shutter = page.getByRole('button', { name: 'Tirar foto' })
-    await shutter.waitFor()
     const dims = await page.locator('video.photo-capture-video').evaluate((v) => ({ w: v.videoWidth, h: v.videoHeight }))
     check('vídeo ao vivo aparece com imagem', dims.w > 0 && dims.h > 0, JSON.stringify(dims))
     check('borda e grade da câmera', (await page.locator('.photo-camera-grid').count()) === 1 && (await page.locator('.photo-camera-frame').count()) === 1)
@@ -137,6 +154,7 @@ await session('Fluxo normal: câmera ao vivo, avisos, reprovação por líquido 
     await page.getByRole('button', { name: 'Tirar outra' }).click()
     check('"Tirar outra" volta à câmera (sem galeria)', (await page.locator('input[type="file"]').count()) === 0 && (await page.getByRole('button', { name: 'Abrir câmera' }).count()) === 1)
     await page.getByRole('button', { name: 'Abrir câmera' }).click()
+    await waitLiveCamera()
     await page.getByRole('button', { name: 'Tirar foto' }).click()
     await page.locator('[data-photo-verify="scanning"]').waitFor()
     await page.locator('[data-conclude-approved]').waitFor({ timeout: 25_000 })
@@ -150,10 +168,10 @@ await session('Fluxo normal: câmera ao vivo, avisos, reprovação por líquido 
 })
 
 await session('Fechar o cartão com a câmera ligada desliga a câmera', {
-  async body({ page, openCard, liveTracks }) {
+  async body({ page, openCard, liveTracks, waitLiveCamera }) {
     await openCard()
     await page.getByRole('button', { name: 'Abrir câmera' }).click()
-    await page.getByRole('button', { name: 'Tirar foto' }).waitFor()
+    await waitLiveCamera()
     check('câmera ligada', (await liveTracks()) === 1)
     await page.getByRole('button', { name: 'Fechar câmera' }).click()
     await page.waitForTimeout(400)

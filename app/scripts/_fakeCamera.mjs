@@ -64,6 +64,8 @@ export async function setFakeCamera(page, buffer, mime = 'image/png') {
 export async function takeLivePhoto(page, buffer) {
   if (buffer) await setFakeCamera(page, buffer)
   await page.getByRole('button', { name: 'Abrir câmera' }).click()
+  await page.locator('[data-camera-overlay]').waitFor()
+  await page.locator('.photo-camera-shutter:not([disabled])').waitFor()
   await page.getByRole('button', { name: 'Tirar foto' }).click()
 }
 

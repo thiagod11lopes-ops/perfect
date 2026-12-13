@@ -206,6 +206,7 @@ export function PhotoCapture({
                 aria-label="Câmera ao vivo"
                 onPlaying={() => setReady(true)}
                 onLoadedData={() => setReady(true)}
+                onLoadedMetadata={() => setReady(true)}
               />
             ) : (
               <div className="photo-camera-waiting">Abrindo câmera…</div>
