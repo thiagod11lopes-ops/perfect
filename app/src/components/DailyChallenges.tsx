@@ -23,6 +23,7 @@ import { PhotoCapture, type PhotoVerifyStatus } from './PhotoCapture'
 import { CheckoutRoutineForm } from './CheckoutRoutineForm'
 import { NowCardsBanner } from './NowCardsBanner'
 import { DeckBriefText } from './DeckBriefText'
+import { CardContentPanel } from './CardContentPanel'
 import { useIsAdmin } from '../hooks/useIsAdmin'
 import { weekFromChallengeId, type WeekNum } from '../data/coinEconomy'
 import {
@@ -1803,6 +1804,7 @@ function CardModal({
                 }
               />
             </section>
+            <CardContentPanel card={card} />
             {timingHint ? (
               <p className={`workout-timing-msg ${late ? 'is-late' : 'is-early'}`}>{timingHint}</p>
             ) : null}
@@ -1976,6 +1978,7 @@ function ReviewCardModal({
                 }
               />
             </section>
+            <CardContentPanel card={card} />
 
             <div className="deck-modal-meta">
               <div className={`day-card-coins${isDone ? '' : ' day-card-coins-lost'}`}>
