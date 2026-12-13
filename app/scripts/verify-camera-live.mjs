@@ -122,6 +122,9 @@ await session('Fluxo normal: câmera ao vivo, avisos, reprovação por líquido 
     check('sem retângulo vazio da câmera na carta', (await page.locator('.photo-capture-empty').count()) === 0)
     check('preview só depois da foto', (await page.locator('.photo-capture-viewfinder').count()) === 0)
     check('aviso único na água (sem nota duplicada)', (await page.locator('[data-photo-note="live-only"]').count()) === 0)
+    check('sem badge Foto da…', (await page.locator('.photo-capture-badge').count()) === 0)
+    const brief = await page.locator('.deck-brief__text').getAttribute('aria-label')
+    check('O que fazer é frase curta de água', /recipiente.*água/i.test(brief || '') && !/cardápio/i.test(brief || ''), brief || '')
     check('concluir ausente sem foto', (await page.locator('[data-conclude-approved]').count()) === 0)
 
     api.mode = 'reject'

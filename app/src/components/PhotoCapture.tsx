@@ -3,24 +3,17 @@ import { createPortal } from 'react-dom'
 import { fileToResizedDataUrl, videoFrameToResizedDataUrl } from '../utils/imageResize'
 import type { PhotoScene } from '../utils/photoScene'
 
-const sceneCopy: Record<PhotoScene, { label: string; hint: string; note?: string }> = {
-  meal: { label: 'Foto da refeição', hint: 'Enquadre o prato completo, com boa luz.' },
-  workout: { label: 'Foto do treino', hint: 'Mostre você treinando ou o equipamento usado.' },
+const sceneCopy: Record<PhotoScene, { note?: string }> = {
+  meal: {},
+  workout: {},
   water: {
-    label: 'Foto da água',
-    hint: 'Fotografe de cima, com a garrafa aberta, mostrando a água por dentro.',
     note: 'Confere se a foto é real e mostra água. Não mede ml. Tirada na hora, sem galeria.',
   },
-  pre_gym: {
-    label: 'Foto a caminho',
-    hint: 'Roupa de academia e a garrafa de água na mão — mostre que está indo treinar.',
-  },
+  pre_gym: {},
   story: {
-    label: 'Print do Story',
-    hint: 'Importe o print do Instagram Stories com @drcristianosantos marcado.',
     note: 'Use um print da galeria. A IA confere se a marcação @drcristianosantos aparece.',
   },
-  habit: { label: 'Foto do check-in', hint: 'Tire uma foto que comprove a missão.' },
+  habit: {},
 }
 
 const LIVE_ONLY_NOTE = 'Foto na hora, com a câmera do aparelho — sem galeria.'
@@ -88,7 +81,6 @@ export function PhotoCapture({
   const blocked = disabled || scanning
   const importPreferred = scene === 'story'
   const canDevImport =
-    import.meta.env.DEV &&
     allowGalleryImport &&
     (scene === 'water' || scene === 'meal' || scene === 'workout' || scene === 'pre_gym')
   const canImport = importPreferred || canDevImport
@@ -331,8 +323,6 @@ export function PhotoCapture({
       data-admin-import={canImport ? '1' : '0'}
     >
       {overlay}
-
-      <p className="photo-capture-badge">{copy.label}</p>
 
       {copy.note ? (
         <p className="photo-capture-note photo-capture-note-strong" data-photo-note={scene} role="note">

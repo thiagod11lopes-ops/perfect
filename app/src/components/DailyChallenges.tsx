@@ -18,12 +18,12 @@ import { DevNeonophisGridFields } from './DevNeonophisGridFields'
 import { GameCardModal } from './GameCardModal'
 import { StarCardsFlightField } from './StarCardsIntroOverlay'
 import { dataUrlToThumbnail } from '../utils/imageResize'
-import { resolvePhotoScene } from '../utils/photoScene'
+import { photoActionBrief, resolvePhotoScene } from '../utils/photoScene'
 import { PhotoCapture, type PhotoVerifyStatus } from './PhotoCapture'
 import { CheckoutRoutineForm } from './CheckoutRoutineForm'
 import { NowCardsBanner } from './NowCardsBanner'
 import { DeckBriefText } from './DeckBriefText'
-import { CardContentPanel } from './CardContentPanel'
+import { useIsAdmin } from '../hooks/useIsAdmin'
 import { weekFromChallengeId, type WeekNum } from '../data/coinEconomy'
 import {
   WATER_MISSION_BONUS_COINS,
@@ -150,6 +150,8 @@ export function DailyChallenges({
     toggleDevClock,
   } = useAppClock()
   const { isMobileSim } = useAppBase()
+  const isAdmin = useIsAdmin()
+  const allowAdminImport = isAdmin || state.devMode
   // Mantém o baralho do dia estável: não troca a semana no meio do dia ao liberar unlock.
   const deckWeek = useMemo<WeekNum>(() => {
     const existing = state.dayQueues[ctx.dateKey]?.cards
@@ -1419,7 +1421,7 @@ export function DailyChallenges({
               photoVerifyMessage={photoVerifyMessage}
               locked={modalLocked}
               workoutTiming={activeWorkoutTiming}
-              allowGalleryImport={state.devMode}
+              allowGalleryImport={allowAdminImport}
               checkoutWeekday={isCheckoutCard ? checkoutWeekday : null}
               checkoutDraft={isCheckoutCard ? checkoutDraft : null}
               onCheckoutDraftChange={setCheckoutDraft}
@@ -1790,13 +1792,17 @@ function CardModal({
           </header>
 
           <div className="deck-modal-scroll">
-            {card.description.trim() ? (
-              <section className="deck-brief" aria-label="O que fazer">
-                <p className="deck-brief__eyebrow">O que fazer</p>
-                <DeckBriefText text={card.description} />
-              </section>
-            ) : null}
-            <CardContentPanel card={card} />
+            <section className="deck-brief" aria-label="O que fazer">
+              <p className="deck-brief__eyebrow">O que fazer</p>
+              <DeckBriefText
+                text={
+                  isConfirm
+                    ? card.description.trim() ||
+                      'Confirme no horário certo para ganhar as moedinhas.'
+                    : photoActionBrief(card)
+                }
+              />
+            </section>
             {timingHint ? (
               <p className={`workout-timing-msg ${late ? 'is-late' : 'is-early'}`}>{timingHint}</p>
             ) : null}
@@ -1879,7 +1885,6 @@ function CardModal({
                   verifyStatus={photoVerifyStatus}
                   verifyMessage={photoVerifyMessage}
                   allowGalleryImport={
-                    import.meta.env.DEV &&
                     allowGalleryImport &&
                     (card.kind === 'agua' ||
                       card.kind === 'dieta' ||
@@ -1961,13 +1966,16 @@ function ReviewCardModal({
             <div className={`result-status-pill ${isDone ? 'is-done' : 'is-lost'}`}>
               {isDone ? 'Carta Concluída' : 'Carta Perdida'}
             </div>
-            {card.description.trim() ? (
-              <section className="deck-brief" aria-label="O que fazer">
-                <p className="deck-brief__eyebrow">O que fazer</p>
-                <DeckBriefText text={card.description} />
-              </section>
-            ) : null}
-            <CardContentPanel card={card} />
+            <section className="deck-brief" aria-label="O que fazer">
+              <p className="deck-brief__eyebrow">O que fazer</p>
+              <DeckBriefText
+                text={
+                  card.proofMode === 'confirm'
+                    ? card.description.trim() || 'Confirme no horário certo.'
+                    : photoActionBrief(card)
+                }
+              />
+            </section>
 
             <div className="deck-modal-meta">
               <div className={`day-card-coins${isDone ? '' : ' day-card-coins-lost'}`}>

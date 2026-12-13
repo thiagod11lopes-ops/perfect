@@ -30,3 +30,25 @@ export function resolvePhotoScene(card: {
   }
   return 'habit'
 }
+
+/** Texto curto de “O que fazer” — sem cardápio nem descrição longa. */
+export function photoActionBrief(card: {
+  kind: string
+  title: string
+  challengeId: string
+}): string {
+  switch (resolvePhotoScene(card)) {
+    case 'meal':
+      return 'Tire a foto enquadrando a refeição'
+    case 'water':
+      return 'Tire foto do recipiente mostrando a água'
+    case 'workout':
+      return 'Tire a foto mostrando o treino'
+    case 'pre_gym':
+      return 'Tire a foto com roupa de academia e a garrafa de água'
+    case 'story':
+      return 'Importe o print do Story com @drcristianosantos marcado'
+    default:
+      return 'Tire a foto que comprove a missão'
+  }
+}
