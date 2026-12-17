@@ -59,6 +59,7 @@ if (SHOTS) {
   await page.screenshot({ path: '.tmp-journey-2.png' })
 }
 await sheet.getByRole('button', { name: 'Fechar' }).click()
+if (SHOTS) await page.locator('[data-journey-zone="warmup"]').screenshot({ path: '.tmp-journey-w1.png' })
 
 // Tocar no dia de hoje abre o baralho; "← Mapa" volta
 await page.locator('[data-journey-node="current"]').scrollIntoViewIfNeeded()

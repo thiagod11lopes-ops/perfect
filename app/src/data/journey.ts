@@ -116,3 +116,43 @@ export function nodeState(
   return weekOfDay(day) > unlockedWeek ? 'locked' : 'future'
 }
 
+
+/** Ponto em % da caixa da zona (x: 0–100 da largura, y: 0–100 da altura). */
+export interface ZonePt {
+  x: number
+  y: number
+}
+
+/** Centro da pista desenhada na arte da semana 1 (de baixo para cima), em % da imagem cortada. */
+export const WEEK1_ART_PATH: readonly ZonePt[] = [
+  { x: 38.0, y: 98.4 },
+  { x: 37.8, y: 93.8 },
+  { x: 45.2, y: 89.1 },
+  { x: 56.3, y: 84.5 },
+  { x: 69.0, y: 79.9 },
+  { x: 77.0, y: 75.2 },
+  { x: 76.9, y: 70.6 },
+  { x: 70.9, y: 66.0 },
+  { x: 57.9, y: 61.3 },
+  { x: 41.6, y: 56.7 },
+  { x: 31.7, y: 52.1 },
+  { x: 32.7, y: 47.5 },
+  { x: 40.7, y: 42.8 },
+  { x: 53.3, y: 38.2 },
+  { x: 66.1, y: 33.6 },
+  { x: 66.2, y: 28.9 },
+  { x: 56.9, y: 24.3 },
+  { x: 47.9, y: 19.7 },
+  { x: 48.6, y: 15.0 },
+  { x: 51.7, y: 10.4 },
+  { x: 49.3, y: 5.8 },
+  { x: 48.7, y: 2.3 },
+]
+
+/** Semanas que já têm arte própria; as demais usam o cenário provisório. */
+export const ZONE_ART_PATHS: Partial<Record<ZoneId, readonly ZonePt[]>> = {
+  warmup: WEEK1_ART_PATH,
+}
+
+/** Proporção (largura / altura) da arte de cada semana. */
+export const ZONE_ASPECT = 576 / 864

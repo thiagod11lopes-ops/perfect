@@ -1,7 +1,10 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react'
+import warmupArt from '../assets/journey/phase1-week1.webp'
 import {
   MAPPED_PHASE,
   PHASE1_ZONES,
+  ZONE_ART_PATHS,
+  ZONE_ASPECT,
   dayDateKey,
   dayRecap,
   isDeckEnabled,
@@ -9,76 +12,109 @@ import {
   nodeState,
   weekOfDay,
   type NodeState,
+  type ZoneId,
+  type ZonePt,
 } from '../data/journey'
 import { useAppClock } from '../hooks/useAppClock'
 import { useApp } from '../store/AppContext'
 import { formatCoins } from '../utils/format'
 
-const STEP = 96
-const TOP_PAD = 110
-const BOTTOM_PAD = 90
 const DAYS = 28
-const HEAD = 84
-const ZONE_H = 7 * STEP + HEAD
-const MAP_H = 4 * ZONE_H + TOP_PAD + BOTTOM_PAD
+/** Arte de cada semana (as demais usam o cenário provisório). */
+const ZONE_ART: Partial<Record<ZoneId, string>> = { warmup: warmupArt }
 
-const ZONE_DECOR: Record<string, { x: number; yOff: number; ico: string; size: number }[]> = {
-  warmup: [
-    { x: 8, yOff: 0.12, ico: '🔥', size: 34 },
-    { x: 84, yOff: 0.3, ico: '🏃', size: 34 },
-    { x: 10, yOff: 0.58, ico: '🧘', size: 32 },
-    { x: 86, yOff: 0.82, ico: '⛺', size: 32 },
-  ],
+/** A caixa da zona tem proporção 2:3, então o SVG usa viewBox 100 × 150. */
+const VB_H = 100 / ZONE_ASPECT
+
+const ZONE_DECOR: Record<string, { x: number; y: number; ico: string; size: number }[]> = {
   nutrition: [
-    { x: 85, yOff: 0.1, ico: '🥗', size: 34 },
-    { x: 8, yOff: 0.34, ico: '🍎', size: 34 },
-    { x: 87, yOff: 0.6, ico: '🥑', size: 32 },
-    { x: 9, yOff: 0.85, ico: '🏡', size: 34 },
+    { x: 85, y: 12, ico: '🥗', size: 34 },
+    { x: 9, y: 34, ico: '🍎', size: 34 },
+    { x: 87, y: 60, ico: '🥑', size: 32 },
+    { x: 9, y: 85, ico: '🏡', size: 34 },
   ],
   strength: [
-    { x: 9, yOff: 0.1, ico: '🏔️', size: 38 },
-    { x: 86, yOff: 0.35, ico: '🏋️', size: 34 },
-    { x: 9, yOff: 0.62, ico: '💪', size: 32 },
-    { x: 87, yOff: 0.86, ico: '⛰️', size: 36 },
+    { x: 9, y: 10, ico: '🏔️', size: 38 },
+    { x: 86, y: 35, ico: '🏋️', size: 34 },
+    { x: 9, y: 62, ico: '💪', size: 32 },
+    { x: 87, y: 86, ico: '⛰️', size: 36 },
   ],
   arena: [
-    { x: 84, yOff: 0.14, ico: '🏟️', size: 40 },
-    { x: 9, yOff: 0.4, ico: '🥇', size: 32 },
-    { x: 87, yOff: 0.66, ico: '🎖️', size: 32 },
-    { x: 9, yOff: 0.88, ico: '🏁', size: 32 },
+    { x: 84, y: 14, ico: '🏟️', size: 40 },
+    { x: 9, y: 40, ico: '🥇', size: 32 },
+    { x: 87, y: 66, ico: '🎖️', size: 32 },
+    { x: 9, y: 88, ico: '🏁', size: 32 },
   ],
 }
 
-/** Base (embaixo) da zona da semana week. */
-function zoneBottom(week: number): number {
-  return MAP_H - BOTTOM_PAD - (week - 1) * ZONE_H
+/** Pista provisória das semanas que ainda não têm arte (de baixo para cima). */
+function placeholderPath(week: number): ZonePt[] {
+  return Array.from({ length: 25 }, (_, k) => {
+    const s = k / 24
+    // A pista volta ao centro perto do topo, para a virada não colidir com o título da zona.
+    return { x: 50 + 26 * Math.sin(s * 9 + week) * (1 - s ** 4), y: 96 - 90 * s }
+  })
 }
 
-function dayY(day: number): number {
-  const week = weekOfDay(day)
-  const i = day - 1 - 7 * (week - 1)
-  return zoneBottom(week) - HEAD - (i + 0.5) * STEP
+/** Comprimento acumulado em unidades de pixel da arte (576 × 864). */
+function cumLengths(path: readonly ZonePt[]): number[] {
+  const out = [0]
+  for (let i = 1; i < path.length; i += 1) {
+    const dx = (path[i].x - path[i - 1].x) * 5.76
+    const dy = (path[i].y - path[i - 1].y) * 8.64
+    out.push(out[i - 1] + Math.hypot(dx, dy))
+  }
+  return out
 }
 
-function dayX(day: number): number {
-  if (isViradaDay(day)) return 50
-  return 50 + 27 * Math.sin((day - 1) * 1.05)
+/** Ponto a t (0–1) do comprimento total da pista. */
+function pointAt(path: readonly ZonePt[], cum: number[], t: number): ZonePt {
+  const target = Math.min(1, Math.max(0, t)) * cum[cum.length - 1]
+  for (let i = 1; i < path.length; i += 1) {
+    if (cum[i] >= target) {
+      const span = cum[i] - cum[i - 1] || 1
+      const f = (target - cum[i - 1]) / span
+      return {
+        x: path[i - 1].x + (path[i].x - path[i - 1].x) * f,
+        y: path[i - 1].y + (path[i].y - path[i - 1].y) * f,
+      }
+    }
+  }
+  return path[path.length - 1]
 }
 
-/** Curva suave (Catmull-Rom → Bézier) passando por todos os nós. */
-function roadPath(points: { x: number; y: number }[]): string {
+/** Trecho da pista do início até t. */
+function pathUntil(path: readonly ZonePt[], cum: number[], t: number): ZonePt[] {
+  const target = Math.min(1, Math.max(0, t)) * cum[cum.length - 1]
+  const out: ZonePt[] = [path[0]]
+  for (let i = 1; i < path.length; i += 1) {
+    if (cum[i] < target) out.push(path[i])
+    else break
+  }
+  out.push(pointAt(path, cum, t))
+  return out
+}
+
+/** Posição (fração da pista) do nó i (0–6) dentro da semana. */
+function nodeT(i: number): number {
+  return 0.06 + i * 0.14
+}
+
+/** Curva suave (Catmull-Rom → Bézier) passando por todos os pontos. */
+function roadPath(points: readonly ZonePt[]): string {
   if (points.length < 2) return ''
-  let d = `M ${points[0].x.toFixed(2)} ${points[0].y.toFixed(1)}`
-  for (let i = 0; i < points.length - 1; i += 1) {
-    const p0 = points[i - 1] ?? points[i]
-    const p1 = points[i]
-    const p2 = points[i + 1]
-    const p3 = points[i + 2] ?? p2
+  const v = points.map((p) => ({ x: p.x, y: p.y * (VB_H / 100) }))
+  let d = `M ${v[0].x.toFixed(2)} ${v[0].y.toFixed(2)}`
+  for (let i = 0; i < v.length - 1; i += 1) {
+    const p0 = v[i - 1] ?? v[i]
+    const p1 = v[i]
+    const p2 = v[i + 1]
+    const p3 = v[i + 2] ?? p2
     const c1x = p1.x + (p2.x - p0.x) / 6
     const c1y = p1.y + (p2.y - p0.y) / 6
     const c2x = p2.x - (p3.x - p1.x) / 6
     const c2y = p2.y - (p3.y - p1.y) / 6
-    d += ` C ${c1x.toFixed(2)} ${c1y.toFixed(1)}, ${c2x.toFixed(2)} ${c2y.toFixed(1)}, ${p2.x.toFixed(2)} ${p2.y.toFixed(1)}`
+    d += ` C ${c1x.toFixed(2)} ${c1y.toFixed(2)}, ${c2x.toFixed(2)} ${c2y.toFixed(2)}, ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`
   }
   return d
 }
@@ -114,15 +150,15 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
     return () => window.clearTimeout(id)
   }, [])
 
-  const points = useMemo(
+  const zones = useMemo(
     () =>
-      Array.from({ length: DAYS }, (_, i) => ({ x: dayX(i + 1), y: dayY(i + 1) })),
+      PHASE1_ZONES.map((zone) => {
+        const path = ZONE_ART_PATHS[zone.id] ?? placeholderPath(zone.week)
+        const cum = cumLengths(path)
+        const nodes = Array.from({ length: 7 }, (_, i) => pointAt(path, cum, nodeT(i)))
+        return { zone, path, cum, nodes, art: ZONE_ART[zone.id] }
+      }),
     [],
-  )
-  const road = useMemo(() => roadPath(points), [points])
-  const doneRoad = useMemo(
-    () => roadPath(points.slice(0, Math.max(1, Math.min(DAYS, currentDay)))),
-    [points, currentDay],
   )
 
   const recaps = useMemo(() => {
@@ -220,99 +256,103 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
         <h2 className="display journey-phase-name">{MAPPED_PHASE.name}</h2>
       </div>
 
-      <div className="journey-map" style={{ height: MAP_H }}>
-        {PHASE1_ZONES.map((zone) => {
-          const bottom = zoneBottom(zone.week)
-          const top = bottom - ZONE_H
-          const y0 = zone.week === 4 ? 0 : top
-          const y1 = zone.week === 1 ? MAP_H : bottom
+      <div className="journey-map">
+        {[...zones].reverse().map(({ zone, path, cum, nodes, art }) => {
           const locked = zone.week > unlockedWeek
+          const firstDay = (zone.week - 1) * 7 + 1
+          const localCurrent = currentDay - firstDay
+          const trailT =
+            localCurrent >= 7 ? 1 : localCurrent >= 0 ? nodeT(localCurrent) : null
+          const trail = trailT == null ? [] : pathUntil(path, cum, trailT)
           return (
             <div
               key={zone.id}
-              className={`journey-zone zone-${zone.id}${locked ? ' is-locked' : ''}`}
-              style={{ top: y0, height: y1 - y0 }}
+              className={`journey-zone zone-${zone.id}${art ? ' has-art' : ''}${
+                locked ? ' is-locked' : ''
+              }`}
+              style={{
+                aspectRatio: `${ZONE_ASPECT}`,
+                backgroundImage: art ? `url(${art})` : undefined,
+              }}
               data-journey-zone={zone.id}
             >
-              {ZONE_DECOR[zone.id].map((d) => (
-                <span
-                  key={d.ico + d.x}
-                  className="journey-decor"
-                  aria-hidden
-                  style={{
-                    left: `${d.x}%`,
-                    top: `${d.yOff * (y1 - y0)}px`,
-                    fontSize: d.size,
-                  }}
-                >
-                  {d.ico}
-                </span>
-              ))}
-              <div className="journey-zone-banner" style={{ top: bottom - y0 - HEAD + 14 }}>
+              {!art
+                ? (ZONE_DECOR[zone.id] ?? []).map((d) => (
+                    <span
+                      key={d.ico + d.x}
+                      className="journey-decor"
+                      aria-hidden
+                      style={{ left: `${d.x}%`, top: `${d.y}%`, fontSize: d.size }}
+                    >
+                      {d.ico}
+                    </span>
+                  ))
+                : null}
+
+              <svg
+                className="journey-road"
+                viewBox={`0 0 100 ${VB_H}`}
+                preserveAspectRatio="none"
+                aria-hidden
+              >
+                {!art ? (
+                  <>
+                    <path className="journey-road-bed" d={roadPath(path)} />
+                    <path className="journey-road-line" d={roadPath(path)} />
+                  </>
+                ) : null}
+                {trail.length > 1 ? (
+                  <path className="journey-road-done" d={roadPath(trail)} />
+                ) : null}
+              </svg>
+
+              <div className="journey-zone-banner">
                 <span className="eyebrow">Semana {zone.week}</span>
                 <strong>{zone.name}</strong>
                 <small>{locked ? '🔒 Bloqueada' : zone.tagline}</small>
               </div>
-            </div>
-          )
-        })}
 
-        <svg
-          className="journey-road"
-          viewBox={`0 0 100 ${MAP_H}`}
-          preserveAspectRatio="none"
-          aria-hidden
-        >
-          <path className="journey-road-bed" d={road} />
-          <path className="journey-road-line" d={road} />
-          <path className="journey-road-done" d={doneRoad} />
-        </svg>
-
-        <div className="journey-flag journey-flag-start" style={{ top: MAP_H - BOTTOM_PAD + 18 }}>
-          🚩 Largada
-        </div>
-        <div className="journey-flag journey-flag-end" style={{ top: 30 }}>
-          🏆 Fim da fase 1
-        </div>
-
-        {Array.from({ length: DAYS }, (_, i) => {
-          const day = i + 1
-          const st = nodeState(day, currentDay, unlockedWeek)
-          const virada = isViradaDay(day)
-          const r = recaps[day]
-          return (
-            <div
-              key={day}
-              className="journey-node-wrap"
-              style={{ left: `${dayX(day)}%`, top: dayY(day) }}
-            >
-              <button
-                type="button"
-                ref={st === 'current' ? currentRef : undefined}
-                className={`journey-node is-${st}${virada ? ' is-virada' : ''}`}
-                data-journey-node={st}
-                data-journey-day={day}
-                aria-label={`Dia ${day}${virada ? ', a virada' : ''}${
-                  st === 'locked' ? ', bloqueado' : st === 'current' ? ', hoje' : ''
-                }`}
-                onClick={() => onNode(day, st)}
-              >
-                {st === 'locked' ? (
-                  <span aria-hidden>🔒</span>
-                ) : virada && st !== 'done' ? (
-                  <span aria-hidden>🏆</span>
-                ) : (
-                  <span>{day}</span>
-                )}
-                {st === 'current' ? <i className="journey-pin" aria-hidden /> : null}
-              </button>
-              {st === 'done' ? <Stars count={r.stars} /> : null}
-              {virada ? (
-                <span className="journey-virada-tag">
-                  <b>A virada</b>
-                  <small>{viradaCaption(day)}</small>
-                </span>
-              ) : null}
+              {nodes.map((pt, i) => {
+                const day = firstDay + i
+                const st = nodeState(day, currentDay, unlockedWeek)
+                const virada = isViradaDay(day)
+                const r = recaps[day]
+                return (
+                  <div
+                    key={day}
+                    className="journey-node-wrap"
+                    style={{ left: `${pt.x}%`, top: `${pt.y}%` }}
+                  >
+                    <button
+                      type="button"
+                      ref={st === 'current' ? currentRef : undefined}
+                      className={`journey-node is-${st}${virada ? ' is-virada' : ''}`}
+                      data-journey-node={st}
+                      data-journey-day={day}
+                      aria-label={`Dia ${day}${virada ? ', a virada' : ''}${
+                        st === 'locked' ? ', bloqueado' : st === 'current' ? ', hoje' : ''
+                      }`}
+                      onClick={() => onNode(day, st)}
+                    >
+                      {st === 'locked' ? (
+                        <span aria-hidden>🔒</span>
+                      ) : virada && st !== 'done' ? (
+                        <span aria-hidden>🏆</span>
+                      ) : (
+                        <span>{day}</span>
+                      )}
+                      {st === 'current' ? <i className="journey-pin" aria-hidden /> : null}
+                    </button>
+                    {st === 'done' ? <Stars count={r.stars} /> : null}
+                    {virada ? (
+                      <span className="journey-virada-tag">
+                        <b>A virada</b>
+                        <small>{viradaCaption(day)}</small>
+                      </span>
+                    ) : null}
+                  </div>
+                )
+              })}
             </div>
           )
         })}
@@ -329,6 +369,4 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
     </section>
   )
 }
-
-
 
