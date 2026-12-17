@@ -45,28 +45,31 @@ export function MobileLayout() {
       <WeekUnlockHost />
 
       <nav className="bottom-nav mobile-tabbar" aria-label="Navegação celular">
-        {links.map((l) => (
-          <NavLink
-            key={l.to}
-            to={l.to}
-            end={'end' in l ? l.end : undefined}
-            className={l.kind === 'mais' ? 'nav-tab-mais' : undefined}
-            aria-label={l.label}
-          >
-            {l.kind === 'water' ? (
-              <WaterNavCup percent={waterPct} />
-            ) : l.kind === 'hoje' ? (
-              <NavIcon name="mapa" day={ctx.day} />
-            ) : l.kind === 'mais' ? (
-              <span className="nav-ico nav-ico-plus" aria-hidden>
-                +
-              </span>
-            ) : (
-              <NavIcon name={'icon' in l ? l.icon : 'mapa'} />
-            )}
-            {l.kind === 'mais' ? null : <span className="nav-label">{l.label}</span>}
-          </NavLink>
-        ))}
+        <div className="bottom-nav-zone-slot" data-bottom-nav-zone />
+        <div className="bottom-nav-tabs">
+          {links.map((l) => (
+            <NavLink
+              key={l.to}
+              to={l.to}
+              end={'end' in l ? l.end : undefined}
+              className={l.kind === 'mais' ? 'nav-tab-mais' : undefined}
+              aria-label={l.label}
+            >
+              {l.kind === 'water' ? (
+                <WaterNavCup percent={waterPct} />
+              ) : l.kind === 'hoje' ? (
+                <NavIcon name="mapa" day={ctx.day} />
+              ) : l.kind === 'mais' ? (
+                <span className="nav-ico nav-ico-plus" aria-hidden>
+                  +
+                </span>
+              ) : (
+                <NavIcon name={'icon' in l ? l.icon : 'mapa'} />
+              )}
+              {l.kind === 'mais' ? null : <span className="nav-label">{l.label}</span>}
+            </NavLink>
+          ))}
+        </div>
       </nav>
     </div>
   )

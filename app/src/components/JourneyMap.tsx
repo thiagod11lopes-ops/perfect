@@ -111,8 +111,8 @@ const NODE_T_MAX = 0.07 + 6 * 0.128
 const HUD_H = 138
 /** Meia altura do nó da virada (círculo + etiqueta), para não ficar sob o HUD. */
 const VIRADA_HALF = 55
-/** Espaço reservado na base para o rótulo da semana (acima das abas). */
-const ZONE_DOCK_H = 48
+/** Folga na base da zona (o rótulo agora vive dentro da barra de abas). */
+const ZONE_DOCK_H = 16
 
 /**
  * Posição (fração da pista) dos 7 nós. Em telas baixas o último nó é puxado para baixo
@@ -221,21 +221,25 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
   useEffect(() => {
     const root = rootRef.current
     const scroller = root?.closest('.mobile-main, .main') as HTMLElement | null
+    const shell = scroller?.closest('.app-shell') as HTMLElement | null
+    const nav = shell?.querySelector('.bottom-nav') as HTMLElement | null
     scroller?.classList.add('is-journey')
     const measure = () => {
-      const shell = scroller?.closest('.app-shell')
-      const navH = (shell?.querySelector('.bottom-nav') as HTMLElement | null)?.offsetHeight ?? 72
+      const navH = nav?.offsetHeight ?? 72
+      if (scroller) scroller.style.paddingBottom = `${navH + 2}px`
       const scrolls = scroller ? getComputedStyle(scroller).overflowY !== 'visible' : false
       const h = scrolls && scroller ? scroller.clientHeight : window.innerHeight
       setZoneH(Math.max(480, Math.round(h - navH)))
       setZoneW(Math.round(root?.clientWidth || window.innerWidth))
     }
     measure()
-    const ro = scroller && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
     if (ro && scroller) ro.observe(scroller)
+    if (ro && nav) ro.observe(nav)
     window.addEventListener('resize', measure)
     return () => {
       scroller?.classList.remove('is-journey')
+      if (scroller) scroller.style.paddingBottom = ''
       ro?.disconnect()
       window.removeEventListener('resize', measure)
     }
@@ -510,21 +514,25 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
       </div>
       {typeof document !== 'undefined' &&
         createPortal(
-          <div className="journey-zone-dock" data-journey-zone-dock>
+          <div className="journey-zone-dock is-nav-tier" data-journey-zone-dock>
             <div
               className={`journey-hud-zone${viewZone.week > unlockedWeek ? ' is-locked' : ''}`}
               data-journey-zone-label={viewZone.id}
               title={viewZone.tagline}
             >
-              <span className="journey-hud-zone-dot" aria-hidden />
               <span className="journey-hud-zone-eyebrow">
                 {MAPPED_PHASE.name} · Semana {viewZone.week}
+              </span>
+              <span className="journey-hud-zone-sep" aria-hidden>
+                —
               </span>
               <strong key={viewZone.id}>{viewZone.name}</strong>
               {viewZone.week > unlockedWeek ? <span aria-label="Bloqueada">🔒</span> : null}
             </div>
           </div>,
-          document.querySelector('.phone-app') ?? document.body,
+          document.querySelector('[data-bottom-nav-zone]') ??
+            document.querySelector('.phone-app') ??
+            document.body,
         )}
       <div className="journey-map">
         {[...zones].reverse().map(({ zone, path, cum, nodes, ts, art }) => {

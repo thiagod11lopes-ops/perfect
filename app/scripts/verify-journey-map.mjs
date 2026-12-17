@@ -31,15 +31,18 @@ const map = page.locator('[data-journey-map]')
 await map.waitFor({ timeout: 8000 }).catch(() => fail('mapa da jornada não apareceu na aba Mapa'))
 if ((await page.locator('[data-journey-node]').count()) !== 28) fail('mapa sem 28 nós')
 if ((await page.locator('[data-journey-zone]').count()) !== 4) fail('mapa sem 4 zonas')
-// O rótulo na base (acima das abas) acompanha a semana visível (uma semana por tela).
+// O rótulo fica no andar de cima da barra de abas e acompanha a semana visível.
 const label = page.locator('.journey-hud-zone')
 const labelText = async () => (await label.innerText()).toLowerCase()
 if (!(await labelText()).includes('transformação') || !(await labelText()).includes('aquecimento'))
   fail(`rótulo da semana 1 incorreto: ${await labelText()}`)
 const lb = await label.boundingBox()
+const navBox = await page.locator('.bottom-nav').boundingBox()
 const viewport = page.viewportSize()
-if (Math.abs(lb.x + lb.width / 2 - viewport.width / 2) > 2) fail('rótulo da semana não está centralizado')
-if (lb.y + lb.height / 2 < viewport.height * 0.72) fail('rótulo da semana não está na base do mapa')
+if (Math.abs(lb.x + lb.width / 2 - viewport.width / 2) > 4) fail('rótulo da semana não está centralizado')
+if (!navBox || lb.y < navBox.y - 1) fail('rótulo da semana não está dentro da barra de abas')
+if (!(await page.locator('.bottom-nav [data-journey-zone-dock]').count()))
+  fail('rótulo da semana não está colado na barra de abas')
 const zoneH = await page.locator('.journey-zone').first().evaluate((e) => e.offsetHeight)
 const themes = ['Arena de Finalização', 'Força', 'Nutrição', 'Aquecimento']
 for (const [i, theme] of themes.entries()) {

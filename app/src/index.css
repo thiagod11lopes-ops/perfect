@@ -184,21 +184,43 @@ img {
   bottom: 0;
   height: calc(var(--nav-h) + env(safe-area-inset-bottom));
   padding: 0.45rem 0.5rem calc(0.45rem + env(safe-area-inset-bottom));
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 0.2rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0;
   background: rgba(12, 12, 14, 0.92);
   border-top: 1px solid var(--line);
   backdrop-filter: blur(18px);
   z-index: 40;
 }
 
+.bottom-nav-zone-slot:empty {
+  display: none;
+}
+
+.bottom-nav-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.2rem;
+  min-height: 0;
+  width: 100%;
+}
+
+.bottom-nav:has([data-journey-zone-dock]) {
+  height: auto;
+  min-height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+}
+
 .bottom-nav--7,
 .mobile-tabbar--7 {
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.12rem;
   padding-left: 0.28rem;
   padding-right: 0.28rem;
+}
+
+.bottom-nav--7 .bottom-nav-tabs,
+.mobile-tabbar--7 .bottom-nav-tabs {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.12rem;
 }
 
 .nav-ico-plus {
@@ -3169,9 +3191,16 @@ html.phone-ui #root {
   left: 0;
   right: 0;
   bottom: 0;
-  display: grid !important;
+  display: flex !important;
+  flex-direction: column;
+  justify-content: flex-end;
   height: calc(var(--nav-h) + 2px);
   padding-bottom: 2px;
+}
+
+.phone-app .bottom-nav:has([data-journey-zone-dock]) {
+  height: auto;
+  min-height: calc(var(--nav-h) + 2px);
 }
 
 .phone-app .app-shell.with-nav .mobile-main,
@@ -17003,7 +17032,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   user-select: none;
 }
 
-/* Rótulo da semana: base do mapa, centralizado acima das abas. */
+/* Opção C: rótulo da semana como andar de cima da barra de abas. */
 .journey-zone-dock {
   position: absolute;
   left: 0;
@@ -17016,8 +17045,17 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   padding: 0 0.7rem;
 }
 
-.phone-app .journey-zone-dock {
-  bottom: calc(var(--nav-h) + 12px);
+.journey-zone-dock.is-nav-tier {
+  position: static;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  z-index: auto;
+  display: block;
+  width: 100%;
+  padding: 0.22rem 0.55rem 0.14rem;
+  border-bottom: 1px solid rgba(255, 211, 77, 0.28);
+  pointer-events: none;
 }
 
 .journey-hud-zone {
@@ -17041,6 +17079,44 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   backdrop-filter: blur(10px);
   white-space: nowrap;
   overflow: hidden;
+}
+
+.journey-zone-dock.is-nav-tier .journey-hud-zone {
+  display: flex;
+  width: 100%;
+  max-width: none;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.05rem 0.2rem;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.journey-zone-dock.is-nav-tier .journey-hud-zone-eyebrow {
+  color: rgba(255, 211, 77, 0.88);
+  font-size: 0.52rem;
+  letter-spacing: 0.14em;
+}
+
+.journey-zone-dock.is-nav-tier .journey-hud-zone-sep {
+  flex: none;
+  color: rgba(255, 211, 77, 0.55);
+  font-size: 0.55rem;
+  line-height: 1;
+}
+
+.journey-zone-dock.is-nav-tier .journey-hud-zone strong {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: linear-gradient(90deg, #ffe7b0, #ffd34d 55%, #f07000);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .journey-hud-zone.is-locked {

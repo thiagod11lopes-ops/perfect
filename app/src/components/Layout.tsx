@@ -100,26 +100,29 @@ export function Layout() {
       <WeekUnlockHost />
 
       <nav className="bottom-nav" aria-label="Navegação principal">
-        {links.map((l) => (
-          <NavLink
-            key={l.to}
-            to={l.to}
-            end={'end' in l ? l.end : l.to === '/'}
-            className={l.kind === 'mais' ? 'nav-tab-mais' : undefined}
-            aria-label={l.label}
-          >
-            {l.kind === 'water' ? (
-              <WaterNavCup percent={waterPct} />
-            ) : l.kind === 'mais' ? (
-              <span className="nav-ico nav-ico-plus" aria-hidden>
-                +
-              </span>
-            ) : (
-              <NavIcon name={'icon' in l ? l.icon : 'mapa'} />
-            )}
-            {l.kind === 'mais' ? null : l.label}
-          </NavLink>
-        ))}
+        <div className="bottom-nav-zone-slot" data-bottom-nav-zone />
+        <div className="bottom-nav-tabs">
+          {links.map((l) => (
+            <NavLink
+              key={l.to}
+              to={l.to}
+              end={'end' in l ? l.end : l.to === '/'}
+              className={l.kind === 'mais' ? 'nav-tab-mais' : undefined}
+              aria-label={l.label}
+            >
+              {l.kind === 'water' ? (
+                <WaterNavCup percent={waterPct} />
+              ) : l.kind === 'mais' ? (
+                <span className="nav-ico nav-ico-plus" aria-hidden>
+                  +
+                </span>
+              ) : (
+                <NavIcon name={'icon' in l ? l.icon : 'mapa'} />
+              )}
+              {l.kind === 'mais' ? null : l.label}
+            </NavLink>
+          ))}
+        </div>
       </nav>
     </div>
   )
