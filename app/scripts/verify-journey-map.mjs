@@ -1,0 +1,72 @@
+// Mapa da jornada (fase 1): 4 zonas × 7 dias, 7º dia = virada, tocar no dia de hoje abre o baralho.
+// Executar: npx tsx scripts/verify-journey-map.mjs   (dev server em :5173)
+import { chromium } from 'playwright'
+import { fillSignupAndAccept } from './_onboard.mjs'
+
+const base = process.env.PERFECT_URL || 'http://localhost:5173'
+const SHOTS = process.env.SHOTS === '1'
+const browser = await chromium.launch()
+const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })
+const fail = (m) => {
+  console.error('FALHOU:', m)
+  process.exit(1)
+}
+const t0 = new Date()
+const at = (d, h, m) => new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + d, h, m, 0)
+
+await page.clock.install({ time: at(0, 15, 0) })
+await page.goto(`${base}/onboarding`, { waitUntil: 'domcontentloaded' })
+await page.evaluate(() => localStorage.clear())
+await page.reload({ waitUntil: 'networkidle' })
+await fillSignupAndAccept(page, 'Maria Teste', '70')
+await page.getByRole('button', { name: 'Continuar para a rotina' }).click()
+await page.getByRole('button', { name: 'Concluir e entrar' }).click()
+await page.getByText('Dia de preparação').waitFor()
+
+await page.clock.setFixedTime(at(1, 9, 0))
+await page.clock.runFor(3000)
+await page.waitForTimeout(600)
+
+const map = page.locator('[data-journey-map]')
+await map.waitFor({ timeout: 8000 }).catch(() => fail('mapa da jornada não apareceu na aba Mapa'))
+if ((await page.locator('[data-journey-node]').count()) !== 28) fail('mapa sem 28 nós')
+if ((await page.locator('[data-journey-zone]').count()) !== 4) fail('mapa sem 4 zonas')
+const zoneText = await map.innerText()
+for (const z of ['Aquecimento', 'Nutrição', 'Força', 'Arena de Finalização', 'Transformação']) {
+  if (!zoneText.includes(z)) fail(`mapa sem o tema "${z}"`)
+}
+if ((await page.locator('.journey-node.is-virada').count()) !== 4) fail('deveria haver 4 nós de virada (dias 7, 14, 21, 28)')
+for (const d of [7, 14, 21, 28]) {
+  if (!(await page.locator(`[data-journey-day="${d}"].is-virada`).count())) fail(`dia ${d} não é virada`)
+}
+if ((await page.locator('[data-journey-node="current"]').count()) !== 1) fail('deveria haver 1 nó atual')
+if ((await page.locator('[data-journey-node="current"]').getAttribute('data-journey-day')) !== '1') fail('nó atual não é o dia 1')
+if ((await page.locator('[data-journey-node="locked"]').count()) < 7) fail('semanas 2–4 deveriam estar com cadeado')
+
+// Baralho escondido no mapa
+if (await page.locator('button.deck-card').first().isVisible().catch(() => false)) fail('baralho visível sobre o mapa')
+
+// Dia bloqueado mostra aviso
+await page.locator('[data-journey-day="9"]').scrollIntoViewIfNeeded()
+await page.locator('[data-journey-day="9"]').click()
+const sheet = page.locator('[data-journey-sheet]')
+await sheet.waitFor({ timeout: 3000 }).catch(() => fail('dia bloqueado não mostrou aviso'))
+if (!/moedas/i.test(await sheet.innerText())) fail('aviso do dia bloqueado sem moedas')
+if (SHOTS) {
+  await page.locator('[data-journey-day="1"]').scrollIntoViewIfNeeded()
+  await page.screenshot({ path: '.tmp-journey-1.png' })
+  await page.locator('[data-journey-day="21"]').scrollIntoViewIfNeeded()
+  await page.screenshot({ path: '.tmp-journey-2.png' })
+}
+await sheet.getByRole('button', { name: 'Fechar' }).click()
+
+// Tocar no dia de hoje abre o baralho; "← Mapa" volta
+await page.locator('[data-journey-node="current"]').scrollIntoViewIfNeeded()
+await page.locator('[data-journey-node="current"]').click()
+await page.locator('button.deck-card').first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => fail('baralho não abriu ao tocar no dia'))
+if (await map.count()) fail('mapa deveria sair de cena com o baralho aberto')
+await page.locator('[data-journey-back]').click()
+await map.waitFor({ timeout: 4000 }).catch(() => fail('← Mapa não voltou ao mapa'))
+
+await browser.close()
+console.log('OK')

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { ChallengeNotStarted } from '../components/ChallengeNotStarted'
 import { DailyChallenges } from '../components/DailyChallenges'
+import { JourneyMap } from '../components/JourneyMap'
 import { Week1FailModal } from '../components/Week1FailModal'
 import { PageCoinsChip, useCoinsDisplay } from '../components/CoinsDisplay'
 import { StarCardsUnlockButton } from '../components/StarCardsUnlockButton'
@@ -24,10 +25,12 @@ import { weekEssentials } from '../data/weekEssentials'
 import { resetWeekUnlockCelebrationState } from '../data/weekUnlockCelebrate'
 export function Home() {
   const { state, dispatch } = useApp()
+  /** Mapa da jornada é a tela inicial; o baralho abre ao tocar no dia no mapa. */
+  const [deckOpen, setDeckOpen] = useState(false)
   useLayoutEffect(() => {
     scrollPhoneContentToTop()
     requestAnimationFrame(scrollPhoneContentToTop)
-  }, [])
+  }, [deckOpen])
   const { ctx, now, devMode, weekday } = useAppClock()
   const [starRevealedSession, setStarRevealedSession] = useState(false)
   const [starRevealAnimating, setStarRevealAnimating] = useState(false)
@@ -202,29 +205,43 @@ export function Home() {
         </div>
       </header>
 
-      {starCardsUnlockReady &&
-      !starAlreadyRevealed &&
-      !starRevealedSession &&
-      !starRevealAnimating ? (
-        <StarCardsUnlockButton
-          onClick={() => {
-            dispatch({ type: 'REVEAL_STAR_CARDS', dateKey: ctx.dateKey })
-            setStarRevealAnimating(true)
+      {deckOpen ? null : <JourneyMap onOpenDeck={() => setDeckOpen(true)} />}
+
+      {/* O baralho continua montado (fila do dia, expiração) e só aparece ao abrir o dia no mapa. */}
+      <div className="home-deck-view stack" hidden={!deckOpen}>
+        <button
+          type="button"
+          className="btn btn-ghost home-back-map"
+          data-journey-back
+          onClick={() => setDeckOpen(false)}
+        >
+          ← Mapa
+        </button>
+
+        {starCardsUnlockReady &&
+        !starAlreadyRevealed &&
+        !starRevealedSession &&
+        !starRevealAnimating ? (
+          <StarCardsUnlockButton
+            onClick={() => {
+              dispatch({ type: 'REVEAL_STAR_CARDS', dateKey: ctx.dateKey })
+              setStarRevealAnimating(true)
+            }}
+          />
+        ) : null}
+
+        <DailyChallenges
+          setDisplayCoins={setDisplayCoins}
+          pinDisplayCoinsUntilSynced={pinDisplayCoinsUntilSynced}
+          setCoinCelebrating={setCoinCelebrating}
+          starCardsRevealed={starCardsRevealed}
+          starRevealAnimating={starRevealAnimating}
+          onStarRevealAnimEnd={() => {
+            setStarRevealedSession(true)
+            setStarRevealAnimating(false)
           }}
         />
-      ) : null}
-
-      <DailyChallenges
-        setDisplayCoins={setDisplayCoins}
-        pinDisplayCoinsUntilSynced={pinDisplayCoinsUntilSynced}
-        setCoinCelebrating={setCoinCelebrating}
-        starCardsRevealed={starCardsRevealed}
-        starRevealAnimating={starRevealAnimating}
-        onStarRevealAnimEnd={() => {
-          setStarRevealedSession(true)
-          setStarRevealAnimating(false)
-        }}
-      />
+      </div>
     </div>
   )
 }

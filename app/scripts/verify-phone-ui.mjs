@@ -30,7 +30,7 @@ async function onboard(page) {
   check('raiz nativa .phone-app-native', (await page.locator('.phone-app.phone-app-native').count()) === 1)
   check('sem moldura do simulador', (await page.locator('.phone-device').count()) === 0)
   check('barra de abas mobile', (await page.locator('nav.bottom-nav.mobile-tabbar').count()) === 1)
-  check('aba Hoje ativa', await page.locator('nav.mobile-tabbar a.active').innerText().then((t) => /Hoje/.test(t)))
+  check('aba Hoje ativa', await page.locator('nav.mobile-tabbar a.active').innerText().then((t) => /Mapa/.test(t)))
   const metrics = await page.evaluate(() => {
     const nav = document.querySelector('nav.bottom-nav.mobile-tabbar')
     const main = document.querySelector('.phone-app-native .mobile-main')

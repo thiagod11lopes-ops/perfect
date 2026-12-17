@@ -39,7 +39,7 @@ export function MobileLayout() {
   const links = [
     { to: path('/hidratacao'), label: 'Hidratação', kind: 'water' as const },
     { to: path('/treino'), label: 'Treino', ico: '🏋' },
-    { to: path('/'), label: 'Hoje', end: true as const, kind: 'hoje' as const },
+    { to: path('/'), label: 'Mapa', end: true as const, kind: 'hoje' as const },
     { to: path('/dieta'), label: 'Dieta', ico: '🍽' },
     { to: path('/mais'), label: 'Mais', kind: 'mais' as const },
   ]
