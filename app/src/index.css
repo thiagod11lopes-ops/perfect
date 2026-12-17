@@ -16724,11 +16724,12 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 
 .journey-hud-day b em {
   font-style: normal;
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-size: 1.05rem;
-  letter-spacing: 0;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
   color: #fff;
-  text-shadow: 0 0 12px rgba(255, 150, 40, 0.55);
+  text-shadow: 0 0 10px rgba(255, 150, 40, 0.55);
 }
 
 .journey-hud-day-sep {
