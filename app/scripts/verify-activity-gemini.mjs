@@ -65,6 +65,20 @@ const startMin = card0.windowStartMinutes
 const clockAt = (extraMin, sec = 0) =>
   at(D, Math.floor((startMin + extraMin) / 60), (startMin + extraMin) % 60, sec)
 
+// O teste salta o relógio até a noite: sem isto todas as cartas do dia expirariam e o dia seria
+// reprovado (todos os corações perdidos). Mantém só sono e treino como cartas "em jogo".
+await page.evaluate(() => {
+  const k = 'zero-ao-topo-mvp-v1'
+  const s = JSON.parse(localStorage.getItem(k))
+  for (const q of Object.values(s.dayQueues)) {
+    for (const c of q.cards) {
+      if (!c.challengeId.endsWith('-sono') && !/treino/.test(c.challengeId)) c.status = 'completed'
+    }
+  }
+  localStorage.setItem(k, JSON.stringify(s))
+})
+await page.reload({ waitUntil: 'networkidle' })
+
 await page.clock.setFixedTime(clockAt(-1))
 await page.clock.runFor(3000)
 await page.waitForTimeout(400)
@@ -93,6 +107,7 @@ await page.evaluate(() => {
   localStorage.setItem('zero-ao-topo-mvp-v1', JSON.stringify(s))
 })
 await page.reload({ waitUntil: 'networkidle' })
+await openTodayDeck(page)
 await page.waitForTimeout(600)
 const treino = page.locator('button.deck-card', { hasText: /Treino A/ }).first()
 await treino.waitFor({ timeout: 8000 }).catch(() => fail('carta Treino A não encontrada (deveria ser dia de treino A)'))
