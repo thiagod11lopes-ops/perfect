@@ -108,7 +108,7 @@ function pathUntil(path: readonly ZonePt[], cum: number[], t: number): ZonePt[] 
 const NODE_T0 = 0.07
 const NODE_T_MAX = 0.07 + 6 * 0.128
 /** Altura do HUD fixo (sincronizada com --hud-h no CSS). */
-const HUD_H = 160
+const HUD_H = 138
 /** Meia altura do nó da virada (círculo + etiqueta), para não ficar sob o HUD. */
 const VIRADA_HALF = 55
 /** Espaço reservado na base para o rótulo da semana (acima das abas). */
@@ -438,26 +438,24 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
             </div>
             <PageCoinsChip className="journey-hud-coins" showClock={false} />
           </div>
-          <div
-            className={`journey-hud-unlock${up.nextWeek ? '' : ' is-done'}`}
-            role="progressbar"
-            aria-label="Moedas para liberar a próxima semana"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={up.nextWeek ? up.percent : 100}
-          >
-            <i
-              className="journey-hud-unlock-fill"
-              style={{ width: `${up.nextWeek ? up.percent : 100}%` }}
-            />
-            <span className="journey-hud-unlock-text">
-              {up.nextWeek
-                ? `Faltam ${formatCoins(up.remaining)} p/ semana ${up.nextWeek}`
-                : 'Semanas liberadas'}
-            </span>
-            <b className="journey-hud-unlock-pct">{up.nextWeek ? up.percent : 100}%</b>
-          </div>
           <div className="journey-hud-bars">
+            <div className="journey-hud-meter is-week">
+              <span
+                className={`journey-hud-slot is-week${up.nextWeek ? '' : ' is-done'}`}
+                role="progressbar"
+                title="Progresso da semana"
+                aria-label="Progresso da semana"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={up.nextWeek ? up.percent : 100}
+              >
+                <span className="journey-hud-bar">
+                  <i style={{ width: `${up.nextWeek ? up.percent : 100}%` }} />
+                </span>
+                {up.nextWeek ? up.percent : 100}%
+              </span>
+              <span className="journey-hud-meter-label">Progresso da semana</span>
+            </div>
             <div className="journey-hud-meter">
               <span className="journey-hud-slot" title="Crescimento do desafio">
                 <span className="ico" aria-hidden>
