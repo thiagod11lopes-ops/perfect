@@ -655,12 +655,12 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                       <span className="journey-anilha-rim" aria-hidden />
                       <span className="journey-anilha-hub" aria-hidden />
                       <span className="journey-anilha-face">
-                        {st === 'locked' || st === 'future' ? (
-                          <AnilhaLock />
-                        ) : virada ? (
+                        {virada && st !== 'done' ? (
                           <span className="journey-anilha-trophy" aria-hidden>
                             🏆
                           </span>
+                        ) : st === 'locked' || st === 'future' ? (
+                          <AnilhaLock />
                         ) : (
                           <span className="journey-anilha-num">{day}</span>
                         )}
