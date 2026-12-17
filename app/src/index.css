@@ -16888,8 +16888,8 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .journey-heart.is-lost {
-  opacity: 0.75;
-  filter: grayscale(0.15);
+  opacity: 0.28;
+  filter: grayscale(0.45);
 }
 
 .journey-hud-slot {

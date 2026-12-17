@@ -490,15 +490,19 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                 data-lives-lost={lives.lost}
                 data-lives-total={lives.total}
               >
-                {Array.from({ length: lives.total }, (_, i) => (
-                  <span
-                    key={i}
-                    className={`ico journey-heart${i < lives.lost ? ' is-lost' : ''}`}
-                    aria-hidden
-                  >
-                    {i < lives.lost ? '💔' : '❤️'}
-                  </span>
-                ))}
+                {Array.from({ length: lives.total }, (_, i) => {
+                  // Perde da direita para a esquerda.
+                  const lost = i >= lives.total - lives.lost
+                  return (
+                    <span
+                      key={i}
+                      className={`ico journey-heart${lost ? ' is-lost' : ''}`}
+                      aria-hidden
+                    >
+                      {lost ? '💔' : '❤️'}
+                    </span>
+                  )
+                })}
               </span>
             </div>
           </div>
