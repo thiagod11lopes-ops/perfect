@@ -16617,7 +16617,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .journey {
-  --hud-h: 140px;
+  --hud-h: 160px;
   position: relative;
   display: block;
 }
@@ -16814,7 +16814,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 
 .journey-hud-bars {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0;
   align-items: stretch;
   padding-top: 0.1rem;
@@ -16827,17 +16827,20 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   align-content: center;
   gap: 0.12rem;
   min-width: 0;
-  padding: 0.22rem 0.35rem 0.02rem;
+  padding: 0.18rem 0.35rem 0.02rem;
+}
+
+.journey-hud-meter:nth-child(2) {
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .journey-hud-meter.is-lives {
-  justify-items: start;
-  padding-left: 0.15rem;
-  padding-right: 0.45rem;
-}
-
-.journey-hud-meter + .journey-hud-meter {
-  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  grid-column: 1 / -1;
+  justify-items: center;
+  gap: 0.14rem;
+  margin-top: 0.12rem;
+  padding: 0.22rem 0.2rem 0.02rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .journey-hud-meter-label {
@@ -16900,19 +16903,21 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .journey-hud-slot.is-lives {
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: 0.08rem;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 0.12rem;
   width: auto;
-  max-width: 7.5rem;
-  padding: 0.08rem 0.28rem;
+  max-width: 100%;
+  padding: 0.1rem 0.4rem;
   border-radius: 999px;
   background: rgba(255, 92, 92, 0.14);
   border: 1px solid rgba(255, 92, 92, 0.35);
+  overflow: hidden;
 }
 
 .journey-hud-slot.is-lives .journey-heart {
-  font-size: 0.7rem !important;
+  flex: none;
+  font-size: 0.72rem !important;
 }
 
 .journey-map {

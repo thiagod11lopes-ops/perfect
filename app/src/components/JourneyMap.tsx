@@ -108,7 +108,7 @@ function pathUntil(path: readonly ZonePt[], cum: number[], t: number): ZonePt[] 
 const NODE_T0 = 0.07
 const NODE_T_MAX = 0.07 + 6 * 0.128
 /** Altura do HUD fixo (sincronizada com --hud-h no CSS). */
-const HUD_H = 140
+const HUD_H = 160
 /** Meia altura do nó da virada (círculo + etiqueta), para não ficar sob o HUD. */
 const VIRADA_HALF = 55
 /** Espaço reservado na base para o rótulo da semana (acima das abas). */
@@ -458,27 +458,6 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
             <b className="journey-hud-unlock-pct">{up.nextWeek ? up.percent : 100}%</b>
           </div>
           <div className="journey-hud-bars">
-            <div className="journey-hud-meter is-lives">
-              <span className="journey-hud-lives-label">Vidas diárias</span>
-              <span
-                className={`journey-hud-slot is-lives${lives.left === 0 && lives.total > 0 ? ' is-empty' : ''}`}
-                title={`Corações: ${lives.left} de ${lives.total}`}
-                aria-label={`${lives.left} de ${lives.total} vidas`}
-                data-lives-left={lives.left}
-                data-lives-lost={lives.lost}
-                data-lives-total={lives.total}
-              >
-                {Array.from({ length: lives.total }, (_, i) => (
-                  <span
-                    key={i}
-                    className={`ico journey-heart${i < lives.lost ? ' is-lost' : ''}`}
-                    aria-hidden
-                  >
-                    {i < lives.lost ? '💔' : '❤️'}
-                  </span>
-                ))}
-              </span>
-            </div>
             <div className="journey-hud-meter">
               <span className="journey-hud-slot" title="Crescimento do desafio">
                 <span className="ico" aria-hidden>
@@ -502,6 +481,27 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                 {waterPct}%
               </span>
               <span className="journey-hud-meter-label">Água</span>
+            </div>
+            <div className="journey-hud-meter is-lives">
+              <span className="journey-hud-lives-label">Vidas diárias</span>
+              <span
+                className={`journey-hud-slot is-lives${lives.left === 0 && lives.total > 0 ? ' is-empty' : ''}`}
+                title={`Corações: ${lives.left} de ${lives.total}`}
+                aria-label={`${lives.left} de ${lives.total} vidas`}
+                data-lives-left={lives.left}
+                data-lives-lost={lives.lost}
+                data-lives-total={lives.total}
+              >
+                {Array.from({ length: lives.total }, (_, i) => (
+                  <span
+                    key={i}
+                    className={`ico journey-heart${i < lives.lost ? ' is-lost' : ''}`}
+                    aria-hidden
+                  >
+                    {i < lives.lost ? '💔' : '❤️'}
+                  </span>
+                ))}
+              </span>
             </div>
           </div>
         </div>
