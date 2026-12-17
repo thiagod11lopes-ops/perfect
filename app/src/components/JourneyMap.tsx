@@ -473,19 +473,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
               </span>
             </div>
             <div className="journey-hud-meter">
-              <span className="journey-hud-slot" title="Crescimento do desafio">
-                <span className="ico" aria-hidden>
-                  🔥
-                </span>
-                <span className="journey-hud-bar">
-                  <i style={{ width: `${ctx.challenge.percent}%` }} />
-                </span>
-                {ctx.challenge.percent}%
-              </span>
-              <span className="journey-hud-meter-label">Fogo</span>
-            </div>
-            <div className="journey-hud-meter">
-              <span className="journey-hud-slot is-water" title="Água de hoje">
+              <span className="journey-hud-slot is-water" title="Hidratação de hoje">
                 <span className="ico" aria-hidden>
                   💧
                 </span>
@@ -494,7 +482,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                 </span>
                 {waterPct}%
               </span>
-              <span className="journey-hud-meter-label">Água</span>
+              <span className="journey-hud-meter-label">Hidratação</span>
             </div>
             <div className="journey-hud-meter is-lives">
               <span className="journey-hud-lives-label">Vidas diárias</span>

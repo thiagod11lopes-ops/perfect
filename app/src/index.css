@@ -16843,7 +16843,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 
 .journey-hud-bars {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   gap: 0;
   align-items: stretch;
   padding-top: 0.1rem;
