@@ -1,4 +1,4 @@
-// Verifica no dev server (relógio simulado): escolha do dia de início e tela "Desafio agendado".
+﻿// Verifica no dev server (relógio simulado): escolha do dia de início e tela "Desafio agendado".
 import { chromium } from 'playwright'
 import { fillSignupAndAccept } from './_onboard.mjs'
 
@@ -54,8 +54,8 @@ const saved = (page) =>
   await page.clock.setFixedTime(at(1, 6, 1))
   await page.clock.runFor(3000)
   await page.waitForFunction(() => /dia 1\/28/i.test(document.body.innerText), null, { timeout: 8000 }).catch(() => fail('Dia 1/28 não apareceu no dia de início'))
-  const day1 = await page.locator('body').innerText()
-  if (!/0%\s*·\s*0 cartas perdidas/i.test(day1)) fail('dia 1 às 06:01 deveria ter 0 cartas perdidas')
+  const lives = (await page.locator('.journey-hud-slot.is-lives').innerText()).replace(/\D/g, '')
+  if (lives !== '0') fail(`dia 1 às 06:01 deveria ter 0 cartas perdidas (HUD: ${lives})`)
   await ctx.close()
 }
 
@@ -92,3 +92,4 @@ const saved = (page) =>
 
 await browser.close()
 console.log('OK')
+

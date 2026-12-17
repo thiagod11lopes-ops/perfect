@@ -1,4 +1,4 @@
-// Mapa da jornada (fase 1): 4 zonas × 7 dias, 7º dia = virada, tocar no dia de hoje abre o baralho.
+﻿// Mapa da jornada (fase 1): 4 zonas × 7 dias, 7º dia = virada, tocar no dia de hoje abre o baralho.
 // Executar: npx tsx scripts/verify-journey-map.mjs   (dev server em :5173)
 import { chromium } from 'playwright'
 import { fillSignupAndAccept } from './_onboard.mjs'
@@ -31,9 +31,9 @@ const map = page.locator('[data-journey-map]')
 await map.waitFor({ timeout: 8000 }).catch(() => fail('mapa da jornada não apareceu na aba Mapa'))
 if ((await page.locator('[data-journey-node]').count()) !== 28) fail('mapa sem 28 nós')
 if ((await page.locator('[data-journey-zone]').count()) !== 4) fail('mapa sem 4 zonas')
-const zoneText = await map.innerText()
+const zoneText = (await map.innerText()).toLowerCase()
 for (const z of ['Aquecimento', 'Nutrição', 'Força', 'Arena de Finalização', 'Transformação']) {
-  if (!zoneText.includes(z)) fail(`mapa sem o tema "${z}"`)
+  if (!zoneText.includes(z.toLowerCase())) fail(`mapa sem o tema "${z}"`)
 }
 if ((await page.locator('.journey-node.is-virada').count()) !== 4) fail('deveria haver 4 nós de virada (dias 7, 14, 21, 28)')
 for (const d of [7, 14, 21, 28]) {
@@ -73,3 +73,4 @@ await map.waitFor({ timeout: 4000 }).catch(() => fail('← Mapa não voltou ao m
 
 await browser.close()
 console.log('OK')
+

@@ -308,7 +308,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
           <div className="journey-hud-unlock">
             <div className="journey-hud-unlock-row">
               <b>
-                Fase {String(MAPPED_PHASE.n).padStart(2, '0')} · {MAPPED_PHASE.name}
+                Dia {ctx.day}/28 · Fase {String(MAPPED_PHASE.n).padStart(2, '0')}
               </b>
               <span>
                 {up.nextWeek
@@ -459,7 +459,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
               </div>
 
               <div className="journey-zone-banner">
-                <span className="eyebrow">Semana {zone.week}</span>
+                <span className="eyebrow">{MAPPED_PHASE.name} · Semana {zone.week}</span>
                 <strong>{zone.name}</strong>
                 <small>{locked ? '🔒 Bloqueada' : zone.tagline}</small>
               </div>
@@ -479,5 +479,6 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
     </section>
   )
 }
+
 
 
