@@ -447,8 +447,16 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
               <span
                 className={`journey-hud-slot is-week${up.nextWeek ? '' : ' is-done'}`}
                 role="progressbar"
-                title="Progresso da semana"
-                aria-label="Progresso da semana"
+                title={
+                  up.nextWeek
+                    ? `${formatCoins(up.remaining)} p/ prox. semana`
+                    : 'Semanas liberadas'
+                }
+                aria-label={
+                  up.nextWeek
+                    ? `${formatCoins(up.remaining)} moedas para a próxima semana`
+                    : 'Semanas liberadas'
+                }
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={up.nextWeek ? up.percent : 100}
@@ -458,7 +466,11 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                 </span>
                 {up.nextWeek ? up.percent : 100}%
               </span>
-              <span className="journey-hud-meter-label">Progresso da semana</span>
+              <span className="journey-hud-meter-label">
+                {up.nextWeek
+                  ? `${formatCoins(up.remaining)} p/ prox. semana`
+                  : 'Semanas liberadas'}
+              </span>
             </div>
             <div className="journey-hud-meter">
               <span className="journey-hud-slot" title="Crescimento do desafio">
