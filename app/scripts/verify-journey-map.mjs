@@ -34,8 +34,17 @@ if ((await page.locator('[data-journey-zone]').count()) !== 4) fail('mapa sem 4 
 // O rótulo fica no andar de cima da barra de abas e acompanha a semana visível.
 const label = page.locator('.journey-hud-zone')
 const labelText = async () => (await label.innerText()).toLowerCase()
-if (!(await labelText()).includes('transformação') || !(await labelText()).includes('aquecimento'))
-  fail(`rótulo da semana 1 incorreto: ${await labelText()}`)
+// Espera o scroll inicial até o dia 1 (mapa começa no topo = semana 4).
+await page.locator('[data-journey-day="1"]').scrollIntoViewIfNeeded()
+await page
+  .waitForFunction(
+    () => {
+      const t = (document.querySelector('.journey-hud-zone')?.innerText || '').toLowerCase()
+      return t.includes('transformação') && t.includes('aquecimento')
+    },
+    { timeout: 5000 },
+  )
+  .catch(async () => fail(`rótulo da semana 1 incorreto: ${await labelText()}`))
 const lb = await label.boundingBox()
 const navBox = await page.locator('.bottom-nav').boundingBox()
 const viewport = page.viewportSize()

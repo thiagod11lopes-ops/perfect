@@ -269,9 +269,11 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
     const id = window.setTimeout(() => {
       const zone = currentRef.current?.closest('.journey-zone')
       ;(zone ?? currentRef.current)?.scrollIntoView({ block: 'start', behavior: 'auto' })
+      // Garante o rótulo da semana atual mesmo se o scroll inicial ainda estiver no topo (semana 4).
+      setViewWeek(weekOfDay(ctx.day))
     }, 160)
     return () => window.clearTimeout(id)
-  }, [])
+  }, [ctx.day])
 
   const waterPct = useMemo(() => {
     const goal = waterMissionGoalMl(parseWeightKg(state.profile.weight))
