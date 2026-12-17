@@ -46,6 +46,8 @@ if ((await page.locator('[data-journey-node="locked"]').count()) < 7) fail('sema
 // Baralho escondido no mapa
 if (await page.locator('button.deck-card').first().isVisible().catch(() => false)) fail('baralho visível sobre o mapa')
 
+if (SHOTS) await page.screenshot({ path: '.tmp-journey-0.png' })
+
 // Dia bloqueado mostra aviso
 await page.locator('[data-journey-day="9"]').scrollIntoViewIfNeeded()
 await page.locator('[data-journey-day="9"]').click()

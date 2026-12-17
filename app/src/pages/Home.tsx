@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { ChallengeNotStarted } from '../components/ChallengeNotStarted'
 import { DailyChallenges } from '../components/DailyChallenges'
 import { JourneyMap } from '../components/JourneyMap'
@@ -131,7 +131,7 @@ export function Home() {
   if (!ctx.started) return <ChallengeNotStarted />
 
   return (
-    <div className="stack fade-in home-simple">
+    <div className={`stack fade-in home-simple${deckOpen ? '' : ' is-journey-view'}`}>
       <Week1FailModal
         open={showWeek1FailModal}
         eyebrow={weekGateFail?.eyebrow ?? ''}
@@ -142,6 +142,7 @@ export function Home() {
           alignDisplayWithAppWallet(0)
         }}
       />
+      {deckOpen ? (
       <header className="home-hero-card" aria-label="Resumo do dia">
         <div className="home-hero-top">
           <div className="home-hero-main">
@@ -219,6 +220,7 @@ export function Home() {
           ) : null}
         </div>
       </header>
+      ) : null}
 
       {deckOpen ? null : <JourneyMap onOpenDeck={() => setDeckOpen(true)} />}
 
@@ -260,3 +262,4 @@ export function Home() {
     </div>
   )
 }
+

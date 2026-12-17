@@ -15,6 +15,12 @@ import {
   type ZoneId,
   type ZonePt,
 } from '../data/journey'
+import { PageCoinsChip } from './CoinsDisplay'
+import {
+  parseWeightKg,
+  waterMissionGoalMl,
+  waterMlFromQueue,
+} from '../data/waterMission'
 import { useAppClock } from '../hooks/useAppClock'
 import { useApp } from '../store/AppContext'
 import { formatCoins } from '../utils/format'
@@ -97,7 +103,7 @@ function pathUntil(path: readonly ZonePt[], cum: number[], t: number): ZonePt[] 
 
 /** Posição (fração da pista) do nó i (0–6) dentro da semana. */
 function nodeT(i: number): number {
-  return 0.06 + i * 0.14
+  return 0.07 + i * 0.128
 }
 
 /** Curva suave (Catmull-Rom → Bézier) passando por todos os pontos. */
@@ -143,12 +149,55 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
   const unlockedWeek = ctx.unlockedWeek
   const up = ctx.unlockProgress
 
+  const rootRef = useRef<HTMLElement | null>(null)
+  const [zoneH, setZoneH] = useState(() =>
+    typeof window === 'undefined' ? 640 : Math.max(480, window.innerHeight - 72),
+  )
+
+  // Tela cheia: tira o padding do contêiner de rolagem e mede a área visível (sem a barra de abas).
+  useEffect(() => {
+    const root = rootRef.current
+    const scroller = root?.closest('.mobile-main, .main') as HTMLElement | null
+    scroller?.classList.add('is-journey')
+    const measure = () => {
+      const shell = scroller?.closest('.app-shell')
+      const navH = (shell?.querySelector('.bottom-nav') as HTMLElement | null)?.offsetHeight ?? 72
+      const scrolls = scroller ? getComputedStyle(scroller).overflowY !== 'visible' : false
+      const h = scrolls && scroller ? scroller.clientHeight : window.innerHeight
+      setZoneH(Math.max(480, Math.round(h - navH)))
+    }
+    measure()
+    const ro = scroller && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    if (ro && scroller) ro.observe(scroller)
+    window.addEventListener('resize', measure)
+    return () => {
+      scroller?.classList.remove('is-journey')
+      ro?.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
+
   useEffect(() => {
     const id = window.setTimeout(() => {
-      currentRef.current?.scrollIntoView({ block: 'center', behavior: 'auto' })
-    }, 120)
+      const zone = currentRef.current?.closest('.journey-zone')
+      ;(zone ?? currentRef.current)?.scrollIntoView({ block: 'start', behavior: 'auto' })
+    }, 160)
     return () => window.clearTimeout(id)
   }, [])
+
+  const waterPct = useMemo(() => {
+    const goal = waterMissionGoalMl(parseWeightKg(state.profile.weight))
+    if (!goal || goal <= 0) return 0
+    const drunk = Math.max(
+      state.daily[ctx.dateKey]?.waterMl ?? 0,
+      waterMlFromQueue(state.dayQueues[ctx.dateKey]),
+    )
+    return Math.min(100, Math.round((drunk / goal) * 100))
+  }, [state.profile.weight, state.daily, state.dayQueues, ctx.dateKey])
+
+  const todayCards = state.dayQueues[ctx.dateKey]?.cards ?? []
+  const todayDone = todayCards.filter((c) => c.status === 'completed').length
+  const todayPct = todayCards.length === 0 ? 0 : Math.round((todayDone / todayCards.length) * 100)
 
   const zones = useMemo(
     () =>
@@ -247,15 +296,75 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
   }
 
   return (
-    <section className="journey" aria-label="Mapa da jornada" data-journey-map>
-      <div className="journey-title">
-        <span className="eyebrow">
-          Fase {String(MAPPED_PHASE.n).padStart(2, '0')} · Dias {MAPPED_PHASE.startDay}–
-          {MAPPED_PHASE.endDay}
-        </span>
-        <h2 className="display journey-phase-name">{MAPPED_PHASE.name}</h2>
+    <section
+      ref={rootRef}
+      className="journey"
+      aria-label="Mapa da jornada"
+      data-journey-map
+      style={{ ['--journey-zone-h' as string]: `${zoneH}px` }}
+    >
+      <div className="journey-hud" data-journey-hud>
+        <div className="journey-hud-top">
+          <div className="journey-hud-unlock">
+            <div className="journey-hud-unlock-row">
+              <b>
+                Fase {String(MAPPED_PHASE.n).padStart(2, '0')} · {MAPPED_PHASE.name}
+              </b>
+              <span>
+                {up.nextWeek
+                  ? `Faltam ${formatCoins(up.remaining)} p/ semana ${up.nextWeek}`
+                  : 'Semanas liberadas'}
+              </span>
+            </div>
+            <div
+              className="journey-hud-bar"
+              role="progressbar"
+              aria-label="Moedas para liberar a próxima semana"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={up.nextWeek ? up.percent : 100}
+            >
+              <i style={{ width: `${up.nextWeek ? up.percent : 100}%` }} />
+            </div>
+          </div>
+          <PageCoinsChip className="journey-hud-coins" />
+        </div>
+        <div className="journey-hud-bars">
+          <span className="journey-hud-slot is-lives" title="Cartas perdidas">
+            <span className="ico" aria-hidden>
+              ❤️
+            </span>
+            {ctx.challenge.lost}
+          </span>
+          <span className="journey-hud-slot" title="Cartas de hoje">
+            <span className="ico" aria-hidden>
+              🃏
+            </span>
+            <span className="journey-hud-bar">
+              <i style={{ width: `${todayPct}%` }} />
+            </span>
+            {todayDone}/{todayCards.length}
+          </span>
+          <span className="journey-hud-slot" title="Crescimento do desafio">
+            <span className="ico" aria-hidden>
+              🔥
+            </span>
+            <span className="journey-hud-bar">
+              <i style={{ width: `${ctx.challenge.percent}%` }} />
+            </span>
+            {ctx.challenge.percent}%
+          </span>
+          <span className="journey-hud-slot is-water" title="Água de hoje">
+            <span className="ico" aria-hidden>
+              💧
+            </span>
+            <span className="journey-hud-bar">
+              <i style={{ width: `${waterPct}%` }} />
+            </span>
+            {waterPct}%
+          </span>
+        </div>
       </div>
-
       <div className="journey-map">
         {[...zones].reverse().map(({ zone, path, cum, nodes, art }) => {
           const locked = zone.week > unlockedWeek
@@ -270,12 +379,12 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
               className={`journey-zone zone-${zone.id}${art ? ' has-art' : ''}${
                 locked ? ' is-locked' : ''
               }`}
-              style={{
-                aspectRatio: `${ZONE_ASPECT}`,
-                backgroundImage: art ? `url(${art})` : undefined,
-              }}
               data-journey-zone={zone.id}
             >
+              <div
+                className="journey-art"
+                style={{ backgroundImage: art ? `url(${art})` : undefined }}
+              >
               {!art
                 ? (ZONE_DECOR[zone.id] ?? []).map((d) => (
                     <span
@@ -305,12 +414,6 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                   <path className="journey-road-done" d={roadPath(trail)} />
                 ) : null}
               </svg>
-
-              <div className="journey-zone-banner">
-                <span className="eyebrow">Semana {zone.week}</span>
-                <strong>{zone.name}</strong>
-                <small>{locked ? '🔒 Bloqueada' : zone.tagline}</small>
-              </div>
 
               {nodes.map((pt, i) => {
                 const day = firstDay + i
@@ -353,6 +456,13 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                   </div>
                 )
               })}
+              </div>
+
+              <div className="journey-zone-banner">
+                <span className="eyebrow">Semana {zone.week}</span>
+                <strong>{zone.name}</strong>
+                <small>{locked ? '🔒 Bloqueada' : zone.tagline}</small>
+              </div>
             </div>
           )
         })}
@@ -369,4 +479,5 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
     </section>
   )
 }
+
 

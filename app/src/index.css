@@ -16600,52 +16600,139 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   font-weight: 800;
 }
 
+/* O mapa ocupa a tela inteira: o contêiner de rolagem perde o padding. */
+.mobile-main.is-journey,
+.main.is-journey,
+.phone-app .main.is-journey,
+.phone-app .mobile-main.is-journey {
+  padding: 0 0 calc(var(--nav-h) + 2px) !important;
+  scroll-snap-type: y proximity;
+}
+
+.home-simple.is-journey-view {
+  gap: 0;
+}
+
 .journey {
-  display: grid;
-  gap: 0.5rem;
+  --hud-h: 92px;
+  position: relative;
+  display: block;
 }
 
-.journey-title {
+.journey-hud {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: var(--hud-h);
+  margin-bottom: calc(-1 * var(--hud-h));
+  padding: 0.45rem 0.6rem 0.4rem;
   display: grid;
-  gap: 0.1rem;
-  padding: 0 0.2rem;
+  gap: 0.35rem;
+  align-content: center;
+  background: linear-gradient(180deg, rgba(12, 12, 14, 0.96) 0%, rgba(12, 12, 14, 0.9) 70%, rgba(12, 12, 14, 0.55) 100%);
+  border-bottom: 1px solid rgba(240, 112, 0, 0.35);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
-.journey-phase-name {
-  margin: 0;
-  font-size: 1.7rem;
-  line-height: 1;
+.journey-hud-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-height: 34px;
+}
+
+.journey-hud-unlock {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.18rem;
+}
+
+.journey-hud-unlock-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.journey-hud-unlock-row b {
   color: var(--orange-hot);
+}
+
+.journey-hud-bar {
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.journey-hud-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--orange-deep), var(--orange-hot));
+}
+
+.journey-hud .journey-hud-coins {
+  flex: none;
+}
+
+.journey-hud-bars {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr 1fr;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.journey-hud-slot {
+  display: flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-width: 0;
+  font-size: 0.64rem;
+  font-weight: 800;
+}
+
+.journey-hud-slot .ico {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.journey-hud-slot .journey-hud-bar {
+  flex: 1;
+  min-width: 0;
+}
+
+.journey-hud-slot.is-water .journey-hud-bar > i {
+  background: linear-gradient(90deg, #2b86d6, #6cc4ff);
+}
+
+.journey-hud-slot.is-lives {
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(255, 92, 92, 0.14);
+  border: 1px solid rgba(255, 92, 92, 0.35);
 }
 
 .journey-map {
   position: relative;
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  border-radius: 20px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
   background: #0e0e10;
 }
 
+/* Cada semana ocupa uma tela (altura = área visível entre o topo e a barra de abas). */
 .journey-zone {
   position: relative;
   width: 100%;
-  flex: none;
+  height: var(--journey-zone-h, 640px);
   overflow: hidden;
-}
-
-.journey-map .journey-zone.has-art {
-  background-color: #121214;
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-}
-
-.journey-zone.zone-warmup {
-  background:
-    radial-gradient(120% 40% at 20% 100%, rgba(240, 112, 0, 0.35), transparent 70%),
-    linear-gradient(0deg, #3a1d08, #1d1109 70%);
+  container-type: size;
+  scroll-snap-align: start;
 }
 
 .journey-zone.zone-nutrition {
@@ -16666,12 +16753,29 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
     linear-gradient(0deg, #3a2a0a, #1a1407 80%);
 }
 
+.journey-zone.zone-warmup {
+  background: #121214;
+}
+
 .journey-zone.is-locked::after {
   content: '';
   position: absolute;
   inset: 0;
   background: rgba(8, 8, 12, 0.5);
   pointer-events: none;
+  z-index: 2;
+}
+
+/* Caixa 2:3 da arte, centralizada e cobrindo a zona; nós e pista usam % dela. */
+.journey-art {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: max(100cqw, calc(100cqh * 0.6667));
+  aspect-ratio: 576 / 864;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
 }
 
 .journey-decor {
@@ -16685,7 +16789,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 
 .journey-zone-banner {
   position: absolute;
-  top: 8px;
+  top: calc(var(--hud-h, 92px) + 8px);
   left: 8px;
   display: grid;
   justify-items: start;
@@ -16736,20 +16840,8 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 
 .journey-road-done {
   stroke: var(--orange);
-  stroke-width: 8;
-}
-
-.journey-flag {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 3;
-  font-size: 0.74rem;
-  font-weight: 800;
-  padding: 0.25rem 0.7rem;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  stroke-width: 7;
+  opacity: 0.9;
 }
 
 .journey-node-wrap {
@@ -16812,7 +16904,6 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   font-size: 1.9rem;
   border-color: #ffd34d;
   border-radius: 24px;
-  transform: rotate(0deg);
 }
 
 .journey-node.is-virada.is-done {
@@ -16875,11 +16966,12 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 .journey-sheet {
   position: sticky;
   bottom: 8px;
-  z-index: 10;
+  z-index: 35;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem;
+  margin: 0 0.5rem;
   padding: 0.7rem 0.8rem;
   border-radius: 16px;
   background: #1c1c20;
@@ -16892,6 +16984,3 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   gap: 0.2rem;
   font-size: 0.82rem;
 }
-
-
-
