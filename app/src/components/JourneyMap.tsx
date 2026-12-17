@@ -425,8 +425,9 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
       <div className="journey-hud" data-journey-hud>
         <div className="journey-hud-card">
           <div className="journey-hud-top">
-            <AppClock className="journey-hud-clock" />
             <div className="journey-hud-day" data-journey-day-chip>
+              <AppClock className="journey-hud-clock" />
+              <span className="journey-hud-day-sep journey-hud-day-sep--clock" aria-hidden />
               <b>
                 Dia <em>{ctx.day}</em>/28
               </b>
@@ -457,7 +458,8 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
             <b className="journey-hud-unlock-pct">{up.nextWeek ? up.percent : 100}%</b>
           </div>
           <div className="journey-hud-bars">
-            <div className="journey-hud-meter">
+            <div className="journey-hud-meter is-lives">
+              <span className="journey-hud-lives-label">Vidas diárias</span>
               <span
                 className={`journey-hud-slot is-lives${lives.left === 0 && lives.total > 0 ? ' is-empty' : ''}`}
                 title={`Corações: ${lives.left} de ${lives.total}`}
@@ -466,12 +468,16 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                 data-lives-lost={lives.lost}
                 data-lives-total={lives.total}
               >
-                <span className="ico journey-heart" aria-hidden>
-                  {lives.left === 0 && lives.total > 0 ? '💔' : '❤️'}
-                </span>
-                <b className="journey-lives-count">{lives.left}</b>
+                {Array.from({ length: lives.total }, (_, i) => (
+                  <span
+                    key={i}
+                    className={`ico journey-heart${i < lives.lost ? ' is-lost' : ''}`}
+                    aria-hidden
+                  >
+                    {i < lives.lost ? '💔' : '❤️'}
+                  </span>
+                ))}
               </span>
-              <span className="journey-hud-meter-label">Vidas</span>
             </div>
             <div className="journey-hud-meter">
               <span className="journey-hud-slot" title="Crescimento do desafio">
