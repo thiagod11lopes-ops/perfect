@@ -159,12 +159,33 @@ export const WEEK1_ART_PATH: readonly ZonePt[] = [
   { x: 48.7, y: 2.3 },
 ]
 
-/** Semanas com arte própria (pista compartilhada até haver traçado específico). */
+/**
+ * Semanas 2–4: mesma curva em S da semana 1, mas entra/sai a ~49%
+ * para encaixar no topo da pista da semana 1 (referência).
+ */
+function connectPathFromWeek1(gateX = 48.7): ZonePt[] {
+  const path = WEEK1_ART_PATH
+  const n = path.length - 1
+  const oldEntry = path[0].x
+  const oldExit = path[n].x
+  return path.map((p, i) => {
+    const t = i / n
+    const oldBase = oldEntry + (oldExit - oldEntry) * t
+    return {
+      x: Math.min(92, Math.max(8, p.x - oldBase + gateX)),
+      y: p.y,
+    }
+  })
+}
+
+export const WEEK_CONNECT_ART_PATH: readonly ZonePt[] = connectPathFromWeek1(48.7)
+
+/** Semanas com arte própria. */
 export const ZONE_ART_PATHS: Partial<Record<ZoneId, readonly ZonePt[]>> = {
   warmup: WEEK1_ART_PATH,
-  nutrition: WEEK1_ART_PATH,
-  strength: WEEK1_ART_PATH,
-  arena: WEEK1_ART_PATH,
+  nutrition: WEEK_CONNECT_ART_PATH,
+  strength: WEEK_CONNECT_ART_PATH,
+  arena: WEEK_CONNECT_ART_PATH,
 }
 
 /** Proporção (largura / altura) da arte de cada semana. */
