@@ -16617,7 +16617,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .journey {
-  --hud-h: 124px;
+  --hud-h: 136px;
   position: relative;
   display: block;
 }
@@ -16739,6 +16739,22 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 
 .journey-hud-slot.is-water .journey-hud-bar > i {
   background: linear-gradient(90deg, #2b86d6, #6cc4ff);
+}
+
+.journey-hud-lives {
+  display: grid;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.journey-hud-lives-label {
+  padding-left: 0.45rem;
+  font-size: 0.5rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 140, 140, 0.85);
+  white-space: nowrap;
 }
 
 .journey-hud-slot.is-lives {

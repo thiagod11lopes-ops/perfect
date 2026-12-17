@@ -106,7 +106,7 @@ function pathUntil(path: readonly ZonePt[], cum: number[], t: number): ZonePt[] 
 const NODE_T0 = 0.07
 const NODE_T_MAX = 0.07 + 6 * 0.128
 /** Altura do HUD fixo (sincronizada com --hud-h no CSS). */
-const HUD_H = 124
+const HUD_H = 136
 /** Meia altura do nó da virada (círculo + etiqueta), para não ficar sob o HUD. */
 const VIRADA_HALF = 55
 
@@ -124,16 +124,23 @@ function nodeTs(path: readonly ZonePt[], cum: number[], w: number, h: number): n
   let tMax = NODE_T_MAX
   while (tMax > 0.3 && yPx(tMax) < minY) tMax -= 0.005
   const uniform = Array.from({ length: 7 }, (_, i) => NODE_T0 + (i * (tMax - NODE_T0)) / 6)
-  // A etiqueta "A virada" ocupa ~84 px abaixo do círculo: o dia 6 precisa ficar fora dela.
-  const clearOfTag = (t6: number) =>
-    yPx(t6) - yPx(tMax) >= 84 || Math.abs(xPx(t6) - xPx(tMax)) >= 92
-  if (clearOfTag(uniform[5])) return uniform
-  let t6 = uniform[5]
-  while (t6 > NODE_T0 + 0.2 && !clearOfTag(t6)) t6 -= 0.004
-  return [
-    ...Array.from({ length: 6 }, (_, i) => NODE_T0 + (i * (t6 - NODE_T0)) / 5),
-    tMax,
-  ]
+  // Dois dias vizinhos não podem se tocar; o dia 6 também precisa ficar fora da etiqueta
+  // "A virada" (~84 px abaixo do círculo do dia 7).
+  const apart = (a: number, b: number, tag: boolean) => {
+    const dx = Math.abs(xPx(a) - xPx(b))
+    const dy = yPx(a) - yPx(b)
+    return tag ? dy >= 84 || dx >= 92 : dx >= 56 || Math.abs(dy) >= 56
+  }
+  const okUniform = uniform.slice(1).every((t, i) => apart(uniform[i], t, i === 5))
+  if (okUniform) return uniform
+  // Em telas baixas: do dia 7 para baixo, cada dia fica o mais alto possível sem tocar o seguinte.
+  const out = [tMax]
+  for (let i = 5; i >= 0; i -= 1) {
+    let t = out[0] - 0.004
+    while (t > 0 && !apart(t, out[0], i === 5)) t -= 0.004
+    out.unshift(Math.max(0, t))
+  }
+  return out
 }
 
 /** Curva suave (Catmull-Rom → Bézier) passando por todos os pontos. */
@@ -403,6 +410,8 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
           <PageCoinsChip className="journey-hud-coins" showClock={false} />
         </div>
         <div className="journey-hud-bars">
+          <div className="journey-hud-lives">
+            <span className="journey-hud-lives-label">Vidas diárias</span>
           <span
             className="journey-hud-slot is-lives"
             title={`Corações: ${lives.left} de ${lives.total}`}
@@ -427,6 +436,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
               ))
             )}
           </span>
+          </div>
           <span className="journey-hud-slot" title="Crescimento do desafio">
             <span className="ico" aria-hidden>
               🔥
