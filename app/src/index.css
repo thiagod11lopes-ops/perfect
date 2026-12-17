@@ -16617,7 +16617,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .journey {
-  --hud-h: 112px;
+  --hud-h: 140px;
   position: relative;
   display: block;
 }
@@ -16628,22 +16628,42 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   z-index: 30;
   height: var(--hud-h);
   margin-bottom: calc(-1 * var(--hud-h));
-  padding: 0.45rem 0.6rem 0.4rem;
+  padding: 0.35rem 0.55rem 0.3rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.35rem;
-  align-content: center;
-  background: linear-gradient(180deg, rgba(12, 12, 14, 0.96) 0%, rgba(12, 12, 14, 0.9) 70%, rgba(12, 12, 14, 0.55) 100%);
-  border-bottom: 1px solid rgba(240, 112, 0, 0.35);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  align-content: start;
+  background: linear-gradient(180deg, rgba(8, 8, 10, 0.72) 0%, rgba(8, 8, 10, 0.35) 70%, transparent 100%);
+  border-bottom: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.journey-hud-card {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.32rem;
+  min-width: 0;
+  padding: 0.4rem 0.55rem 0.35rem;
+  border-radius: 18px;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(160deg, rgba(28, 20, 14, 0.96), rgba(12, 12, 16, 0.96) 55%, rgba(10, 10, 12, 0.94)) padding-box,
+    linear-gradient(135deg, rgba(240, 112, 0, 0.85), rgba(255, 211, 77, 0.55), rgba(240, 112, 0, 0.35)) border-box;
+  box-shadow:
+    0 0 22px rgba(240, 112, 0, 0.22),
+    0 10px 24px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
 .journey-hud-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.6rem;
-  min-height: 34px;
+  gap: 0.45rem;
+  min-height: 30px;
 }
 
 /* Dia/fase (chip) e progresso de moedas para liberar a próxima semana (cápsula). */
@@ -16652,24 +16672,22 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   min-width: 0;
   display: inline-flex;
   align-items: center;
-  justify-self: start;
-  gap: 0.5rem;
-  max-width: max-content;
-  padding: 0.22rem 0.75rem;
-  border-radius: 12px;
-  border: 1px solid transparent;
-  background:
-    linear-gradient(135deg, rgba(30, 22, 14, 0.95), rgba(14, 14, 18, 0.95)) padding-box,
-    linear-gradient(135deg, rgba(240, 112, 0, 0.85), rgba(255, 211, 77, 0.5), rgba(240, 112, 0, 0.25)) border-box;
-  box-shadow: 0 0 14px rgba(240, 112, 0, 0.18);
+  justify-content: center;
+  gap: 0.45rem;
+  max-width: none;
+  padding: 0;
+  border-radius: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
   white-space: nowrap;
   overflow: hidden;
 }
 
 .journey-hud-day b {
-  font-size: 0.62rem;
+  font-size: 0.58rem;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.55);
 }
@@ -16677,23 +16695,23 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 .journey-hud-day b em {
   font-style: normal;
   font-family: var(--font-display), system-ui, sans-serif;
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   letter-spacing: 0;
   color: #fff;
-  text-shadow: 0 0 12px rgba(255, 150, 40, 0.6);
+  text-shadow: 0 0 12px rgba(255, 150, 40, 0.55);
 }
 
 .journey-hud-day-sep {
   flex: none;
   width: 1px;
-  height: 0.95rem;
-  background: linear-gradient(180deg, transparent, rgba(255, 190, 100, 0.7), transparent);
+  height: 0.9rem;
+  background: linear-gradient(180deg, transparent, rgba(255, 190, 100, 0.65), transparent);
 }
 
 .journey-hud-day-phase {
-  font-size: 0.6rem;
+  font-size: 0.58rem;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--orange-hot);
 }
@@ -16705,8 +16723,8 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   justify-content: space-between;
   gap: 0.5rem;
   min-width: 0;
-  height: 19px;
-  padding: 0 0.6rem;
+  height: 20px;
+  padding: 0 0.65rem;
   border-radius: 999px;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.07);
@@ -16798,9 +16816,32 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 
 .journey-hud-bars {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0.45rem;
-  align-items: center;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  align-items: stretch;
+  padding-top: 0.1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.journey-hud-meter {
+  display: grid;
+  justify-items: center;
+  gap: 0.12rem;
+  min-width: 0;
+  padding: 0.22rem 0.3rem 0.02rem;
+}
+
+.journey-hud-meter + .journey-hud-meter {
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.journey-hud-meter-label {
+  font-size: 0.48rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+  white-space: nowrap;
 }
 
 .journey-hud-top .journey-hud-clock {
@@ -16820,8 +16861,10 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 .journey-hud-slot {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.28rem;
   min-width: 0;
+  width: 100%;
   font-size: 0.64rem;
   font-weight: 800;
 }
@@ -16840,26 +16883,10 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   background: linear-gradient(90deg, #2b86d6, #6cc4ff);
 }
 
-.journey-hud-lives {
-  display: grid;
-  justify-items: start;
-  gap: 0.12rem;
-  min-width: 0;
-}
-
-.journey-hud-lives-label {
-  padding-left: 0.45rem;
-  font-size: 0.5rem;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: rgba(255, 140, 140, 0.85);
-  white-space: nowrap;
-}
-
 .journey-hud-slot.is-lives {
   gap: 0.35rem;
-  padding: 0.12rem 0.45rem;
+  width: auto;
+  padding: 0.1rem 0.4rem;
   border-radius: 999px;
   background: rgba(255, 92, 92, 0.14);
   border: 1px solid rgba(255, 92, 92, 0.35);

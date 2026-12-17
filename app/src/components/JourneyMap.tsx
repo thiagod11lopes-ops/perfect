@@ -108,7 +108,7 @@ function pathUntil(path: readonly ZonePt[], cum: number[], t: number): ZonePt[] 
 const NODE_T0 = 0.07
 const NODE_T_MAX = 0.07 + 6 * 0.128
 /** Altura do HUD fixo (sincronizada com --hud-h no CSS). */
-const HUD_H = 112
+const HUD_H = 140
 /** Meia altura do nó da virada (círculo + etiqueta), para não ficar sob o HUD. */
 const VIRADA_HALF = 55
 /** Espaço reservado na base para o rótulo da semana (acima das abas). */
@@ -423,68 +423,81 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
       style={{ ['--journey-zone-h' as string]: `${zoneH}px` }}
     >
       <div className="journey-hud" data-journey-hud>
-        <div className="journey-hud-top">
-          <AppClock className="journey-hud-clock" />
-          <div className="journey-hud-day" data-journey-day-chip>
-            <b>
-              Dia <em>{ctx.day}</em>/28
-            </b>
-            <span className="journey-hud-day-sep" aria-hidden />
-            <span className="journey-hud-day-phase">
-              Fase {String(MAPPED_PHASE.n).padStart(2, '0')}
-            </span>
-          </div>
-          <PageCoinsChip className="journey-hud-coins" showClock={false} />
-        </div>
-        <div
-          className={`journey-hud-unlock${up.nextWeek ? '' : ' is-done'}`}
-          role="progressbar"
-          aria-label="Moedas para liberar a próxima semana"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={up.nextWeek ? up.percent : 100}
-        >
-          <i className="journey-hud-unlock-fill" style={{ width: `${up.nextWeek ? up.percent : 100}%` }} />
-          <span className="journey-hud-unlock-text">
-            {up.nextWeek
-              ? `Faltam ${formatCoins(up.remaining)} p/ semana ${up.nextWeek}`
-              : 'Semanas liberadas'}
-          </span>
-          <b className="journey-hud-unlock-pct">{up.nextWeek ? up.percent : 100}%</b>
-        </div>        <div className="journey-hud-bars">
-          <div className="journey-hud-lives">
-            <span className="journey-hud-lives-label">Vidas diárias</span>
-            <span
-              className={`journey-hud-slot is-lives${lives.left === 0 && lives.total > 0 ? ' is-empty' : ''}`}
-              title={`Corações: ${lives.left} de ${lives.total}`}
-              aria-label={`${lives.left} de ${lives.total} vidas`}
-              data-lives-left={lives.left}
-              data-lives-lost={lives.lost}
-              data-lives-total={lives.total}
-            >
-              <span className="ico journey-heart" aria-hidden>
-                {lives.left === 0 && lives.total > 0 ? '💔' : '❤️'}
+        <div className="journey-hud-card">
+          <div className="journey-hud-top">
+            <AppClock className="journey-hud-clock" />
+            <div className="journey-hud-day" data-journey-day-chip>
+              <b>
+                Dia <em>{ctx.day}</em>/28
+              </b>
+              <span className="journey-hud-day-sep" aria-hidden />
+              <span className="journey-hud-day-phase">
+                Fase {String(MAPPED_PHASE.n).padStart(2, '0')}
               </span>
-              <b className="journey-lives-count">{lives.left}</b>
+            </div>
+            <PageCoinsChip className="journey-hud-coins" showClock={false} />
+          </div>
+          <div
+            className={`journey-hud-unlock${up.nextWeek ? '' : ' is-done'}`}
+            role="progressbar"
+            aria-label="Moedas para liberar a próxima semana"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={up.nextWeek ? up.percent : 100}
+          >
+            <i
+              className="journey-hud-unlock-fill"
+              style={{ width: `${up.nextWeek ? up.percent : 100}%` }}
+            />
+            <span className="journey-hud-unlock-text">
+              {up.nextWeek
+                ? `Faltam ${formatCoins(up.remaining)} p/ semana ${up.nextWeek}`
+                : 'Semanas liberadas'}
             </span>
-          </div>          <span className="journey-hud-slot" title="Crescimento do desafio">
-            <span className="ico" aria-hidden>
-              🔥
-            </span>
-            <span className="journey-hud-bar">
-              <i style={{ width: `${ctx.challenge.percent}%` }} />
-            </span>
-            {ctx.challenge.percent}%
-          </span>
-          <span className="journey-hud-slot is-water" title="Água de hoje">
-            <span className="ico" aria-hidden>
-              💧
-            </span>
-            <span className="journey-hud-bar">
-              <i style={{ width: `${waterPct}%` }} />
-            </span>
-            {waterPct}%
-          </span>
+            <b className="journey-hud-unlock-pct">{up.nextWeek ? up.percent : 100}%</b>
+          </div>
+          <div className="journey-hud-bars">
+            <div className="journey-hud-meter">
+              <span
+                className={`journey-hud-slot is-lives${lives.left === 0 && lives.total > 0 ? ' is-empty' : ''}`}
+                title={`Corações: ${lives.left} de ${lives.total}`}
+                aria-label={`${lives.left} de ${lives.total} vidas`}
+                data-lives-left={lives.left}
+                data-lives-lost={lives.lost}
+                data-lives-total={lives.total}
+              >
+                <span className="ico journey-heart" aria-hidden>
+                  {lives.left === 0 && lives.total > 0 ? '💔' : '❤️'}
+                </span>
+                <b className="journey-lives-count">{lives.left}</b>
+              </span>
+              <span className="journey-hud-meter-label">Vidas</span>
+            </div>
+            <div className="journey-hud-meter">
+              <span className="journey-hud-slot" title="Crescimento do desafio">
+                <span className="ico" aria-hidden>
+                  🔥
+                </span>
+                <span className="journey-hud-bar">
+                  <i style={{ width: `${ctx.challenge.percent}%` }} />
+                </span>
+                {ctx.challenge.percent}%
+              </span>
+              <span className="journey-hud-meter-label">Fogo</span>
+            </div>
+            <div className="journey-hud-meter">
+              <span className="journey-hud-slot is-water" title="Água de hoje">
+                <span className="ico" aria-hidden>
+                  💧
+                </span>
+                <span className="journey-hud-bar">
+                  <i style={{ width: `${waterPct}%` }} />
+                </span>
+                {waterPct}%
+              </span>
+              <span className="journey-hud-meter-label">Água</span>
+            </div>
+          </div>
         </div>
       </div>
       {typeof document !== 'undefined' &&
