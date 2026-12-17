@@ -31,7 +31,7 @@ const map = page.locator('[data-journey-map]')
 await map.waitFor({ timeout: 8000 }).catch(() => fail('mapa da jornada não apareceu na aba Mapa'))
 if ((await page.locator('[data-journey-node]').count()) !== 28) fail('mapa sem 28 nós')
 if ((await page.locator('[data-journey-zone]').count()) !== 4) fail('mapa sem 4 zonas')
-// O rótulo centralizado no topo acompanha a semana visível (uma semana por tela).
+// O rótulo na base (acima das abas) acompanha a semana visível (uma semana por tela).
 const label = page.locator('.journey-hud-zone')
 const labelText = async () => (await label.innerText()).toLowerCase()
 if (!(await labelText()).includes('transformação') || !(await labelText()).includes('aquecimento'))
@@ -39,6 +39,7 @@ if (!(await labelText()).includes('transformação') || !(await labelText()).inc
 const lb = await label.boundingBox()
 const viewport = page.viewportSize()
 if (Math.abs(lb.x + lb.width / 2 - viewport.width / 2) > 2) fail('rótulo da semana não está centralizado')
+if (lb.y + lb.height / 2 < viewport.height * 0.72) fail('rótulo da semana não está na base do mapa')
 const zoneH = await page.locator('.journey-zone').first().evaluate((e) => e.offsetHeight)
 const themes = ['Arena de Finalização', 'Força', 'Nutrição', 'Aquecimento']
 for (const [i, theme] of themes.entries()) {

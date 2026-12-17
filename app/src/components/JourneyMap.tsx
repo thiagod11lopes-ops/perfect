@@ -1,6 +1,7 @@
 ﻿import { dayLives } from '../data/dayLives'
 import { failedDateKeys } from '../data/dayLives'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import warmupArt from '../assets/journey/phase1-week1.webp'
 import {
   MAPPED_PHASE,
@@ -107,9 +108,11 @@ function pathUntil(path: readonly ZonePt[], cum: number[], t: number): ZonePt[] 
 const NODE_T0 = 0.07
 const NODE_T_MAX = 0.07 + 6 * 0.128
 /** Altura do HUD fixo (sincronizada com --hud-h no CSS). */
-const HUD_H = 144
+const HUD_H = 112
 /** Meia altura do nó da virada (círculo + etiqueta), para não ficar sob o HUD. */
 const VIRADA_HALF = 55
+/** Espaço reservado na base para o rótulo da semana (acima das abas). */
+const ZONE_DOCK_H = 48
 
 /**
  * Posição (fração da pista) dos 7 nós. Em telas baixas o último nó é puxado para baixo
@@ -119,12 +122,15 @@ function nodeTs(path: readonly ZonePt[], cum: number[], w: number, h: number): n
   const artH = Math.max(w * 1.5, h)
   const artTop = (h - artH) / 2
   const minY = HUD_H + VIRADA_HALF + 8
+  const maxY = h - ZONE_DOCK_H - 28
   const artW = Math.max(w, h / 1.5)
   const yPx = (t: number) => artTop + (pointAt(path, cum, t).y / 100) * artH
   const xPx = (t: number) => (pointAt(path, cum, t).x / 100) * artW
   let tMax = NODE_T_MAX
   while (tMax > 0.3 && yPx(tMax) < minY) tMax -= 0.005
-  const uniform = Array.from({ length: 7 }, (_, i) => NODE_T0 + (i * (tMax - NODE_T0)) / 6)
+  let t0 = NODE_T0
+  while (t0 < tMax - 0.12 && yPx(t0) > maxY) t0 += 0.005
+  const uniform = Array.from({ length: 7 }, (_, i) => t0 + (i * (tMax - t0)) / 6)
   // Dois dias vizinhos não podem se tocar; o dia 6 também precisa ficar fora da etiqueta
   // "A virada" (~84 px abaixo do círculo do dia 7).
   const apart = (a: number, b: number, tag: boolean) => {
@@ -138,8 +144,8 @@ function nodeTs(path: readonly ZonePt[], cum: number[], w: number, h: number): n
   const out = [tMax]
   for (let i = 5; i >= 0; i -= 1) {
     let t = out[0] - 0.004
-    while (t > 0 && !apart(t, out[0], i === 5)) t -= 0.004
-    out.unshift(Math.max(0, t))
+    while (t > t0 && !apart(t, out[0], i === 5)) t -= 0.004
+    out.unshift(Math.max(t0, t))
   }
   return out
 }
@@ -235,7 +241,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
     }
   }, [])
 
-  // O rótulo no topo acompanha a semana que está na tela (cada semana ocupa uma tela inteira).
+  // O rótulo na base acompanha a semana que está na tela (cada semana ocupa uma tela inteira).
   useEffect(() => {
     const scroller = rootRef.current?.closest('.mobile-main, .main') as HTMLElement | null
     if (!scroller) return
@@ -480,19 +486,25 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
             {waterPct}%
           </span>
         </div>
-        <div
-          className={`journey-hud-zone${viewZone.week > unlockedWeek ? ' is-locked' : ''}`}
-          data-journey-zone-label={viewZone.id}
-          title={viewZone.tagline}
-        >
-          <span className="journey-hud-zone-dot" aria-hidden />
-          <span className="journey-hud-zone-eyebrow">
-            {MAPPED_PHASE.name} · Semana {viewZone.week}
-          </span>
-          <strong key={viewZone.id}>{viewZone.name}</strong>
-          {viewZone.week > unlockedWeek ? <span aria-label="Bloqueada">🔒</span> : null}
-        </div>
       </div>
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <div className="journey-zone-dock" data-journey-zone-dock>
+            <div
+              className={`journey-hud-zone${viewZone.week > unlockedWeek ? ' is-locked' : ''}`}
+              data-journey-zone-label={viewZone.id}
+              title={viewZone.tagline}
+            >
+              <span className="journey-hud-zone-dot" aria-hidden />
+              <span className="journey-hud-zone-eyebrow">
+                {MAPPED_PHASE.name} · Semana {viewZone.week}
+              </span>
+              <strong key={viewZone.id}>{viewZone.name}</strong>
+              {viewZone.week > unlockedWeek ? <span aria-label="Bloqueada">🔒</span> : null}
+            </div>
+          </div>,
+          document.querySelector('.phone-app') ?? document.body,
+        )}
       <div className="journey-map">
         {[...zones].reverse().map(({ zone, path, cum, nodes, ts, art }) => {
           const locked = zone.week > unlockedWeek
