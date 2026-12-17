@@ -3,6 +3,9 @@ import { failedDateKeys } from '../data/dayLives'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import warmupArt from '../assets/journey/phase1-week1.webp'
+import nutritionArt from '../assets/journey/phase1-week2.webp'
+import strengthArt from '../assets/journey/phase1-week3.webp'
+import arenaArt from '../assets/journey/phase1-week4.webp'
 import {
   MAPPED_PHASE,
   PHASE1_ZONES,
@@ -31,7 +34,12 @@ import { formatCoins } from '../utils/format'
 
 const DAYS = 28
 /** Arte de cada semana (as demais usam o cenário provisório). */
-const ZONE_ART: Partial<Record<ZoneId, string>> = { warmup: warmupArt }
+const ZONE_ART: Partial<Record<ZoneId, string>> = {
+  warmup: warmupArt,
+  nutrition: nutritionArt,
+  strength: strengthArt,
+  arena: arenaArt,
+}
 
 /** A caixa da zona tem proporção 2:3, então o SVG usa viewBox 100 × 150. */
 const VB_H = 100 / ZONE_ASPECT

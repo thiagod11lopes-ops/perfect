@@ -159,9 +159,12 @@ export const WEEK1_ART_PATH: readonly ZonePt[] = [
   { x: 48.7, y: 2.3 },
 ]
 
-/** Semanas que já têm arte própria; as demais usam o cenário provisório. */
+/** Semanas com arte própria (pista compartilhada até haver traçado específico). */
 export const ZONE_ART_PATHS: Partial<Record<ZoneId, readonly ZonePt[]>> = {
   warmup: WEEK1_ART_PATH,
+  nutrition: WEEK1_ART_PATH,
+  strength: WEEK1_ART_PATH,
+  arena: WEEK1_ART_PATH,
 }
 
 /** Proporção (largura / altura) da arte de cada semana. */
