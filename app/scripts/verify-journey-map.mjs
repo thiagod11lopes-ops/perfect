@@ -31,9 +31,23 @@ const map = page.locator('[data-journey-map]')
 await map.waitFor({ timeout: 8000 }).catch(() => fail('mapa da jornada não apareceu na aba Mapa'))
 if ((await page.locator('[data-journey-node]').count()) !== 28) fail('mapa sem 28 nós')
 if ((await page.locator('[data-journey-zone]').count()) !== 4) fail('mapa sem 4 zonas')
-const zoneText = (await map.innerText()).toLowerCase()
-for (const z of ['Aquecimento', 'Nutrição', 'Força', 'Arena de Finalização', 'Transformação']) {
-  if (!zoneText.includes(z.toLowerCase())) fail(`mapa sem o tema "${z}"`)
+// O rótulo centralizado no topo acompanha a semana visível (uma semana por tela).
+const label = page.locator('.journey-hud-zone')
+const labelText = async () => (await label.innerText()).toLowerCase()
+if (!(await labelText()).includes('transformação') || !(await labelText()).includes('aquecimento'))
+  fail(`rótulo da semana 1 incorreto: ${await labelText()}`)
+const lb = await label.boundingBox()
+const viewport = page.viewportSize()
+if (Math.abs(lb.x + lb.width / 2 - viewport.width / 2) > 2) fail('rótulo da semana não está centralizado')
+const zoneH = await page.locator('.journey-zone').first().evaluate((e) => e.offsetHeight)
+const themes = ['Arena de Finalização', 'Força', 'Nutrição', 'Aquecimento']
+for (const [i, theme] of themes.entries()) {
+  await page.evaluate(
+    ([top]) => document.querySelector('.journey-hud').closest('.mobile-main, .main').scrollTo(0, top),
+    [i * zoneH],
+  )
+  await page.waitForTimeout(350)
+  if (!(await labelText()).includes(theme.toLowerCase())) fail(`rótulo sem o tema "${theme}": ${await labelText()}`)
 }
 if ((await page.locator('.journey-node.is-virada').count()) !== 4) fail('deveria haver 4 nós de virada (dias 7, 14, 21, 28)')
 for (const d of [7, 14, 21, 28]) {

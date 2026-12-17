@@ -1,6 +1,6 @@
 ﻿import { dayLives } from '../data/dayLives'
 import { failedDateKeys } from '../data/dayLives'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import warmupArt from '../assets/journey/phase1-week1.webp'
 import {
   MAPPED_PHASE,
@@ -103,9 +103,37 @@ function pathUntil(path: readonly ZonePt[], cum: number[], t: number): ZonePt[] 
   return out
 }
 
-/** Posição (fração da pista) do nó i (0–6) dentro da semana. */
-function nodeT(i: number): number {
-  return 0.07 + i * 0.128
+const NODE_T0 = 0.07
+const NODE_T_MAX = 0.07 + 6 * 0.128
+/** Altura do HUD fixo (sincronizada com --hud-h no CSS). */
+const HUD_H = 124
+/** Meia altura do nó da virada (círculo + etiqueta), para não ficar sob o HUD. */
+const VIRADA_HALF = 55
+
+/**
+ * Posição (fração da pista) dos 7 nós. Em telas baixas o último nó é puxado para baixo
+ * até ficar inteiro abaixo do HUD (nenhum dia fica coberto).
+ */
+function nodeTs(path: readonly ZonePt[], cum: number[], w: number, h: number): number[] {
+  const artH = Math.max(w * 1.5, h)
+  const artTop = (h - artH) / 2
+  const minY = HUD_H + VIRADA_HALF + 8
+  const artW = Math.max(w, h / 1.5)
+  const yPx = (t: number) => artTop + (pointAt(path, cum, t).y / 100) * artH
+  const xPx = (t: number) => (pointAt(path, cum, t).x / 100) * artW
+  let tMax = NODE_T_MAX
+  while (tMax > 0.3 && yPx(tMax) < minY) tMax -= 0.005
+  const uniform = Array.from({ length: 7 }, (_, i) => NODE_T0 + (i * (tMax - NODE_T0)) / 6)
+  // A etiqueta "A virada" ocupa ~84 px abaixo do círculo: o dia 6 precisa ficar fora dela.
+  const clearOfTag = (t6: number) =>
+    yPx(t6) - yPx(tMax) >= 84 || Math.abs(xPx(t6) - xPx(tMax)) >= 92
+  if (clearOfTag(uniform[5])) return uniform
+  let t6 = uniform[5]
+  while (t6 > NODE_T0 + 0.2 && !clearOfTag(t6)) t6 -= 0.004
+  return [
+    ...Array.from({ length: 6 }, (_, i) => NODE_T0 + (i * (t6 - NODE_T0)) / 5),
+    tMax,
+  ]
 }
 
 /** Curva suave (Catmull-Rom → Bézier) passando por todos os pontos. */
@@ -155,6 +183,8 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
   const [zoneH, setZoneH] = useState(() =>
     typeof window === 'undefined' ? 640 : Math.max(480, window.innerHeight - 72),
   )
+  const [zoneW, setZoneW] = useState(() => (typeof window === 'undefined' ? 390 : window.innerWidth))
+  const [viewWeek, setViewWeek] = useState<number>(() => weekOfDay(ctx.day))
 
   // Tela cheia: tira o padding do contêiner de rolagem e mede a área visível (sem a barra de abas).
   useEffect(() => {
@@ -167,6 +197,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
       const scrolls = scroller ? getComputedStyle(scroller).overflowY !== 'visible' : false
       const h = scrolls && scroller ? scroller.clientHeight : window.innerHeight
       setZoneH(Math.max(480, Math.round(h - navH)))
+      setZoneW(Math.round(root?.clientWidth || window.innerWidth))
     }
     measure()
     const ro = scroller && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
@@ -179,49 +210,25 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
     }
   }, [])
 
-  // O rótulo da zona nunca cobre um dia: escolhe o canto livre (ou o de menor sobreposição).
-  useLayoutEffect(() => {
-    const root = rootRef.current
-    if (!root) return
-    const place = () => {
-      for (const zoneEl of root.querySelectorAll<HTMLElement>('.journey-zone')) {
-        const banner = zoneEl.querySelector<HTMLElement>('.journey-zone-banner')
-        if (!banner) continue
-        const nodes = Array.from(zoneEl.querySelectorAll('.journey-node-wrap')).map((n) =>
-          n.getBoundingClientRect(),
-        )
-        let best = 'bl:'
-        let bestArea = Infinity
-        // Primeiro em uma linha; se não houver canto livre, empilhado (mais estreito).
-        const options = ['', 'stack'].flatMap((layout) =>
-          ['bl', 'br', 'tl', 'tr'].map((pos) => `${pos}:${layout}`),
-        )
-        for (const opt of options) {
-          const [pos, layout] = opt.split(':')
-          banner.dataset.pos = pos
-          banner.dataset.layout = layout
-          const b = banner.getBoundingClientRect()
-          let area = 0
-          for (const r of nodes) {
-            const w = Math.min(b.right + 6, r.right) - Math.max(b.left - 6, r.left)
-            const h = Math.min(b.bottom + 6, r.bottom) - Math.max(b.top - 6, r.top)
-            if (w > 0 && h > 0) area += w * h
-          }
-          if (area < bestArea) {
-            best = opt
-            bestArea = area
-          }
-          if (area === 0) break
-        }
-        const [bestPos, bestLayout] = best.split(':')
-        banner.dataset.pos = bestPos
-        banner.dataset.layout = bestLayout
-      }
+  // O rótulo no topo acompanha a semana que está na tela (cada semana ocupa uma tela inteira).
+  useEffect(() => {
+    const scroller = rootRef.current?.closest('.mobile-main, .main') as HTMLElement | null
+    if (!scroller) return
+    let raf = 0
+    const sync = () => {
+      raf = 0
+      const idx = Math.round(scroller.scrollTop / Math.max(1, zoneH))
+      setViewWeek(Math.min(PHASE1_ZONES.length, Math.max(1, PHASE1_ZONES.length - idx)))
     }
-    place()
-    window.addEventListener('resize', place)
-    return () => window.removeEventListener('resize', place)
-  }, [zoneH, currentDay, unlockedWeek])
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(sync)
+    }
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      scroller.removeEventListener('scroll', onScroll)
+      if (raf) window.cancelAnimationFrame(raf)
+    }
+  }, [zoneH])
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -242,16 +249,18 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
   }, [state.profile.weight, state.daily, state.dayQueues, ctx.dateKey])
 
   const lives = dayLives(state.dayQueues[ctx.dateKey])
+  const viewZone = PHASE1_ZONES[Math.min(PHASE1_ZONES.length, Math.max(1, viewWeek)) - 1]
 
   const zones = useMemo(
     () =>
       PHASE1_ZONES.map((zone) => {
         const path = ZONE_ART_PATHS[zone.id] ?? placeholderPath(zone.week)
         const cum = cumLengths(path)
-        const nodes = Array.from({ length: 7 }, (_, i) => pointAt(path, cum, nodeT(i)))
-        return { zone, path, cum, nodes, art: ZONE_ART[zone.id] }
+        const ts = nodeTs(path, cum, zoneW, zoneH)
+        const nodes = ts.map((t) => pointAt(path, cum, t))
+        return { zone, path, cum, nodes, ts, art: ZONE_ART[zone.id] }
       }),
-    [],
+    [zoneW, zoneH],
   )
 
   const recaps = useMemo(() => {
@@ -437,14 +446,26 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
             {waterPct}%
           </span>
         </div>
+        <div
+          className={`journey-hud-zone${viewZone.week > unlockedWeek ? ' is-locked' : ''}`}
+          data-journey-zone-label={viewZone.id}
+          title={viewZone.tagline}
+        >
+          <span className="journey-hud-zone-dot" aria-hidden />
+          <span className="journey-hud-zone-eyebrow">
+            {MAPPED_PHASE.name} · Semana {viewZone.week}
+          </span>
+          <strong key={viewZone.id}>{viewZone.name}</strong>
+          {viewZone.week > unlockedWeek ? <span aria-label="Bloqueada">🔒</span> : null}
+        </div>
       </div>
       <div className="journey-map">
-        {[...zones].reverse().map(({ zone, path, cum, nodes, art }) => {
+        {[...zones].reverse().map(({ zone, path, cum, nodes, ts, art }) => {
           const locked = zone.week > unlockedWeek
           const firstDay = (zone.week - 1) * 7 + 1
           const localCurrent = currentDay - firstDay
           const trailT =
-            localCurrent >= 7 ? 1 : localCurrent >= 0 ? nodeT(localCurrent) : null
+            localCurrent >= 7 ? 1 : localCurrent >= 0 ? ts[localCurrent] : null
           const trail = trailT == null ? [] : pathUntil(path, cum, trailT)
           return (
             <div
@@ -529,12 +550,6 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                   </div>
                 )
               })}
-              </div>
-
-              <div className="journey-zone-banner" data-pos="bl" title={zone.tagline}>
-                <span className="eyebrow">{MAPPED_PHASE.name} · Semana {zone.week}</span>
-                <strong>{zone.name}</strong>
-                {locked ? <small>🔒</small> : null}
               </div>
             </div>
           )

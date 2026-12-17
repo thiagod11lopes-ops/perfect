@@ -16617,7 +16617,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .journey {
-  --hud-h: 92px;
+  --hud-h: 124px;
   position: relative;
   display: block;
 }
@@ -16817,52 +16817,84 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   user-select: none;
 }
 
-.journey-zone-banner {
-  position: absolute;
-  bottom: 4px;
-  left: 8px;
-  display: flex;
-  align-items: baseline;
-  gap: 0.4rem;
-  max-width: calc(100% - 16px);
-  padding: 0.2rem 0.65rem;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  text-align: left;
+/* Rótulo da semana em destaque, centralizado no topo (dentro do HUD fixo). */
+.journey-hud-zone {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.2rem 0.9rem 0.2rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(135deg, rgba(34, 24, 14, 0.92), rgba(16, 16, 20, 0.92)) padding-box,
+    linear-gradient(90deg, rgba(240, 112, 0, 0.9), rgba(255, 211, 77, 0.95), rgba(240, 112, 0, 0.9)) border-box;
+  box-shadow:
+    0 0 16px rgba(240, 112, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   white-space: nowrap;
-  z-index: 3;
+  overflow: hidden;
 }
 
-/* Cantos escolhidos em JS (JourneyMap) para não cobrir nenhum dia. */
-.journey-zone-banner[data-pos='bl'] { top: auto; bottom: 4px; left: 8px; right: auto; }
-.journey-zone-banner[data-pos='br'] { top: auto; bottom: 4px; left: auto; right: 8px; }
-.journey-zone-banner[data-pos='tl'] { top: calc(var(--hud-h, 92px) + 8px); bottom: auto; left: 8px; right: auto; }
-.journey-zone-banner[data-pos='tr'] { top: calc(var(--hud-h, 92px) + 8px); bottom: auto; left: auto; right: 8px; }
-
-.journey-zone-banner[data-layout='stack'] {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-  padding: 0.15rem 0.5rem;
+.journey-hud-zone.is-locked {
+  filter: saturate(0.55);
 }
 
-.journey-zone-banner[data-layout='stack'] .eyebrow {
-  font-size: 0.5rem;
+.journey-hud-zone-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffd34d;
+  box-shadow: 0 0 0 0 rgba(255, 211, 77, 0.6), 0 0 10px rgba(255, 190, 40, 0.9);
+  animation: journey-zone-dot 2.2s ease-out infinite;
+}
+
+.journey-hud-zone-eyebrow {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.journey-hud-zone strong {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.8rem;
   letter-spacing: 0.02em;
+  background: linear-gradient(90deg, #ffffff, #ffd9a8 60%, #ffb347);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: journey-zone-in 0.35s ease both;
 }
 
-.journey-zone-banner .eyebrow {
-  font-size: 0.56rem;
+@keyframes journey-zone-dot {
+  0% { box-shadow: 0 0 0 0 rgba(255, 211, 77, 0.55), 0 0 10px rgba(255, 190, 40, 0.9); }
+  70%, 100% { box-shadow: 0 0 0 7px rgba(255, 211, 77, 0), 0 0 10px rgba(255, 190, 40, 0.9); }
 }
 
-.journey-zone-banner strong {
-  font-size: 0.74rem;
+@keyframes journey-zone-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
 }
 
-.journey-zone-banner small {
-  font-size: 0.64rem;
-  color: var(--muted);
+@media (prefers-reduced-motion: reduce) {
+  .journey-hud-zone-dot,
+  .journey-hud-zone strong {
+    animation: none;
+  }
 }
 
 .journey-road {
