@@ -1,5 +1,6 @@
-// Item 3: timeout da verificação, modal fechável e mensagens amigáveis.
+﻿// Item 3: timeout da verificação, modal fechável e mensagens amigáveis.
 import { chromium } from 'playwright'
+import { enableAllDeckDays, openTodayDeck } from './_deck.mjs'
 import { fillSignupAndAccept } from './_onboard.mjs'
 import { installFakeCamera, takeLivePhoto } from './_fakeCamera.mjs'
 
@@ -13,6 +14,7 @@ const check = (name, ok, extra = '') => {
 
 async function session(label, body) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  await enableAllDeckDays(page)
   await installFakeCamera(page)
   const t0 = new Date()
   const at = (d, h, m, s = 0) => new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + d, h, m, s)
@@ -33,6 +35,7 @@ async function session(label, body) {
   await page.getByText('Dia de preparação').waitFor()
   await page.clock.setFixedTime(at(2, 6, 1))
   await page.reload({ waitUntil: 'networkidle' })
+  await openTodayDeck(page)
   await page.waitForTimeout(700)
   const photo = await page.screenshot()
   const card = () =>
@@ -121,3 +124,4 @@ await browser.close()
 const fail = results.filter((x) => !x).length
 console.log(`\n${results.length - fail}/${results.length} verificações ok`)
 process.exit(fail ? 1 : 0)
+

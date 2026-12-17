@@ -1,7 +1,8 @@
-// Foto de prova só pela câmera ao vivo + avisos da água + líquido que não é água.
+﻿// Foto de prova só pela câmera ao vivo + avisos da água + líquido que não é água.
 // Usa a câmera falsa do próprio Chromium (--use-fake-device-for-media-stream).
 // Executar: npx tsx scripts/verify-camera-live.mjs   (dev server em :5173)
 import { chromium } from 'playwright'
+import { enableAllDeckDays, openTodayDeck } from './_deck.mjs'
 import { readFileSync } from 'node:fs'
 import { fillSignupAndAccept } from './_onboard.mjs'
 
@@ -33,6 +34,7 @@ const browser = await chromium.launch({
 async function session(label, { init, body }) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['camera'] })
   const page = await context.newPage()
+  await enableAllDeckDays(page)
   const t0 = new Date()
   const at = (d, h, m, s = 0) => new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + d, h, m, s)
   const api = { mode: 'ok', requests: [] }
@@ -67,6 +69,7 @@ async function session(label, { init, body }) {
   await page.getByText('Dia de preparação').waitFor()
   await page.clock.setFixedTime(at(2, 6, 1))
   await page.reload({ waitUntil: 'networkidle' })
+  await openTodayDeck(page)
   await page.waitForTimeout(700)
   const card = () =>
     page.evaluate(() => {
@@ -241,3 +244,4 @@ await browser.close()
 const fail = results.filter((x) => !x).length
 console.log(`\n${results.length - fail}/${results.length} verificações ok`)
 process.exit(fail ? 1 : 0)
+

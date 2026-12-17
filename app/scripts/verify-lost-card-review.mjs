@@ -1,12 +1,14 @@
-// Carta perdida: tarja vermelha, abre só para consulta (sem captura);
+﻿// Carta perdida: tarja vermelha, abre só para consulta (sem captura);
 // "O que fazer" é frase curta e o cardápio continua no corpo da carta.
 import { chromium } from 'playwright'
+import { enableAllDeckDays, openTodayDeck } from './_deck.mjs'
 import { fillSignupAndAccept } from './_onboard.mjs'
 
 const base = process.env.PERFECT_URL || 'http://localhost:5173'
 const SHOTS = process.env.SHOTS === '1'
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })
+await enableAllDeckDays(page)
 const fail = (m) => {
   console.error('FALHOU:', m)
   process.exit(1)
@@ -26,6 +28,7 @@ await page.getByText('Dia de preparação').waitFor()
 await page.clock.setFixedTime(at(1, 12, 31))
 await page.clock.runFor(3000)
 await page.waitForTimeout(500)
+await openTodayDeck(page)
 
 // Carta perdida: café da manhã
 const lost = page.locator('button.deck-card.is-lost', { hasText: 'Café da manhã' }).first()
@@ -66,3 +69,4 @@ if ((await activeModal.locator('.food-line').count()) < 2) fail('carta ativa sem
 
 await browser.close()
 console.log('OK')
+

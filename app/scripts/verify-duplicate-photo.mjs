@@ -1,6 +1,7 @@
-// Item 9: foto repetida entre cartas é barrada antes de gastar a IA; foto nova passa.
+﻿// Item 9: foto repetida entre cartas é barrada antes de gastar a IA; foto nova passa.
 // Executar: npx tsx scripts/verify-duplicate-photo.mjs   (dev server em :5173)
 import { chromium } from 'playwright'
+import { enableAllDeckDays, openTodayDeck } from './_deck.mjs'
 import { fillSignupAndAccept } from './_onboard.mjs'
 import { concludeApprovedPhoto, installFakeCamera, takeLivePhoto } from './_fakeCamera.mjs'
 import { pathToFileURL, fileURLToPath } from 'node:url'
@@ -48,6 +49,7 @@ const photoB = await shot(
 await gen.close()
 
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+await enableAllDeckDays(page)
 await installFakeCamera(page)
 const t0 = new Date()
 const at = (d, h, m, s = 0) => new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + d, h, m, s)
@@ -81,6 +83,7 @@ const waterCards = () =>
 const goTo = async (d, h, m) => {
   await page.clock.setFixedTime(at(d, h, m))
   await page.reload({ waitUntil: 'networkidle' })
+  await openTodayDeck(page)
   await page.waitForTimeout(700)
 }
 
@@ -150,3 +153,4 @@ check('hash não entra no estado do app', !inState)
 await browser.close()
 console.log(`\n${ok}/${ok + bad} verificações ok`)
 process.exit(bad ? 1 : 0)
+

@@ -1,11 +1,13 @@
-// Treino/hábitos com foto passam pelo Gemini (mode "atividade"); sono vale 30 min.
+﻿// Treino/hábitos com foto passam pelo Gemini (mode "atividade"); sono vale 30 min.
 import { chromium } from 'playwright'
+import { enableAllDeckDays, openTodayDeck } from './_deck.mjs'
 import { fillSignupAndAccept } from './_onboard.mjs'
 import { installFakeCamera, takeLivePhoto } from './_fakeCamera.mjs'
 
 const base = process.env.PERFECT_URL || 'http://localhost:5173'
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+await enableAllDeckDays(page)
 await installFakeCamera(page)
 const fail = (m) => {
   console.error('FALHOU:', m)
@@ -52,6 +54,7 @@ async function sonoCard() {
 
 await page.clock.setFixedTime(at(D, 12, 0)) // Dia 2 (segunda se hoje é sábado)
 await page.reload({ waitUntil: 'networkidle' })
+await openTodayDeck(page)
 await page.waitForTimeout(600)
 const card0 = await sonoCard()
 if (!card0) fail('carta de sono não encontrada')
@@ -131,3 +134,4 @@ if (treinoState !== 'completed') fail(`treino aprovado deveria concluir, status:
 
 await browser.close()
 console.log('OK', { sonoJanela: `${dur} min`, requests: requests.length })
+

@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   push:
@@ -98,6 +98,7 @@ jobs:
               verify-prize
               verify-app-clock
               verify-phone-ui
+              verify-journey-map
           - name: cards
             scripts: >-
               verify-lost-card-review

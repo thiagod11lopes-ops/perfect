@@ -26,7 +26,22 @@ import { resetWeekUnlockCelebrationState } from '../data/weekUnlockCelebrate'
 export function Home() {
   const { state, dispatch } = useApp()
   /** Mapa da jornada é a tela inicial; o baralho abre ao tocar no dia no mapa. */
-  const [deckOpen, setDeckOpen] = useState(false)
+  const [deckOpen, setDeckOpenState] = useState(() => {
+    try {
+      return sessionStorage.getItem('perfect-deck-open') === '1'
+    } catch {
+      return false
+    }
+  })
+  const setDeckOpen = (open: boolean) => {
+    setDeckOpenState(open)
+    try {
+      if (open) sessionStorage.setItem('perfect-deck-open', '1')
+      else sessionStorage.removeItem('perfect-deck-open')
+    } catch {
+      /* sessionStorage indisponível */
+    }
+  }
   useLayoutEffect(() => {
     scrollPhoneContentToTop()
     requestAnimationFrame(scrollPhoneContentToTop)

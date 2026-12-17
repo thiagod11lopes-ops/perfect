@@ -1,5 +1,6 @@
-// Verifica a "carta do momento" no topo de Hoje (relógio simulado, dev server).
+﻿// Verifica a "carta do momento" no topo de Hoje (relógio simulado, dev server).
 import { chromium } from 'playwright'
+import { enableAllDeckDays, openTodayDeck } from './_deck.mjs'
 import { fillSignupAndAccept } from './_onboard.mjs'
 
 const base = process.env.PERFECT_URL || 'http://localhost:5173'
@@ -7,6 +8,7 @@ const SHOTS = process.env.SHOTS === '1'
 const browser = await chromium.launch()
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })
 const page = await ctx.newPage()
+await enableAllDeckDays(page)
 const fail = (m) => {
   console.error('FALHOU:', m)
   process.exit(1)
@@ -27,6 +29,7 @@ async function goto(date) {
   await page.clock.setFixedTime(date)
   await page.clock.runFor(3000)
   await page.waitForTimeout(400)
+  await openTodayDeck(page)
 }
 const banner = () => page.locator('.now-cards')
 
@@ -90,3 +93,4 @@ if (SHOTS) await page.screenshot({ path: '.tmp-now-1231.png' })
 
 await browser.close()
 console.log('OK')
+

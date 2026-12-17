@@ -55,8 +55,16 @@ export const PHASE1_ZONES: readonly JourneyZone[] = [
 /** Dias que já distribuem cartas pelo mapa (os demais virão depois). */
 export const DECK_ENABLED_DAYS: readonly number[] = [1]
 
+/** Chave só dos testes E2E: libera o baralho em todos os dias. */
+const E2E_ALL_DAYS_KEY = 'perfect-e2e-deck-all-days'
+
 export function isDeckEnabled(day: number): boolean {
-  return DECK_ENABLED_DAYS.includes(day)
+  if (DECK_ENABLED_DAYS.includes(day)) return true
+  try {
+    return localStorage.getItem(E2E_ALL_DAYS_KEY) === '1'
+  } catch {
+    return false
+  }
 }
 
 /** O 7º dia de cada semana é a virada. */
@@ -107,3 +115,4 @@ export function nodeState(
   if (day === currentDay) return 'current'
   return weekOfDay(day) > unlockedWeek ? 'locked' : 'future'
 }
+
