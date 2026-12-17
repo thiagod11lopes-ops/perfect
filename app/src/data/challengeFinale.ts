@@ -1,7 +1,7 @@
 import { WEEK_UNLOCK_COINS } from './coinEconomy'
 import { isGameCard } from './dayGames'
 import type { DayCard, DayQueue } from './types'
-import { diffDays, parseISODate } from '../utils/dates'
+import { diffDays, failedDaysBefore, parseISODate } from '../utils/dates'
 import { CHALLENGE_FINALE_FAIL_GATE, evaluateWeekGate, type ChallengeFinaleOutcome } from './week1Fail'
 import { weekEssentials } from './weekEssentials'
 
@@ -23,9 +23,11 @@ export function challengeDayIndexForDateKey(
   dateKey: string,
   devMode: boolean,
   devDay: number,
+  failedDates: readonly string[] = [],
 ): number {
   if (devMode) return Math.max(1, Math.min(28, devDay))
-  return diffDays(parseISODate(startDate), parseISODate(dateKey)) + 1
+  const date = parseISODate(dateKey)
+  return diffDays(parseISODate(startDate), date) + 1 - failedDaysBefore(failedDates, date)
 }
 
 function sortRoutineCards(cards: DayCard[]): DayCard[] {

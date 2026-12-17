@@ -1,3 +1,4 @@
+import { activeDayQueues } from './dayLives'
 import type { DayQueue } from './types'
 
 /**
@@ -13,7 +14,8 @@ export function challengeCardStats(dayQueues: Record<string, DayQueue>): {
 } {
   let completed = 0
   let lost = 0
-  for (const queue of Object.values(dayQueues)) {
+  // Dias reprovados são descartados: o dia é refeito do zero.
+  for (const queue of Object.values(activeDayQueues(dayQueues))) {
     for (const card of queue.cards) {
       if (card.status === 'completed') completed += 1
       else if (card.status === 'expired') lost += 1

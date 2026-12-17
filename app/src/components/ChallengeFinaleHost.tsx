@@ -1,3 +1,4 @@
+﻿import { failedDateKeys } from '../data/dayLives'
 import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { makePrizeCode } from '../data/prize'
@@ -33,6 +34,7 @@ export function ChallengeFinaleHost() {
     ctx.dateKey,
     state.devMode,
     state.devDay,
+    failedDateKeys(state.dayQueues),
   )
 
   // Usuário que não abriu o app no dia 28: o resultado sai na primeira abertura depois dele.
@@ -124,3 +126,4 @@ export function ChallengeFinaleHost() {
     finalePortalTarget(),
   )
 }
+

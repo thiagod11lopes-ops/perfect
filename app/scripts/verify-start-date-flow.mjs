@@ -54,7 +54,7 @@ const saved = (page) =>
   await page.clock.setFixedTime(at(1, 6, 1))
   await page.clock.runFor(3000)
   await page.waitForFunction(() => /dia 1\/28/i.test(document.body.innerText), null, { timeout: 8000 }).catch(() => fail('Dia 1/28 não apareceu no dia de início'))
-  const lives = (await page.locator('.journey-hud-slot.is-lives').innerText()).replace(/\D/g, '')
+  const lives = await page.locator('.journey-hud-slot.is-lives').getAttribute('data-lives-lost')
   if (lives !== '0') fail(`dia 1 às 06:01 deveria ter 0 cartas perdidas (HUD: ${lives})`)
   await ctx.close()
 }

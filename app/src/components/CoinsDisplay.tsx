@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useAppClock } from '../hooks/useAppClock'
+import { useDevToolsAllowed } from '../hooks/useIsAdmin'
 import { useApp } from '../store/AppContext'
 import { formatClockTime } from '../utils/dates'
 import { formatCoins } from '../utils/format'
@@ -157,6 +158,31 @@ export function useCoinsDisplay() {
  * Chip de moedas + relógio digital do app (HH:MM).
  * O horário é o mesmo das cartas: aparelho (+ ajuste do servidor) ou modo teste do administrador.
  */
+/** Relógio digital (HH:MM). Só aparece para o administrador / build de desenvolvimento. */
+export function AppClock({ className = '' }: { className?: string }) {
+  const allowed = useDevToolsAllowed()
+  const { now, devMode, clockPaused } = useAppClock()
+  if (!allowed) return null
+  const time = formatClockTime(now)
+  const clockLabel = devMode
+    ? clockPaused
+      ? `Horário de teste pausado ${time}`
+      : `Horário de teste ${time}`
+    : `Horário do app ${time}`
+  return (
+    <time
+      className={`app-digital-clock${devMode ? ' is-dev' : ''}${clockPaused ? ' is-paused' : ''} ${className}`.trim()}
+      dateTime={time}
+      aria-label={clockLabel}
+      title={clockLabel}
+      data-app-clock
+      data-dev-clock={devMode ? '1' : '0'}
+    >
+      {time}
+    </time>
+  )
+}
+
 export function PageCoinsChip({
   className = '',
   showClock = true,
@@ -166,13 +192,6 @@ export function PageCoinsChip({
   showClock?: boolean
 }) {
   const { displayCoins } = useCoinsDisplay()
-  const { now, devMode, clockPaused } = useAppClock()
-  const time = formatClockTime(now)
-  const clockLabel = devMode
-    ? clockPaused
-      ? `Horário de teste pausado ${time}`
-      : `Horário de teste ${time}`
-    : `Horário do app ${time}`
 
   return (
     <div className={`page-coins-clock ${className}`.trim()} data-coins-clock>
@@ -187,18 +206,7 @@ export function PageCoinsChip({
         </span>
         <AccountAvatarMenu />
       </div>
-      {showClock ? (
-        <time
-          className={`app-digital-clock${devMode ? ' is-dev' : ''}${clockPaused ? ' is-paused' : ''}`}
-          dateTime={time}
-          aria-label={clockLabel}
-          title={clockLabel}
-          data-app-clock
-          data-dev-clock={devMode ? '1' : '0'}
-        >
-          {time}
-        </time>
-      ) : null}
+      {showClock ? <AppClock /> : null}
     </div>
   )
 }

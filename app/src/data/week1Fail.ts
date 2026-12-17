@@ -5,7 +5,7 @@ import {
   type EssentialKey,
   type WeekEssentials,
 } from './weekEssentials'
-import { diffDays, parseISODate } from '../utils/dates'
+import { diffDays, failedDaysBefore, parseISODate } from '../utils/dates'
 
 /** Verificação de portão no dia N (sem teto em 28 — inclui dia 29). */
 export function challengeGateDayIndex(
@@ -13,9 +13,10 @@ export function challengeGateDayIndex(
   date: Date,
   devMode: boolean,
   devDay: number,
+  failedDates: readonly string[] = [],
 ): number {
   if (devMode) return Math.max(1, devDay)
-  return diffDays(parseISODate(startDate), date) + 1
+  return diffDays(parseISODate(startDate), date) + 1 - failedDaysBefore(failedDates, date)
 }
 
 export type WeekGateCheckpoint = {
@@ -141,3 +142,4 @@ export function isWeek1UnlockFailDay(challengeDay: number, totalCoins: number): 
   const gate = activeWeekGateFail(challengeDay, totalCoins)
   return gate?.day === 8
 }
+

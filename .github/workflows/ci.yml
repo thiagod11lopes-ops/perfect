@@ -99,6 +99,7 @@ jobs:
               verify-app-clock
               verify-phone-ui
               verify-journey-map
+              verify-day-fail
           - name: cards
             scripts: >-
               verify-lost-card-review

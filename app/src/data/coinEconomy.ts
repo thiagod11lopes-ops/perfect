@@ -1,3 +1,4 @@
+import { failedDateKeys } from './dayLives'
 import type { DayCard, DayQueue } from './types'
 import { challengeWeek, parseISODate } from '../utils/dates'
 
@@ -57,8 +58,10 @@ export function coinsEarnedFromQueues(
   week?: WeekNum,
 ): number {
   let total = 0
+  const failed = failedDateKeys(dayQueues)
   for (const [dateKey, queue] of Object.entries(dayQueues)) {
-    const calendarWeek = challengeWeek(startDate, parseISODate(dateKey))
+    if (queue.failedAt) continue
+    const calendarWeek = challengeWeek(startDate, parseISODate(dateKey), failed)
     for (const card of queue.cards) {
       if (card.status !== 'completed') continue
       const cardWeek = weekFromChallengeId(card.challengeId, calendarWeek)

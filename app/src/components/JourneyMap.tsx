@@ -1,4 +1,6 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react'
+﻿import { dayLives } from '../data/dayLives'
+import { failedDateKeys } from '../data/dayLives'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import warmupArt from '../assets/journey/phase1-week1.webp'
 import {
   MAPPED_PHASE,
@@ -15,7 +17,7 @@ import {
   type ZoneId,
   type ZonePt,
 } from '../data/journey'
-import { PageCoinsChip } from './CoinsDisplay'
+import { AppClock, PageCoinsChip } from './CoinsDisplay'
 import {
   parseWeightKg,
   waterMissionGoalMl,
@@ -195,9 +197,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
     return Math.min(100, Math.round((drunk / goal) * 100))
   }, [state.profile.weight, state.daily, state.dayQueues, ctx.dateKey])
 
-  const todayCards = state.dayQueues[ctx.dateKey]?.cards ?? []
-  const todayDone = todayCards.filter((c) => c.status === 'completed').length
-  const todayPct = todayCards.length === 0 ? 0 : Math.round((todayDone / todayCards.length) * 100)
+  const lives = dayLives(state.dayQueues[ctx.dateKey])
 
   const zones = useMemo(
     () =>
@@ -213,13 +213,19 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
   const recaps = useMemo(() => {
     const out: Record<number, ReturnType<typeof dayRecap>> = {}
     for (let d = 1; d <= DAYS; d += 1) {
-      out[d] = dayRecap(state.dayQueues[dayDateKey(state.startDate, d)])
+      out[d] = dayRecap(state.dayQueues[dayDateKey(state.startDate, d, failedDateKeys(state.dayQueues))])
     }
     return out
   }, [state.dayQueues, state.startDate])
 
+  const failedToday = !devMode && lives.failed
+
   const onNode = (day: number, st: NodeState) => {
     if (isDeckEnabled(day)) {
+      if (st === 'current' && failedToday) {
+        setSheet({ day, state: st })
+        return
+      }
       if (st === 'current') {
         onOpenDeck()
         return
@@ -247,6 +253,19 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
   const sheetBody = (info: SheetInfo) => {
     const week = weekOfDay(info.day)
     const zone = PHASE1_ZONES[week - 1]
+    if (failedToday && info.state === 'current') {
+      return (
+        <>
+          <strong>
+            Dia {info.day} · {zone.name}
+          </strong>
+          <span>
+            Você perdeu todos os corações hoje. Volte amanhã para repetir o dia {info.day} (só o
+            treino e a dieta mudam).
+          </span>
+        </>
+      )
+    }
     if (!isDeckEnabled(info.day) && info.state !== 'locked') {
       return (
         <>
@@ -305,6 +324,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
     >
       <div className="journey-hud" data-journey-hud>
         <div className="journey-hud-top">
+          <AppClock className="journey-hud-clock" />
           <div className="journey-hud-unlock">
             <div className="journey-hud-unlock-row">
               <b>
@@ -327,23 +347,32 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
               <i style={{ width: `${up.nextWeek ? up.percent : 100}%` }} />
             </div>
           </div>
-          <PageCoinsChip className="journey-hud-coins" />
+          <PageCoinsChip className="journey-hud-coins" showClock={false} />
         </div>
         <div className="journey-hud-bars">
-          <span className="journey-hud-slot is-lives" title="Cartas perdidas">
-            <span className="ico" aria-hidden>
-              ❤️
-            </span>
-            {ctx.challenge.lost}
-          </span>
-          <span className="journey-hud-slot" title="Cartas de hoje">
-            <span className="ico" aria-hidden>
-              🃏
-            </span>
-            <span className="journey-hud-bar">
-              <i style={{ width: `${todayPct}%` }} />
-            </span>
-            {todayDone}/{todayCards.length}
+          <span
+            className="journey-hud-slot is-lives"
+            title={`Corações: ${lives.left} de ${lives.total}`}
+            aria-label={`${lives.left} de ${lives.total} corações`}
+            data-lives-left={lives.left}
+            data-lives-lost={lives.lost}
+            data-lives-total={lives.total}
+          >
+            {lives.total === 0 ? (
+              <span className="ico" aria-hidden>
+                ❤️
+              </span>
+            ) : (
+              Array.from({ length: lives.total }, (_, i) => (
+                <span
+                  key={i}
+                  className={`ico journey-heart${i < lives.left ? '' : ' is-lost'}`}
+                  aria-hidden
+                >
+                  {i < lives.left ? '❤️' : '💔'}
+                </span>
+              ))
+            )}
           </span>
           <span className="journey-hud-slot" title="Crescimento do desafio">
             <span className="ico" aria-hidden>
@@ -479,6 +508,8 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
     </section>
   )
 }
+
+
 
 
 

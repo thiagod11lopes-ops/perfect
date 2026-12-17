@@ -27,6 +27,7 @@ import {
   applyDevRoutineOutcomes,
   devWalletRoutineGreensFromQueues,
 } from '../data/devRoutineOutcomes'
+import { failedDateKeys, shouldFailDay } from '../data/dayLives'
 import {
   challengeDayIndexForDateKey,
   finaleResult,
@@ -770,6 +771,7 @@ type Action =
   | { type: 'SET_DEV_NEONOPHIS_GRID'; gridW?: number; gridH?: number; cellPx?: number }
   | { type: 'DEV_PREPARE_GAME_CARD_REPLAY'; dateKey: string; challengeId: string }
   | { type: 'REVEAL_STAR_CARDS'; dateKey: string }
+  | { type: 'ACK_DAY_FAIL'; dateKey: string }
   | { type: 'EXIT_DEV_MODE' }
   | { type: 'SCHEDULE_WEEK1_RESTART'; anchorDateKey: string }
   | { type: 'APPLY_WEEK1_RESTART'; startDate: string }
@@ -792,6 +794,7 @@ function withFinaleOnSonoExpiry(prev: AppState, next: AppState, dateKey: string)
     dateKey,
     next.devMode,
     next.devDay,
+    failedDateKeys(next.dayQueues),
   )
   if (dayIndex !== 28) return next
   const find = (s: AppState) =>
@@ -810,8 +813,56 @@ function withFinaleOnSonoExpiry(prev: AppState, next: AppState, dateKey: string)
   }
 }
 
+/**
+ * Perdeu todos os corações (metade das cartas do dia): o dia é reprovado. Todas as cartas
+ * viram "perdidas", as moedas do dia são descontadas e o baralho fica bloqueado até o dia
+ * seguinte, quando o mesmo dia do desafio é refeito.
+ */
+function withDayFailure(state: AppState, dateKey: string): AppState {
+  if (state.devMode) return state
+  const queue = state.dayQueues[dateKey]
+  if (!queue || !shouldFailDay(queue)) return state
+  const cards = queue.cards.map((c) =>
+    c.status === 'expired'
+      ? c
+      : { ...expireCard(c), aiMessage: 'Dia reprovado: o progresso do dia foi perdido.' },
+  )
+  const delta = coinsDeltaAfterSync(queue.cards, cards)
+  return {
+    ...state,
+    coins: Math.max(0, state.coins + delta),
+    dayQueues: {
+      ...state.dayQueues,
+      [dateKey]: { ...queue, cards, failedAt: Date.now(), failAck: false },
+    },
+  }
+}
+
+const FAIL_CHECK_ACTIONS = new Set<Action['type']>([
+  'ENSURE_DAY_QUEUE',
+  'SYNC_DAY_UNLOCKS',
+  'EXPIRE_OVERDUE_CARDS',
+  'FINISH_CARD_REJECT',
+])
+
 function reducer(state: AppState, action: Action): AppState {
-  const next = reduceCore(state, action)
+  // Dia reprovado: nada mais muda no baralho daquele dia (só o aviso pode ser confirmado).
+  if (
+    'dateKey' in action &&
+    typeof action.dateKey === 'string' &&
+    action.type !== 'ACK_DAY_FAIL' &&
+    state.dayQueues[action.dateKey]?.failedAt
+  ) {
+    return state
+  }
+  let next = reduceCore(state, action)
+  if (
+    FAIL_CHECK_ACTIONS.has(action.type) &&
+    'dateKey' in action &&
+    typeof action.dateKey === 'string'
+  ) {
+    next = withDayFailure(next, action.dateKey)
+  }
   if (action.type === 'EXPIRE_OVERDUE_CARDS' || action.type === 'ENSURE_DAY_QUEUE') {
     return withFinaleOnSonoExpiry(state, next, action.dateKey)
   }
@@ -1215,6 +1266,7 @@ function reduceCore(state: AppState, action: Action): AppState {
         action.dateKey,
         state.devMode,
         state.devDay,
+        failedDateKeys(state.dayQueues),
       )
       const triggerFinale = shouldTriggerChallengeFinale(
         nextQueue,
@@ -1838,6 +1890,14 @@ function reduceCore(state: AppState, action: Action): AppState {
           ...state.dayQueues,
           [action.dateKey]: { ...queue, cards: sortCardsBySchedule(cards) },
         },
+      }
+    }
+    case 'ACK_DAY_FAIL': {
+      const queue = state.dayQueues[action.dateKey]
+      if (!queue?.failedAt || queue.failAck) return state
+      return {
+        ...state,
+        dayQueues: { ...state.dayQueues, [action.dateKey]: { ...queue, failAck: true } },
       }
     }
     case 'REVEAL_STAR_CARDS': {

@@ -187,6 +187,10 @@ export interface DayCard {
 export interface DayQueue {
   dateKey: string
   cards: DayCard[]
+  /** Perdeu todos os corações: o dia fica bloqueado e será refeito no dia seguinte. */
+  failedAt?: number
+  /** O jogador já viu o aviso de dia reprovado. */
+  failAck?: boolean
 }
 
 export interface AppState {

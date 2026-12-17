@@ -1,7 +1,8 @@
 import { getTodayChallenges } from './dailyChallenges'
 import type { DayQueue } from './types'
 import { getWorkoutLetterForDate } from './workouts'
-import { addDays, parseISODate, toISODate } from '../utils/dates'
+import { failedDateKeys } from './dayLives'
+import { dateForChallengeDay, toISODate } from '../utils/dates'
 
 /**
  * Piso semanal do essencial: treino, dieta e sono pesam mais nas moedas e também
@@ -56,9 +57,10 @@ export function weekEssentials(
     dieta: { done: 0, expected: 0, required: 0 },
     sono: { done: 0, expected: 0, required: 0 },
   }
-  const start = parseISODate(startDate)
+  const failed = failedDateKeys(dayQueues)
   for (let i = 0; i < 7; i++) {
-    const date = addDays(start, (week - 1) * 7 + i)
+    // Dias reprovados são refeitos: o dia N do desafio usa a data da tentativa válida.
+    const date = dateForChallengeDay(startDate, (week - 1) * 7 + i + 1, failed)
     const isRest = getWorkoutLetterForDate(date) === null
     for (const c of getTodayChallenges(week, date.getDay(), isRest)) {
       const key = essentialKeyOf(c)

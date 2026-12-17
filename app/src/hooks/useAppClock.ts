@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { challengeCardStats } from '../data/challengeProgress'
+import { failedDateKeys } from '../data/dayLives'
 import {
   WEEK_UNLOCK_COINS,
   effectiveChallengeWeek,
@@ -73,9 +74,14 @@ export function useAppClock() {
   const unlockedWeek = useMemo(() => maxUnlockedWeek(state.coins), [state.coins])
   const unlockProgress = useMemo(() => weekUnlockProgress(state.coins), [state.coins])
   const challenge = useMemo(() => challengeCardStats(state.dayQueues), [state.dayQueues])
+  /** Dias reprovados atrasam o contador do desafio (no modo teste o dia é manual). */
+  const failedDates = useMemo(
+    () => (state.devMode ? [] : failedDateKeys(state.dayQueues)),
+    [state.devMode, state.dayQueues],
+  )
 
   const ctx = useMemo(() => {
-    const base = todayContext(state.startDate, queueDate)
+    const base = todayContext(state.startDate, queueDate, failedDates)
     const week = effectiveChallengeWeek(base.week, unlockedWeek)
     const phase = phaseForWeek(week)
     return {
@@ -94,6 +100,7 @@ export function useAppClock() {
   }, [
     state.startDate,
     state.devMode,
+    failedDates,
     queueDate,
     queueDateKey,
     unlockedWeek,
@@ -101,7 +108,7 @@ export function useAppClock() {
     challenge,
   ])
 
-  const liveDay = state.devMode ? state.devDay : challengeDayNumber(state.startDate, queueDate)
+  const liveDay = state.devMode ? state.devDay : challengeDayNumber(state.startDate, queueDate, failedDates)
   /** Sempre a hora efetiva do app (aparelho + servidor, ou modo teste do administrador). */
   const liveTimeWithSeconds = formatClockTimeWithSeconds(now)
 
@@ -149,3 +156,4 @@ export function useAppClock() {
     toggleDevClock,
   }
 }
+

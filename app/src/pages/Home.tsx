@@ -1,4 +1,6 @@
-﻿import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+﻿import { DayFailHost } from '../components/DayFailHost'
+import { failedDateKeys } from '../data/dayLives'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { ChallengeNotStarted } from '../components/ChallengeNotStarted'
 import { DailyChallenges } from '../components/DailyChallenges'
@@ -144,6 +146,7 @@ export function Home() {
     now,
     state.devMode,
     state.devDay,
+    failedDateKeys(state.dayQueues),
   )
   const weekGateFail = pendingWeekGate({
     gateDayIndex,
@@ -154,10 +157,27 @@ export function Home() {
   })
   const showWeek1FailModal = weekGateFail != null && !state.pendingWeek1RestartAfterDateKey
 
+  const todayQueue = state.dayQueues[ctx.dateKey]
+  const dayFailPending = !state.devMode && Boolean(todayQueue?.failedAt) && !todayQueue?.failAck
+  const dayFailed = !state.devMode && Boolean(todayQueue?.failedAt)
+
+  useEffect(() => {
+    // Dia reprovado e já confirmado: o baralho fica fechado até o dia seguinte.
+    if (dayFailed && !dayFailPending && deckOpen) setDeckOpen(false)
+  }, [dayFailed, dayFailPending, deckOpen])
+
   if (!ctx.started) return <ChallengeNotStarted />
 
   return (
     <div className={`stack fade-in home-simple${deckOpen ? '' : ' is-journey-view'}`}>
+      <DayFailHost
+        open={dayFailPending}
+        day={ctx.day}
+        onAck={() => {
+          dispatch({ type: 'ACK_DAY_FAIL', dateKey: ctx.dateKey })
+          setDeckOpen(false)
+        }}
+      />
       <Week1FailModal
         open={showWeek1FailModal}
         eyebrow={weekGateFail?.eyebrow ?? ''}
@@ -288,5 +308,7 @@ export function Home() {
     </div>
   )
 }
+
+
 
 

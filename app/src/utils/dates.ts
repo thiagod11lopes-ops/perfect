@@ -26,9 +26,42 @@ export function diffDays(from: Date, to: Date) {
   return Math.floor((b - a) / 86400000)
 }
 
-export function challengeDayNumber(startDate: string, date = new Date()) {
-  const day = diffDays(parseISODate(startDate), date) + 1
+/**
+ * Quantos dias reprovados (repetidos) vieram antes de `date`: cada um atrasa o contador do
+ * desafio em 1 dia (o dia reprovado é refeito no dia seguinte).
+ */
+export function failedDaysBefore(failedDates: readonly string[], date: Date): number {
+  if (!failedDates.length) return 0
+  const key = toISODate(date)
+  let n = 0
+  for (const k of failedDates) if (k < key) n += 1
+  return n
+}
+
+export function challengeDayNumber(
+  startDate: string,
+  date = new Date(),
+  failedDates: readonly string[] = [],
+) {
+  const day = diffDays(parseISODate(startDate), date) + 1 - failedDaysBefore(failedDates, date)
   return Math.min(28, Math.max(1, day))
+}
+
+/** Data (calendário) da tentativa válida do dia `day` do desafio, pulando dias reprovados. */
+export function dateForChallengeDay(
+  startDate: string,
+  day: number,
+  failedDates: readonly string[] = [],
+): Date {
+  const start = parseISODate(startDate)
+  let counted = 0
+  for (let i = 0; i < 400; i += 1) {
+    const date = addDays(start, i)
+    if (failedDates.includes(toISODate(date))) continue
+    counted += 1
+    if (counted >= day) return date
+  }
+  return addDays(start, day - 1)
 }
 
 /** Baralho do dia no modo DEV: segue `devDay`, sem recuar a noite anterior. */
@@ -37,8 +70,12 @@ export function devSimulatedChallengeDateKey(startDate: string, devDay: number):
   return toISODate(addDays(parseISODate(startDate), day - 1))
 }
 
-export function challengeWeek(startDate: string, date = new Date()): 1 | 2 | 3 | 4 {
-  const day = challengeDayNumber(startDate, date)
+export function challengeWeek(
+  startDate: string,
+  date = new Date(),
+  failedDates: readonly string[] = [],
+): 1 | 2 | 3 | 4 {
+  const day = challengeDayNumber(startDate, date, failedDates)
   if (day <= 7) return 1
   if (day <= 14) return 2
   if (day <= 21) return 3
@@ -57,13 +94,17 @@ export function formatShortDate(date: Date) {
   return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
 }
 
-export function todayContext(startDate: string, date = new Date()) {
-  const week = challengeWeek(startDate, date)
-  const day = challengeDayNumber(startDate, date)
+export function todayContext(
+  startDate: string,
+  date = new Date(),
+  failedDates: readonly string[] = [],
+) {
+  const week = challengeWeek(startDate, date, failedDates)
+  const day = challengeDayNumber(startDate, date, failedDates)
   const letter = getWorkoutLetterForDate(date)
   const phase = phaseForWeek(week)
   const isRest = letter === null
-  const ended = diffDays(parseISODate(startDate), date) >= 28
+  const ended = diffDays(parseISODate(startDate), date) - failedDaysBefore(failedDates, date) >= 28
   return { week, day, letter, phase, isRest, ended, dateKey: toISODate(date) }
 }
 
@@ -148,3 +189,4 @@ export function sundayKeys(startDate: string) {
   keys.unshift(toISODate(start))
   return [...new Set(keys)]
 }
+

@@ -1,3 +1,4 @@
+﻿import { failedDateKeys } from '../data/dayLives'
 import {
   useCallback,
   useEffect,
@@ -635,6 +636,7 @@ export function DailyChallenges({
       ctx.dateKey,
       state.devMode,
       state.devDay,
+      failedDateKeys(state.dayQueues),
     )
     const deferModalCloseForFinale =
       finaleDay === 28 && isSonoRoutineChallengeId(card.challengeId)
@@ -679,6 +681,7 @@ export function DailyChallenges({
         ctx.dateKey,
         state.devMode,
         state.devDay,
+        failedDateKeys(state.dayQueues),
       )
       if (finaleDay === 28 && state.challengeFinaleAwaitingCoins) {
         dispatch({ type: 'CHALLENGE_FINALE_COINS_DONE' })
@@ -728,6 +731,7 @@ export function DailyChallenges({
       ctx.dateKey,
       state.devMode,
       state.devDay,
+      failedDateKeys(state.dayQueues),
     )
     if (finaleDay === 28 && state.challengeFinaleAwaitingCoins) {
       if (import.meta.env.DEV) {
@@ -2038,3 +2042,5 @@ function ReviewCardModal({
     </ExpandFlipShell>
   )
 }
+
+

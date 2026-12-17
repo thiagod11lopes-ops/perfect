@@ -1,4 +1,4 @@
-import { addDays, parseISODate, toISODate } from '../utils/dates'
+import { dateForChallengeDay, toISODate } from '../utils/dates'
 import type { DayQueue } from './types'
 
 /** Jornada completa: 13 fases de 28 dias (364 dias). Só a fase 1 tem mapa por enquanto. */
@@ -76,8 +76,12 @@ export function weekOfDay(day: number): 1 | 2 | 3 | 4 {
   return Math.min(4, Math.max(1, Math.ceil(day / 7))) as 1 | 2 | 3 | 4
 }
 
-export function dayDateKey(startDate: string, day: number): string {
-  return toISODate(addDays(parseISODate(startDate), day - 1))
+export function dayDateKey(
+  startDate: string,
+  day: number,
+  failedDates: readonly string[] = [],
+): string {
+  return toISODate(dateForChallengeDay(startDate, day, failedDates))
 }
 
 export type DayStars = 0 | 1 | 2 | 3
