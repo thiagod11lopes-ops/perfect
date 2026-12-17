@@ -101,6 +101,7 @@ jobs:
               verify-journey-map
               verify-day-fail
               verify-hydration-timer
+              verify-stars
           - name: cards
             scripts: >-
               verify-lost-card-review

@@ -17197,3 +17197,193 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   gap: 0.1rem;
   min-width: 0;
 }
+
+/* Ganho de estrelas do dia anterior. */
+.stars-gain {
+  position: fixed;
+  inset: 0;
+  z-index: 420;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 5, 8, 0.82);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  animation: stars-gain-veil 0.35s ease both;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.phone-app .stars-gain {
+  position: absolute;
+}
+
+.stars-gain-aurora {
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(40% 30% at 50% 45%, rgba(255, 190, 40, 0.35), transparent 70%),
+    conic-gradient(from 0deg at 50% 45%, transparent, rgba(240, 112, 0, 0.18), transparent 30%, rgba(255, 211, 77, 0.16), transparent 60%);
+  animation: stars-gain-spin 9s linear infinite;
+  -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 25%, transparent 68%);
+  pointer-events: none;
+}
+
+.stars-gain-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.55rem;
+  padding: 1.4rem 1.6rem 1.1rem;
+  width: min(86%, 21rem);
+  border-radius: 28px;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(160deg, rgba(36, 26, 14, 0.94), rgba(14, 14, 18, 0.96)) padding-box,
+    linear-gradient(135deg, rgba(240, 112, 0, 0.9), rgba(255, 211, 77, 0.95), rgba(240, 112, 0, 0.6)) border-box;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(240, 112, 0, 0.25);
+  animation: stars-gain-card 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.stars-gain-eyebrow {
+  margin: 0;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.stars-gain-row {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0.4rem 0 0.2rem;
+}
+
+.stars-gain-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 4.2rem;
+  height: 4.2rem;
+}
+
+.stars-gain-star {
+  font-size: 4rem;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.14);
+}
+
+.stars-gain-slot.is-on .stars-gain-star {
+  color: #ffd34d;
+  text-shadow: 0 0 18px rgba(255, 190, 40, 0.9), 0 0 42px rgba(240, 112, 0, 0.6);
+  animation: stars-gain-pop 0.9s var(--d) cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.stars-gain-slot.is-on .stars-gain-star {
+  opacity: 0;
+}
+
+.stars-gain-ring {
+  position: absolute;
+  inset: 0.2rem;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 211, 77, 0.9);
+  opacity: 0;
+  animation: stars-gain-ring 0.9s calc(var(--d) + 0.12s) ease-out both;
+}
+
+.stars-gain-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px;
+  border-radius: 50%;
+  background: #ffd34d;
+  box-shadow: 0 0 8px rgba(255, 190, 40, 0.95);
+  opacity: 0;
+  animation: stars-gain-spark 0.85s calc(var(--d) + 0.18s) ease-out both;
+}
+
+.stars-gain-title {
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+  background: linear-gradient(90deg, #ffffff, #ffd9a8 55%, #ffb347);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.stars-gain-sub {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.stars-gain-hint {
+  margin-top: 0.3rem;
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.4);
+  animation: stars-gain-blink 1.6s ease-in-out infinite;
+}
+
+/* Estrelas recém-ganhas piscam no mapa depois da celebração. */
+.journey-stars.is-new .on {
+  animation: stars-gain-node 1.1s ease-out both;
+}
+
+@keyframes stars-gain-veil {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes stars-gain-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes stars-gain-card {
+  from { opacity: 0; transform: translateY(24px) scale(0.9); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes stars-gain-pop {
+  0% { opacity: 0; transform: scale(0.1) rotate(-140deg); }
+  55% { opacity: 1; transform: scale(1.5) rotate(12deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes stars-gain-ring {
+  0% { opacity: 0.9; transform: scale(0.4); }
+  100% { opacity: 0; transform: scale(2.1); }
+}
+
+@keyframes stars-gain-spark {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--r))) scale(0.2); }
+}
+
+@keyframes stars-gain-blink {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.9; }
+}
+
+@keyframes stars-gain-node {
+  0% { transform: scale(1); filter: none; }
+  30% { transform: scale(1.7); filter: drop-shadow(0 0 6px #ffd34d); }
+  100% { transform: scale(1); filter: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stars-gain-aurora,
+  .stars-gain-hint,
+  .stars-gain-card,
+  .stars-gain-slot.is-on .stars-gain-star,
+  .stars-gain-ring,
+  .stars-gain-spark {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
+}

@@ -90,7 +90,14 @@ export interface DayRecap {
   completed: number
   lost: number
   total: number
+  /** Fração (0–100) de cartas concluídas. */
+  pct: number
   stars: DayStars
+}
+
+/** 60% das cartas = 1 estrela, 80% = 2, 90% = 3 (abaixo de 60%, nenhuma). */
+export function starsForRatio(ratio: number): DayStars {
+  return ratio >= 0.9 ? 3 : ratio >= 0.8 ? 2 : ratio >= 0.6 ? 1 : 0
 }
 
 /** Resumo de um dia já fechado: estrelas pela fração de cartas concluídas. */
@@ -99,9 +106,8 @@ export function dayRecap(queue: DayQueue | undefined): DayRecap {
   const total = cards.length
   const completed = cards.filter((c) => c.status === 'completed').length
   const lost = cards.filter((c) => c.status === 'expired').length
-  const ratio = total === 0 ? 0 : completed / total
-  const stars: DayStars = ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : completed > 0 ? 1 : 0
-  return { completed, lost, total, stars }
+  const ratio = total === 0 || queue?.failedAt ? 0 : completed / total
+  return { completed, lost, total, pct: Math.round(ratio * 100), stars: starsForRatio(ratio) }
 }
 
 export type NodeState = 'done' | 'current' | 'future' | 'locked'

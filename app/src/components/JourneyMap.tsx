@@ -18,6 +18,7 @@ import {
   type ZonePt,
 } from '../data/journey'
 import { AppClock, PageCoinsChip } from './CoinsDisplay'
+import { StarsGainOverlay } from './StarsGainOverlay'
 import {
   parseWeightKg,
   waterMissionGoalMl,
@@ -162,9 +163,9 @@ function roadPath(points: readonly ZonePt[]): string {
   return d
 }
 
-function Stars({ count }: { count: number }) {
+function Stars({ count, fresh = false }: { count: number; fresh?: boolean }) {
   return (
-    <span className="journey-stars" aria-label={`${count} de 3 estrelas`}>
+    <span className={`journey-stars${fresh ? ' is-new' : ''}`} aria-label={`${count} de 3 estrelas`}>
       {[0, 1, 2].map((i) => (
         <span key={i} className={i < count ? 'on' : ''} aria-hidden>
           ★
@@ -172,6 +173,23 @@ function Stars({ count }: { count: number }) {
       ))}
     </span>
   )
+}
+
+function readSeenStars(key: string): number[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) ?? '[]')
+    return Array.isArray(raw) ? raw.filter((n): n is number => typeof n === 'number') : []
+  } catch {
+    return []
+  }
+}
+
+function writeSeenStars(key: string, days: number[]) {
+  try {
+    localStorage.setItem(key, JSON.stringify(days))
+  } catch {
+    /* ignore */
+  }
 }
 
 type SheetInfo = { day: number; state: NodeState }
@@ -279,6 +297,22 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
   }, [state.dayQueues, state.startDate])
 
   const failedToday = !devMode && lives.failed
+
+  // Dia anterior com estrelas ainda não celebradas: a animação toca ao abrir o mapa.
+  const seenKey = `perfect-stars-seen-${state.startDate}`
+  const [, bumpSeen] = useState(0)
+  const seenDays = readSeenStars(seenKey)
+  const [freshDay, setFreshDay] = useState<number | null>(null)
+  const prevDay = currentDay - 1
+  const prevRecap = prevDay >= 1 ? recaps[prevDay] : undefined
+  const celebration =
+    !devMode && prevRecap && prevRecap.stars > 0 && !seenDays.includes(prevDay) ? prevRecap : null
+  const closeCelebration = () => {
+    const next = [...seenDays, prevDay]
+    bumpSeen((n) => n + 1)
+    setFreshDay(prevDay)
+    writeSeenStars(seenKey, next)
+  }
 
   const onNode = (day: number, st: NodeState) => {
     if (isDeckEnabled(day)) {
@@ -550,7 +584,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                       )}
                       {st === 'current' ? <i className="journey-pin" aria-hidden /> : null}
                     </button>
-                    {st === 'done' ? <Stars count={r.stars} /> : null}
+                    {st === 'done' ? <Stars count={r.stars} fresh={freshDay === day} /> : null}
                     {virada ? (
                       <span className="journey-virada-tag">
                         <b>A virada</b>
@@ -566,6 +600,16 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
         })}
       </div>
 
+      {celebration ? (
+        <StarsGainOverlay
+          day={prevDay}
+          stars={celebration.stars}
+          pct={celebration.pct}
+          completed={celebration.completed}
+          total={celebration.total}
+          onClose={closeCelebration}
+        />
+      ) : null}
       {sheet ? (
         <div className="journey-sheet" role="status" data-journey-sheet>
           <div className="journey-sheet-body">{sheetBody(sheet)}</div>
