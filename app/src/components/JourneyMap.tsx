@@ -451,12 +451,12 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                 role="progressbar"
                 title={
                   up.nextWeek
-                    ? `${formatCoins(up.remaining)} p/ prox. semana`
+                    ? `Faltam ${formatCoins(up.remaining)} p/ prox. semana`
                     : 'Semanas liberadas'
                 }
                 aria-label={
                   up.nextWeek
-                    ? `${formatCoins(up.remaining)} moedas para a próxima semana`
+                    ? `Faltam ${formatCoins(up.remaining)} moedas para a próxima semana`
                     : 'Semanas liberadas'
                 }
                 aria-valuemin={0}
@@ -470,7 +470,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
               </span>
               <span className="journey-hud-meter-label">
                 {up.nextWeek
-                  ? `${formatCoins(up.remaining)} p/ prox. semana`
+                  ? `Faltam ${formatCoins(up.remaining)} p/ prox. semana`
                   : 'Semanas liberadas'}
               </span>
             </div>
