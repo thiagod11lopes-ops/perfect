@@ -17219,65 +17219,212 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 
 .journey-node {
   position: relative;
-  width: 52px;
-  height: 52px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
-  border: 3px solid rgba(255, 255, 255, 0.2);
-  background: #26262b;
-  color: var(--text);
+  border: none;
+  padding: 0;
+  background: transparent;
+  color: #f3f3f5;
   font-family: var(--font-display);
-  font-size: 1.4rem;
+  font-size: 1.25rem;
   display: grid;
   place-items: center;
   cursor: pointer;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.5);
+  isolation: isolate;
+  filter: drop-shadow(0 7px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.35));
+}
+
+.journey-node.is-anilha .journey-anilha-rim,
+.journey-node.is-anilha .journey-anilha-hub,
+.journey-node.is-anilha .journey-anilha-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.journey-node.is-anilha .journey-anilha-rim {
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.22), transparent 28%),
+    radial-gradient(circle at 70% 75%, rgba(0, 0, 0, 0.55), transparent 42%),
+    conic-gradient(
+      from 210deg,
+      #2a2a2e,
+      #6a6a72,
+      #1a1a1e,
+      #8a8a92,
+      #242428,
+      #5c5c64,
+      #2a2a2e
+    );
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.12),
+    inset 0 0 0 7px rgba(0, 0, 0, 0.35),
+    inset 0 -8px 12px rgba(0, 0, 0, 0.45);
+}
+
+.journey-node.is-anilha .journey-anilha-rim::before {
+  content: '';
+  position: absolute;
+  inset: 17%;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+.journey-node.is-anilha .journey-anilha-hub {
+  inset: 28%;
+  background:
+    radial-gradient(circle at 35% 30%, #7a7a82, #2e2e34 55%, #141418 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.25),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(0, 0, 0, 0.55);
+}
+
+.journey-node.is-anilha .journey-anilha-face {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+}
+
+.journey-anilha-num {
+  position: relative;
+  z-index: 1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.25),
+    0 2px 3px rgba(0, 0, 0, 0.85);
+}
+
+.journey-anilha-lock,
+.journey-anilha-trophy {
+  font-size: 1.15rem;
+  line-height: 1;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7));
 }
 
 .journey-node:active {
   transform: translateY(3px);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
 }
 
-.journey-node.is-done {
-  background: linear-gradient(160deg, var(--orange-hot), var(--orange-deep));
-  border-color: #ffd29a;
+.journey-node.is-done .journey-anilha-rim {
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 230, 180, 0.45), transparent 30%),
+    radial-gradient(circle at 70% 75%, rgba(80, 30, 0, 0.55), transparent 42%),
+    conic-gradient(
+      from 210deg,
+      #7a3a00,
+      #ffb347,
+      #c45700,
+      #ffe0a3,
+      #8a4000,
+      #f07000,
+      #7a3a00
+    );
+}
+
+.journey-node.is-done .journey-anilha-hub {
+  background: radial-gradient(circle at 35% 30%, #ffd9a0, #e08a00 55%, #7a3200 100%);
+}
+
+.journey-node.is-done .journey-anilha-num {
   color: #1a0d00;
 }
 
-.journey-node.is-current {
-  background: linear-gradient(160deg, #fff1da, var(--orange-hot));
-  border-color: #fff;
-  color: #1a0d00;
+.journey-node.is-current .journey-anilha-rim {
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.5), transparent 30%),
+    radial-gradient(circle at 70% 75%, rgba(120, 50, 0, 0.4), transparent 42%),
+    conic-gradient(
+      from 210deg,
+      #ff9a2e,
+      #fff1da,
+      #f07000,
+      #ffd34d,
+      #ff8a1a,
+      #ffe7b8,
+      #ff9a2e
+    );
   animation: journey-pulse 1.6s ease-in-out infinite;
 }
 
-.journey-node.is-future {
-  color: var(--muted);
+.journey-node.is-current .journey-anilha-hub {
+  background: radial-gradient(circle at 35% 30%, #fff8ea, #ffb347 55%, #c45700 100%);
+}
+
+.journey-node.is-current .journey-anilha-num {
+  color: #1a0d00;
+}
+
+.journey-node.is-future .journey-anilha-num {
+  color: rgba(230, 230, 235, 0.78);
 }
 
 .journey-node.is-locked {
-  background: #1b1b1f;
-  border-color: rgba(255, 255, 255, 0.1);
-  font-size: 1.1rem;
-  opacity: 0.85;
+  opacity: 0.92;
+  filter: drop-shadow(0 7px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.35)) grayscale(0.25);
+}
+
+.journey-node.is-locked .journey-anilha-rim {
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.1), transparent 28%),
+    conic-gradient(
+      from 210deg,
+      #151518,
+      #3a3a40,
+      #0e0e10,
+      #4a4a50,
+      #18181c,
+      #2e2e34,
+      #151518
+    );
+}
+
+.journey-node.is-locked .journey-anilha-hub {
+  background: radial-gradient(circle at 35% 30%, #4a4a52, #1a1a1e 60%, #0a0a0c 100%);
+}
+
+.journey-node.is-locked .journey-anilha-lock {
+  font-size: 1.2rem;
+  transform: scale(1.08);
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9)) saturate(1.15);
 }
 
 .journey-node.is-virada {
   width: 70px;
   height: 70px;
-  font-size: 1.9rem;
-  border-color: #ffd34d;
-  border-radius: 24px;
+  font-size: 1.45rem;
 }
 
-.journey-node.is-virada.is-done {
-  background: linear-gradient(160deg, #ffd34d, #e08a00);
+.journey-node.is-virada .journey-anilha-lock,
+.journey-node.is-virada .journey-anilha-trophy {
+  font-size: 1.45rem;
+}
+
+.journey-node.is-virada.is-done .journey-anilha-rim {
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 245, 200, 0.55), transparent 30%),
+    conic-gradient(
+      from 210deg,
+      #a86a00,
+      #ffe08a,
+      #e08a00,
+      #fff3c4,
+      #b87400,
+      #ffd34d,
+      #a86a00
+    );
 }
 
 .journey-pin {
   position: absolute;
-  top: -10px;
-  right: -6px;
+  top: -8px;
+  right: -4px;
+  z-index: 2;
   width: 16px;
   height: 16px;
   border-radius: 50%;
@@ -17288,10 +17435,18 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 @keyframes journey-pulse {
   0%,
   100% {
-    box-shadow: 0 5px 0 rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(255, 138, 26, 0.7);
+    box-shadow:
+      inset 0 0 0 2px rgba(255, 255, 255, 0.18),
+      inset 0 0 0 7px rgba(0, 0, 0, 0.28),
+      0 0 0 0 rgba(255, 138, 26, 0.7),
+      0 0 18px rgba(255, 138, 26, 0.45);
   }
   50% {
-    box-shadow: 0 5px 0 rgba(0, 0, 0, 0.5), 0 0 0 14px rgba(255, 138, 26, 0);
+    box-shadow:
+      inset 0 0 0 2px rgba(255, 255, 255, 0.18),
+      inset 0 0 0 7px rgba(0, 0, 0, 0.28),
+      0 0 0 12px rgba(255, 138, 26, 0),
+      0 0 26px rgba(255, 138, 26, 0.2);
   }
 }
 

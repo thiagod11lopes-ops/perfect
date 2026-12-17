@@ -598,7 +598,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                     <button
                       type="button"
                       ref={st === 'current' ? currentRef : undefined}
-                      className={`journey-node is-${st}${virada ? ' is-virada' : ''}`}
+                      className={`journey-node is-anilha is-${st}${virada ? ' is-virada' : ''}`}
                       data-journey-node={st}
                       data-journey-day={day}
                       aria-label={`Dia ${day}${virada ? ', a virada' : ''}${
@@ -606,13 +606,21 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                       }`}
                       onClick={() => onNode(day, st)}
                     >
-                      {st === 'locked' ? (
-                        <span aria-hidden>🔒</span>
-                      ) : virada && st !== 'done' ? (
-                        <span aria-hidden>🏆</span>
-                      ) : (
-                        <span>{day}</span>
-                      )}
+                      <span className="journey-anilha-rim" aria-hidden />
+                      <span className="journey-anilha-hub" aria-hidden />
+                      <span className="journey-anilha-face">
+                        {st === 'locked' ? (
+                          <span className="journey-anilha-lock" aria-hidden>
+                            🔒
+                          </span>
+                        ) : virada && st !== 'done' ? (
+                          <span className="journey-anilha-trophy" aria-hidden>
+                            🏆
+                          </span>
+                        ) : (
+                          <span className="journey-anilha-num">{day}</span>
+                        )}
+                      </span>
                       {st === 'current' ? <i className="journey-pin" aria-hidden /> : null}
                     </button>
                     {st === 'done' ? <Stars count={r.stars} fresh={freshDay === day} /> : null}
