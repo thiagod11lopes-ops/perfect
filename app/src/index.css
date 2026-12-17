@@ -17387,3 +17387,57 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
     animation-delay: 0s;
   }
 }
+
+/* Abas modernas: ícones de linha, abas inativas sem caixa, ativa com brilho. */
+.nav-ico-svg {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.nav-ico-svg svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  display: block;
+}
+
+.nav-ico-badge {
+  position: absolute;
+  top: -0.32rem;
+  right: -0.9rem;
+  min-width: 1.05rem;
+  padding: 0 0.22rem;
+  border-radius: 999px;
+  font-size: 0.55rem;
+  font-weight: 800;
+  line-height: 1.05rem;
+  text-align: center;
+  color: #1b1206;
+  background: linear-gradient(135deg, #ffd34d, #ff9a2e);
+  box-shadow: 0 0 8px rgba(255, 190, 40, 0.7);
+}
+
+.phone-app .bottom-nav.mobile-tabbar a:not(.active) {
+  border-color: transparent;
+  background: transparent;
+}
+
+.phone-app .bottom-nav.mobile-tabbar a:not(.active):hover {
+  background: rgba(255, 140, 60, 0.1);
+}
+
+.phone-app .bottom-nav.mobile-tabbar .nav-ico-svg {
+  color: inherit;
+}
+
+.phone-app .bottom-nav.mobile-tabbar a.active .nav-ico-badge {
+  color: #fff8f0;
+  background: rgba(60, 25, 0, 0.55);
+  box-shadow: none;
+}
+
+.phone-app .bottom-nav.mobile-tabbar a:not(.active) .nav-ico-svg {
+  color: rgba(255, 196, 150, 0.8);
+}

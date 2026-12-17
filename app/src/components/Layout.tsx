@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+﻿import { useMemo } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import {
   parseWeightKg,
@@ -9,6 +9,7 @@ import { brand } from '../data/content'
 import { useApp } from '../store/AppContext'
 import { useAppClock } from '../hooks/useAppClock'
 import { publicUrl } from '../utils/publicUrl'
+import { NavIcon } from './NavIcon'
 import { WaterMissionHost } from './WaterMissionHost'
 import { WaterNavCup } from './WaterNavCup'
 import { WeekUnlockHost } from './WeekUnlockHost'
@@ -31,9 +32,9 @@ export function Layout() {
 
   const links = [
     { to: '/hidratacao', label: 'Hidratação', kind: 'water' as const },
-    { to: '/treino', label: 'Treino', ico: '🏋' },
-    { to: '/', label: 'Mapa', ico: '◉', end: true as const },
-    { to: '/dieta', label: 'Dieta', ico: '🍽' },
+    { to: '/treino', label: 'Treino', icon: 'treino' as const },
+    { to: '/', label: 'Mapa', icon: 'mapa' as const, end: true as const },
+    { to: '/dieta', label: 'Dieta', icon: 'dieta' as const },
     { to: '/mais', label: 'Mais', kind: 'mais' as const },
   ]
 
@@ -66,7 +67,7 @@ export function Layout() {
                   +
                 </span>
               ) : (
-                <span className="nav-ico">{'ico' in l ? l.ico : ''}</span>
+                <NavIcon name={'icon' in l ? l.icon : 'mapa'} />
               )}
               {l.kind === 'mais' ? null : l.label}
             </NavLink>
@@ -114,7 +115,7 @@ export function Layout() {
                 +
               </span>
             ) : (
-              <span className="nav-ico">{'ico' in l ? l.ico : ''}</span>
+              <NavIcon name={'icon' in l ? l.icon : 'mapa'} />
             )}
             {l.kind === 'mais' ? null : l.label}
           </NavLink>

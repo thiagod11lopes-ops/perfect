@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+﻿import { useMemo } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import {
   parseWeightKg,
@@ -8,18 +8,10 @@ import {
 import { useAppBase } from '../hooks/useAppBase'
 import { useAppClock } from '../hooks/useAppClock'
 import { useApp } from '../store/AppContext'
+import { NavIcon } from './NavIcon'
 import { WaterMissionHost } from './WaterMissionHost'
 import { WaterNavCup } from './WaterNavCup'
 import { WeekUnlockHost } from './WeekUnlockHost'
-
-/** Dia do desafio (1–28) — mesmo índice do app. */
-function HojeTabDayMark({ day }: { day: number }) {
-  return (
-    <span className="nav-ico nav-ico-day" aria-hidden>
-      {day}/28
-    </span>
-  )
-}
 
 export function MobileLayout() {
   const { state } = useApp()
@@ -38,9 +30,9 @@ export function MobileLayout() {
 
   const links = [
     { to: path('/hidratacao'), label: 'Hidratação', kind: 'water' as const },
-    { to: path('/treino'), label: 'Treino', ico: '🏋' },
+    { to: path('/treino'), label: 'Treino', icon: 'treino' as const },
     { to: path('/'), label: 'Mapa', end: true as const, kind: 'hoje' as const },
-    { to: path('/dieta'), label: 'Dieta', ico: '🍽' },
+    { to: path('/dieta'), label: 'Dieta', icon: 'dieta' as const },
     { to: path('/mais'), label: 'Mais', kind: 'mais' as const },
   ]
 
@@ -64,13 +56,13 @@ export function MobileLayout() {
             {l.kind === 'water' ? (
               <WaterNavCup percent={waterPct} />
             ) : l.kind === 'hoje' ? (
-              <HojeTabDayMark day={ctx.day} />
+              <NavIcon name="mapa" day={ctx.day} />
             ) : l.kind === 'mais' ? (
               <span className="nav-ico nav-ico-plus" aria-hidden>
                 +
               </span>
             ) : (
-              <span className="nav-ico">{'ico' in l ? l.ico : ''}</span>
+              <NavIcon name={'icon' in l ? l.icon : 'mapa'} />
             )}
             {l.kind === 'mais' ? null : <span className="nav-label">{l.label}</span>}
           </NavLink>
