@@ -1,4 +1,5 @@
-﻿import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { ChallengeNotStarted } from '../components/ChallengeNotStarted'
 import { DailyChallenges } from '../components/DailyChallenges'
 import { JourneyMap } from '../components/JourneyMap'
@@ -33,6 +34,31 @@ export function Home() {
       return false
     }
   })
+  // Voltar para a aba Mapa (de outra aba, ou tocando nela de novo) sempre mostra o mapa.
+  const location = useLocation()
+  const firstKey = useRef(location.key)
+  useEffect(() => {
+    if (location.key !== firstKey.current) {
+      firstKey.current = location.key
+      setDeckOpenState(false)
+      try {
+        sessionStorage.removeItem('perfect-deck-open')
+      } catch {
+        /* sessionStorage indisponível */
+      }
+    }
+  }, [location.key])
+  // Ao sair da Home o baralho aberto é esquecido (recarregar a página o mantém).
+  useEffect(
+    () => () => {
+      try {
+        sessionStorage.removeItem('perfect-deck-open')
+      } catch {
+        /* sessionStorage indisponível */
+      }
+    },
+    [],
+  )
   const setDeckOpen = (open: boolean) => {
     setDeckOpenState(open)
     try {
@@ -262,4 +288,5 @@ export function Home() {
     </div>
   )
 }
+
 

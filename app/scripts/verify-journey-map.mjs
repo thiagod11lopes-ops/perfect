@@ -71,6 +71,20 @@ if (await map.count()) fail('mapa deveria sair de cena com o baralho aberto')
 await page.locator('[data-journey-back]').click()
 await map.waitFor({ timeout: 4000 }).catch(() => fail('← Mapa não voltou ao mapa'))
 
+// Tocar na aba Mapa (com o baralho aberto, e vindo de outra aba) sempre mostra o mapa
+await page.locator('[data-journey-node="current"]').scrollIntoViewIfNeeded()
+await page.locator('[data-journey-node="current"]').click()
+await page.locator('[data-journey-back]').waitFor({ state: 'visible', timeout: 5000 })
+await page.locator('nav.mobile-tabbar a', { hasText: 'Mapa' }).click()
+await map.waitFor({ timeout: 4000 }).catch(() => fail('aba Mapa com o baralho aberto não voltou ao mapa'))
+await page.locator('[data-journey-node="current"]').scrollIntoViewIfNeeded()
+await page.locator('[data-journey-node="current"]').click()
+await page.locator('[data-journey-back]').waitFor({ state: 'visible', timeout: 5000 })
+await page.locator('nav.mobile-tabbar a', { hasText: 'Treino' }).click()
+await page.waitForURL(/\/treino\/?$/)
+await page.locator('nav.mobile-tabbar a', { hasText: 'Mapa' }).click()
+await map.waitFor({ timeout: 4000 }).catch(() => fail('voltar de outra aba não mostrou o mapa'))
+
 await browser.close()
 console.log('OK')
 
