@@ -105,18 +105,20 @@ function pathUntil(path: readonly ZonePt[], cum: number[], t: number): ZonePt[] 
   return out
 }
 
-const NODE_T0 = 0.07
-const NODE_T_MAX = 0.07 + 6 * 0.128
 /** Altura do HUD fixo (sincronizada com --hud-h no CSS). */
 const HUD_H = 138
 /** Meia altura do nó da virada (círculo + etiqueta), para não ficar sob o HUD. */
 const VIRADA_HALF = 55
 /** Folga na base da zona (o rótulo agora vive dentro da barra de abas). */
 const ZONE_DOCK_H = 16
+/** Distância mínima entre anilhas vizinhas (px). */
+const NODE_GAP = 72
+/** Folga extra entre o dia 6 e a etiqueta da virada (px). */
+const VIRADA_GAP = 92
 
 /**
- * Posição (fração da pista) dos 7 nós. Em telas baixas o último nó é puxado para baixo
- * até ficar inteiro abaixo do HUD (nenhum dia fica coberto).
+ * Posição (fração da pista) dos 7 nós: espalha do fim ao topo da pista visível,
+ * mantendo distância entre anilhas e fora do HUD / base.
  */
 function nodeTs(path: readonly ZonePt[], cum: number[], w: number, h: number): number[] {
   const artH = Math.max(w * 1.5, h)
@@ -126,28 +128,65 @@ function nodeTs(path: readonly ZonePt[], cum: number[], w: number, h: number): n
   const artW = Math.max(w, h / 1.5)
   const yPx = (t: number) => artTop + (pointAt(path, cum, t).y / 100) * artH
   const xPx = (t: number) => (pointAt(path, cum, t).x / 100) * artW
-  let tMax = NODE_T_MAX
-  while (tMax > 0.3 && yPx(tMax) < minY) tMax -= 0.005
-  let t0 = NODE_T0
-  while (t0 < tMax - 0.12 && yPx(t0) > maxY) t0 += 0.005
-  const uniform = Array.from({ length: 7 }, (_, i) => t0 + (i * (tMax - t0)) / 6)
-  // Dois dias vizinhos não podem se tocar; o dia 6 também precisa ficar fora da etiqueta
-  // "A virada" (~84 px abaixo do círculo do dia 7).
-  const apart = (a: number, b: number, tag: boolean) => {
-    const dx = Math.abs(xPx(a) - xPx(b))
+  const dist = (a: number, b: number) => {
+    const dx = xPx(a) - xPx(b)
     const dy = yPx(a) - yPx(b)
-    return tag ? dy >= 84 || dx >= 92 : dx >= 56 || Math.abs(dy) >= 56
+    return Math.hypot(dx, dy)
   }
-  const okUniform = uniform.slice(1).every((t, i) => apart(uniform[i], t, i === 5))
-  if (okUniform) return uniform
-  // Em telas baixas: do dia 7 para baixo, cada dia fica o mais alto possível sem tocar o seguinte.
-  const out = [tMax]
-  for (let i = 5; i >= 0; i -= 1) {
-    let t = out[0] - 0.004
-    while (t > t0 && !apart(t, out[0], i === 5)) t -= 0.004
-    out.unshift(Math.max(t0, t))
+
+  let tLo = 0.03
+  let tHi = 0.96
+  while (tLo < 0.45 && yPx(tLo) > maxY) tLo += 0.004
+  while (tHi > 0.5 && yPx(tHi) < minY) tHi -= 0.004
+  if (tHi - tLo < 0.28) {
+    tLo = Math.max(0.02, tLo - 0.06)
+    tHi = Math.min(0.98, tHi + 0.06)
+  }
+
+  const out = Array.from({ length: 7 }, (_, i) => tLo + (i * (tHi - tLo)) / 6)
+  for (let pass = 0; pass < 48; pass += 1) {
+    let moved = false
+    for (let i = 1; i < 7; i += 1) {
+      const need = i === 6 ? VIRADA_GAP : NODE_GAP
+      while (out[i] < tHi - 0.001 && dist(out[i - 1], out[i]) < need) {
+        out[i] = Math.min(tHi, out[i] + 0.003)
+        moved = true
+      }
+    }
+    for (let i = 5; i >= 0; i -= 1) {
+      const need = i === 5 ? VIRADA_GAP : NODE_GAP
+      while (out[i] > tLo + 0.001 && dist(out[i], out[i + 1]) < need) {
+        out[i] = Math.max(tLo, out[i] - 0.003)
+        moved = true
+      }
+    }
+    if (yPx(out[6]) < minY) {
+      out[6] = Math.max(tLo + 0.2, out[6] - 0.004)
+      moved = true
+    }
+    if (yPx(out[0]) > maxY) {
+      out[0] = Math.min(tHi - 0.2, out[0] + 0.004)
+      moved = true
+    }
+    if (!moved) break
   }
   return out
+}
+
+function AnilhaLock() {
+  return (
+    <svg className="journey-anilha-lock" viewBox="0 0 24 24" aria-hidden>
+      <path
+        fill="#f0c14b"
+        stroke="#8a5a00"
+        strokeWidth="1.2"
+        d="M8.2 10.2V7.8a3.8 3.8 0 0 1 7.6 0v2.4"
+      />
+      <rect x="5.2" y="10" width="13.6" height="10.2" rx="2.2" fill="#ffd34d" stroke="#8a5a00" strokeWidth="1.2" />
+      <circle cx="12" cy="14.4" r="1.35" fill="#6a4200" />
+      <path fill="#6a4200" d="M11.35 14.8h1.3v2.6h-1.3z" />
+    </svg>
+  )
 }
 
 /** Curva suave (Catmull-Rom → Bézier) passando por todos os pontos. */
@@ -612,9 +651,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                       <span className="journey-anilha-hub" aria-hidden />
                       <span className="journey-anilha-face">
                         {st === 'locked' ? (
-                          <span className="journey-anilha-lock" aria-hidden>
-                            🔒
-                          </span>
+                          <AnilhaLock />
                         ) : virada && st !== 'done' ? (
                           <span className="journey-anilha-trophy" aria-hidden>
                             🏆
