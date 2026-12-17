@@ -113,8 +113,8 @@ const VIRADA_HALF = 55
 const ZONE_DOCK_H = 16
 /** Distância mínima entre anilhas vizinhas (px). */
 const NODE_GAP = 72
-/** Folga extra entre o dia 6 e a etiqueta da virada (px). */
-const VIRADA_GAP = 92
+/** Folga extra entre o dia 6 e a anilha maior da virada (px). */
+const VIRADA_GAP = 80
 
 /**
  * Posição (fração da pista) dos 7 nós: espalha do fim ao topo da pista visível,
@@ -382,17 +382,6 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
       }
     }
     setSheet({ day, state: st })
-  }
-
-  const viradaCaption = (day: number) => {
-    const w = weekOfDay(day)
-    if (w >= 4) return 'Fim da fase 1'
-    const next = w + 1
-    if (unlockedWeek >= next) return `Semana ${next} liberada`
-    if (up.nextWeek === next) {
-      return `Faltam ${formatCoins(up.remaining)} moedas`
-    }
-    return `Libere a semana ${up.nextWeek} antes`
   }
 
   const sheetBody = (info: SheetInfo) => {
@@ -663,12 +652,6 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                       {st === 'current' ? <i className="journey-pin" aria-hidden /> : null}
                     </button>
                     {st === 'done' ? <Stars count={r.stars} fresh={freshDay === day} /> : null}
-                    {virada ? (
-                      <span className="journey-virada-tag">
-                        <b>A virada</b>
-                        <small>{viradaCaption(day)}</small>
-                      </span>
-                    ) : null}
                   </div>
                 )
               })}
