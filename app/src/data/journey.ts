@@ -133,59 +133,41 @@ export interface ZonePt {
   y: number
 }
 
-/** Centro da pista desenhada na arte da semana 1 (de baixo para cima), em % da imagem cortada. */
+/**
+ * Pista compartilhada das 4 semanas (celular): entra no centro inferior (50%)
+ * e sai no centro superior (50%), curva em S com amplitude estável.
+ * Largura visual da pista nas artes ≈ 20% da imagem.
+ */
 export const WEEK1_ART_PATH: readonly ZonePt[] = [
-  { x: 38.0, y: 98.4 },
-  { x: 37.8, y: 93.8 },
-  { x: 45.2, y: 89.1 },
-  { x: 56.3, y: 84.5 },
-  { x: 69.0, y: 79.9 },
-  { x: 77.0, y: 75.2 },
-  { x: 76.9, y: 70.6 },
-  { x: 70.9, y: 66.0 },
-  { x: 57.9, y: 61.3 },
-  { x: 41.6, y: 56.7 },
-  { x: 31.7, y: 52.1 },
-  { x: 32.7, y: 47.5 },
-  { x: 40.7, y: 42.8 },
-  { x: 53.3, y: 38.2 },
-  { x: 66.1, y: 33.6 },
-  { x: 66.2, y: 28.9 },
-  { x: 56.9, y: 24.3 },
-  { x: 47.9, y: 19.7 },
-  { x: 48.6, y: 15.0 },
-  { x: 51.7, y: 10.4 },
-  { x: 49.3, y: 5.8 },
-  { x: 48.7, y: 2.3 },
+  { x: 50.0, y: 98.5 },
+  { x: 50.0, y: 94.0 },
+  { x: 52.5, y: 89.5 },
+  { x: 58.0, y: 85.0 },
+  { x: 66.0, y: 80.0 },
+  { x: 72.0, y: 75.0 },
+  { x: 71.5, y: 70.0 },
+  { x: 64.0, y: 65.0 },
+  { x: 52.0, y: 60.0 },
+  { x: 40.0, y: 55.0 },
+  { x: 35.5, y: 50.0 },
+  { x: 38.0, y: 45.0 },
+  { x: 48.0, y: 40.0 },
+  { x: 60.0, y: 35.0 },
+  { x: 65.0, y: 30.0 },
+  { x: 60.0, y: 25.0 },
+  { x: 53.0, y: 20.0 },
+  { x: 50.0, y: 15.0 },
+  { x: 50.0, y: 10.0 },
+  { x: 50.0, y: 5.5 },
+  { x: 50.0, y: 2.0 },
 ]
 
-/**
- * Semanas 2–4: mesma curva em S da semana 1, mas entra/sai a ~49%
- * para encaixar no topo da pista da semana 1 (referência).
- */
-function connectPathFromWeek1(gateX = 48.7): ZonePt[] {
-  const path = WEEK1_ART_PATH
-  const n = path.length - 1
-  const oldEntry = path[0].x
-  const oldExit = path[n].x
-  return path.map((p, i) => {
-    const t = i / n
-    const oldBase = oldEntry + (oldExit - oldEntry) * t
-    return {
-      x: Math.min(92, Math.max(8, p.x - oldBase + gateX)),
-      y: p.y,
-    }
-  })
-}
-
-export const WEEK_CONNECT_ART_PATH: readonly ZonePt[] = connectPathFromWeek1(48.7)
-
-/** Semanas com arte própria. */
+/** Semanas com arte própria — todas usam a mesma pista centro→centro. */
 export const ZONE_ART_PATHS: Partial<Record<ZoneId, readonly ZonePt[]>> = {
   warmup: WEEK1_ART_PATH,
-  nutrition: WEEK_CONNECT_ART_PATH,
-  strength: WEEK_CONNECT_ART_PATH,
-  arena: WEEK_CONNECT_ART_PATH,
+  nutrition: WEEK1_ART_PATH,
+  strength: WEEK1_ART_PATH,
+  arena: WEEK1_ART_PATH,
 }
 
 /** Proporção (largura / altura) da arte de cada semana. */

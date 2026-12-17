@@ -17023,10 +17023,13 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   display: grid;
   place-items: center;
   pointer-events: none;
+  /* Centraliza a cerca exatamente na linha que divide duas semanas. */
+  transform: translateY(-50%);
   background: linear-gradient(
     180deg,
-    rgba(8, 8, 10, 0.55) 0%,
-    rgba(8, 8, 10, 0.15) 70%,
+    transparent 0%,
+    rgba(8, 8, 10, 0.35) 35%,
+    rgba(8, 8, 10, 0.35) 65%,
     transparent 100%
   );
 }
