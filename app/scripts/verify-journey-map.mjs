@@ -31,6 +31,11 @@ const map = page.locator('[data-journey-map]')
 await map.waitFor({ timeout: 8000 }).catch(() => fail('mapa da jornada não apareceu na aba Mapa'))
 if ((await page.locator('[data-journey-node]').count()) !== 28) fail('mapa sem 28 nós')
 if ((await page.locator('[data-journey-zone]').count()) !== 4) fail('mapa sem 4 zonas')
+// Cerca laser entre semanas (ainda não passou o troféu da semana 1).
+if ((await page.locator('[data-journey-fence="1"]').count()) !== 1)
+  fail('cerca da semana 1 deveria aparecer antes do troféu')
+if ((await page.locator('[data-journey-fence]').count()) !== 3)
+  fail('deveria haver 3 cercas (após semanas 1–3)')
 // O rótulo fica no andar de cima da barra de abas e acompanha a semana visível.
 const label = page.locator('.journey-hud-zone')
 const labelText = async () => (await label.innerText()).toLowerCase()

@@ -213,6 +213,55 @@ function AnilhaLock() {
   )
 }
 
+/** Cerca opção D: fio laser/cromado entre semanas; some depois do troféu. */
+function JourneyFence({ week }: { week: number }) {
+  const barbs = Array.from({ length: 14 }, (_, i) => 18 + i * 26)
+  return (
+    <div className="journey-fence" data-journey-fence={week} aria-hidden>
+      <svg className="journey-fence-svg" viewBox="0 0 400 32" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id={`jf-glow-${week}`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="rgba(240,112,0,0)" />
+            <stop offset="20%" stopColor="rgba(255,180,60,0.95)" />
+            <stop offset="50%" stopColor="rgba(255,230,160,1)" />
+            <stop offset="80%" stopColor="rgba(255,180,60,0.95)" />
+            <stop offset="100%" stopColor="rgba(240,112,0,0)" />
+          </linearGradient>
+        </defs>
+        <line
+          className="journey-fence-neon"
+          x1="8"
+          y1="16"
+          x2="392"
+          y2="16"
+          stroke={`url(#jf-glow-${week})`}
+          strokeWidth="5"
+        />
+        <line
+          className="journey-fence-wire"
+          x1="8"
+          y1="16"
+          x2="392"
+          y2="16"
+          stroke="rgba(220,230,240,0.92)"
+          strokeWidth="1.35"
+        />
+        {barbs.map((x) => (
+          <path
+            key={x}
+            className="journey-fence-barb"
+            d={`M${x} 16 l-3.2 -5.5 M${x} 16 l3.2 -5.5 M${x} 16 l-3.2 5.5 M${x} 16 l3.2 5.5`}
+            fill="none"
+            stroke="rgba(230,236,245,0.9)"
+            strokeWidth="1.1"
+            strokeLinecap="round"
+          />
+        ))}
+      </svg>
+    </div>
+  )
+}
+
 /** Curva suave (Catmull-Rom → Bézier) passando por todos os pontos. */
 function roadPath(points: readonly ZonePt[]): string {
   if (points.length < 2) return ''
@@ -596,6 +645,8 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
           const trailT =
             localCurrent >= 7 ? 1 : localCurrent >= 0 ? ts[localCurrent] : null
           const trail = trailT == null ? [] : pathUntil(path, cum, trailT)
+          // Cerca no topo da semana (rumo à próxima); some depois de passar o troféu (dia 7/14/21).
+          const showFence = zone.week < 4 && currentDay <= zone.week * 7
           return (
             <div
               key={zone.id}
@@ -604,6 +655,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
               }`}
               data-journey-zone={zone.id}
             >
+              {showFence ? <JourneyFence week={zone.week} /> : null}
               <div
                 className="journey-art"
                 style={{ backgroundImage: art ? `url(${art})` : undefined }}
