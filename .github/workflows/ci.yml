@@ -100,6 +100,7 @@ jobs:
               verify-phone-ui
               verify-journey-map
               verify-day-fail
+              verify-hydration-timer
           - name: cards
             scripts: >-
               verify-lost-card-review

@@ -17086,3 +17086,28 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
     animation-delay: 0s;
   }
 }
+
+/* Hidratação: próxima vez de beber água (cronômetro regressivo). */
+.hydration-next__row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.hydration-next__timer {
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: #6cc4ff;
+}
+
+.hydration-next.is-now .hydration-next__timer {
+  color: var(--orange-hot);
+}
+
+.hydration-next__meta {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}

@@ -109,6 +109,67 @@ export function waterMlFromQueue(queue: DayQueue | undefined): number {
   return total
 }
 
+export type NextWaterDrink =
+  /** Janela de uma carta de água aberta: beber agora, até `remainingMs`. */
+  | { mode: 'now'; ml: number; atMinutes: number; remainingMs: number }
+  /** Próxima carta de água ainda fechada: abre em `remainingMs`. */
+  | { mode: 'next'; ml: number; atMinutes: number; remainingMs: number }
+  | { mode: 'none' }
+
+/**
+ * Próxima hora de beber água, a partir das cartas de água do dia.
+ * `now` é o relógio do app (real ou simulado); os horários das cartas são minutos desde 00:00.
+ */
+export function nextWaterDrink(queue: DayQueue | undefined, now: Date): NextWaterDrink {
+  if (!queue) return { mode: 'none' }
+  const midnight = new Date(now)
+  midnight.setHours(0, 0, 0, 0)
+  const at = (min: number) => midnight.getTime() + min * 60_000
+  const nowMs = now.getTime()
+  const water = queue.cards.filter((c) => c.kind === 'agua')
+
+  const open = water
+    .filter((c) => c.status === 'active' || c.status === 'analyzing')
+    .sort((a, b) => a.windowEndMinutes - b.windowEndMinutes)[0]
+  if (open) {
+    return {
+      mode: 'now',
+      ml: open.waterMl ?? 0,
+      atMinutes: open.windowEndMinutes,
+      remainingMs: Math.max(0, at(open.windowEndMinutes) - nowMs),
+    }
+  }
+
+  const upcoming = water
+    .filter((c) => c.status === 'locked' && at(c.unlockMinutes) > nowMs)
+    .sort((a, b) => a.unlockMinutes - b.unlockMinutes)[0]
+  if (upcoming) {
+    return {
+      mode: 'next',
+      ml: upcoming.waterMl ?? 0,
+      atMinutes: upcoming.unlockMinutes,
+      remainingMs: at(upcoming.unlockMinutes) - nowMs,
+    }
+  }
+  return { mode: 'none' }
+}
+
+/** 75 min → "1:15:00"; 9 min 5 s → "09:05". */
+export function formatCountdown(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000))
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  const mm = String(m).padStart(2, '0')
+  const ss = String(s).padStart(2, '0')
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`
+}
+
+export function formatClockMinutes(min: number): string {
+  const h = Math.floor(min / 60) % 24
+  return `${String(h).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+}
+
 export function crossedWaterMissionGoal(fromMl: number, toMl: number, goalMl: number): boolean {
   return fromMl < goalMl && toMl >= goalMl
 }
