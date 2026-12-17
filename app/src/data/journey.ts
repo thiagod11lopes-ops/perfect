@@ -134,40 +134,97 @@ export interface ZonePt {
 }
 
 /**
- * Pista compartilhada das 4 semanas (celular): entra no centro inferior (50%)
- * e sai no centro superior (50%), curva em S com amplitude estável.
- * Largura visual da pista nas artes ≈ 20% da imagem.
+ * Pista dos dias: entra/sai perto do centro para continuidade entre semanas,
+ * mas com amplitude baixa (~44–56%) para ficar no chão livre entre aparelhos
+ * — sem atravessar racks, mesas, esteiras etc.
  */
 export const WEEK1_ART_PATH: readonly ZonePt[] = [
   { x: 50.0, y: 98.5 },
-  { x: 50.0, y: 94.0 },
-  { x: 52.5, y: 89.5 },
-  { x: 58.0, y: 85.0 },
-  { x: 66.0, y: 80.0 },
-  { x: 72.0, y: 75.0 },
-  { x: 71.5, y: 70.0 },
-  { x: 64.0, y: 65.0 },
-  { x: 52.0, y: 60.0 },
-  { x: 40.0, y: 55.0 },
-  { x: 35.5, y: 50.0 },
-  { x: 38.0, y: 45.0 },
-  { x: 48.0, y: 40.0 },
-  { x: 60.0, y: 35.0 },
-  { x: 65.0, y: 30.0 },
-  { x: 60.0, y: 25.0 },
-  { x: 53.0, y: 20.0 },
-  { x: 50.0, y: 15.0 },
-  { x: 50.0, y: 10.0 },
-  { x: 50.0, y: 5.5 },
+  { x: 50.0, y: 93.0 },
+  { x: 52.0, y: 87.0 },
+  { x: 54.5, y: 81.0 },
+  { x: 55.5, y: 75.0 },
+  { x: 53.5, y: 69.0 },
+  { x: 50.0, y: 63.0 },
+  { x: 46.5, y: 57.0 },
+  { x: 44.5, y: 51.0 },
+  { x: 46.0, y: 45.0 },
+  { x: 49.5, y: 39.0 },
+  { x: 53.5, y: 33.0 },
+  { x: 55.0, y: 27.0 },
+  { x: 53.0, y: 21.0 },
+  { x: 50.5, y: 15.0 },
+  { x: 50.0, y: 9.0 },
+  { x: 50.0, y: 4.0 },
   { x: 50.0, y: 2.0 },
 ]
 
-/** Semanas com arte própria — todas usam a mesma pista centro→centro. */
+/** Nutrição: corredor laranja central; desvia de geladeiras/mesas nas laterais. */
+export const NUTRITION_ART_PATH: readonly ZonePt[] = [
+  { x: 50.0, y: 98.5 },
+  { x: 50.0, y: 93.0 },
+  { x: 48.0, y: 87.0 },
+  { x: 46.0, y: 80.0 },
+  { x: 47.5, y: 73.0 },
+  { x: 51.0, y: 66.0 },
+  { x: 54.0, y: 59.0 },
+  { x: 53.0, y: 52.0 },
+  { x: 49.0, y: 45.0 },
+  { x: 46.5, y: 38.0 },
+  { x: 48.0, y: 31.0 },
+  { x: 51.5, y: 24.0 },
+  { x: 52.5, y: 17.0 },
+  { x: 50.5, y: 10.0 },
+  { x: 50.0, y: 4.0 },
+  { x: 50.0, y: 2.0 },
+]
+
+/** Força: corredor entre racks; evita bancos que avançam para o centro. */
+export const STRENGTH_ART_PATH: readonly ZonePt[] = [
+  { x: 50.0, y: 98.5 },
+  { x: 50.0, y: 93.0 },
+  { x: 51.5, y: 87.0 },
+  { x: 53.5, y: 80.0 },
+  { x: 52.0, y: 73.0 },
+  { x: 48.5, y: 66.0 },
+  { x: 46.0, y: 59.0 },
+  { x: 47.5, y: 52.0 },
+  { x: 51.0, y: 45.0 },
+  { x: 54.0, y: 38.0 },
+  { x: 53.0, y: 31.0 },
+  { x: 50.0, y: 24.0 },
+  { x: 48.5, y: 17.0 },
+  { x: 49.5, y: 10.0 },
+  { x: 50.0, y: 4.0 },
+  { x: 50.0, y: 2.0 },
+]
+
+/** Arena: passa pelos vãos entre rigs/cones, sem cruzar plataformas. */
+export const ARENA_ART_PATH: readonly ZonePt[] = [
+  { x: 50.0, y: 98.5 },
+  { x: 49.0, y: 93.0 },
+  { x: 46.5, y: 86.0 },
+  { x: 45.0, y: 79.0 },
+  { x: 47.5, y: 72.0 },
+  { x: 51.5, y: 65.0 },
+  { x: 54.5, y: 58.0 },
+  { x: 53.0, y: 51.0 },
+  { x: 48.5, y: 44.0 },
+  { x: 45.5, y: 37.0 },
+  { x: 47.0, y: 30.0 },
+  { x: 51.0, y: 23.0 },
+  { x: 53.5, y: 16.0 },
+  { x: 51.5, y: 10.0 },
+  { x: 50.0, y: 4.0 },
+  { x: 50.0, y: 2.0 },
+]
+
+/** Traçado por semana — alinhado aos vãos livres de cada arte. */
 export const ZONE_ART_PATHS: Partial<Record<ZoneId, readonly ZonePt[]>> = {
   warmup: WEEK1_ART_PATH,
-  nutrition: WEEK1_ART_PATH,
-  strength: WEEK1_ART_PATH,
-  arena: WEEK1_ART_PATH,
+  nutrition: NUTRITION_ART_PATH,
+  strength: STRENGTH_ART_PATH,
+  arena: ARENA_ART_PATH,
 }
 
 /** Proporção (largura / altura) da arte de cada semana. */
