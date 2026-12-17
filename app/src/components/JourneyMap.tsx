@@ -175,16 +175,32 @@ function nodeTs(path: readonly ZonePt[], cum: number[], w: number, h: number): n
 
 function AnilhaLock() {
   return (
-    <svg className="journey-anilha-lock" viewBox="0 0 24 24" aria-hidden>
+    <svg
+      className="journey-anilha-lock"
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      aria-hidden
+    >
       <path
-        fill="#f0c14b"
-        stroke="#8a5a00"
-        strokeWidth="1.2"
-        d="M8.2 10.2V7.8a3.8 3.8 0 0 1 7.6 0v2.4"
+        fill="none"
+        stroke="#ffd34d"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        d="M7.5 10.5V8a4.5 4.5 0 0 1 9 0v2.5"
       />
-      <rect x="5.2" y="10" width="13.6" height="10.2" rx="2.2" fill="#ffd34d" stroke="#8a5a00" strokeWidth="1.2" />
-      <circle cx="12" cy="14.4" r="1.35" fill="#6a4200" />
-      <path fill="#6a4200" d="M11.35 14.8h1.3v2.6h-1.3z" />
+      <rect
+        x="5"
+        y="10.5"
+        width="14"
+        height="10"
+        rx="2.5"
+        fill="#ffd34d"
+        stroke="#a86a00"
+        strokeWidth="1.4"
+      />
+      <circle cx="12" cy="15" r="1.5" fill="#6a4200" />
+      <rect x="11.2" y="15" width="1.6" height="3.2" rx="0.5" fill="#6a4200" />
     </svg>
   )
 }
@@ -639,9 +655,9 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                       <span className="journey-anilha-rim" aria-hidden />
                       <span className="journey-anilha-hub" aria-hidden />
                       <span className="journey-anilha-face">
-                        {st === 'locked' ? (
+                        {st === 'locked' || st === 'future' ? (
                           <AnilhaLock />
-                        ) : virada && st !== 'done' ? (
+                        ) : virada ? (
                           <span className="journey-anilha-trophy" aria-hidden>
                             🏆
                           </span>

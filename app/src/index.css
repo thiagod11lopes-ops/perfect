@@ -17367,13 +17367,17 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   color: #1a0d00;
 }
 
-.journey-node.is-future .journey-anilha-num {
-  color: rgba(230, 230, 235, 0.78);
+.journey-node.is-future {
+  filter: drop-shadow(0 7px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.35));
+}
+
+.journey-node.is-future .journey-anilha-hub {
+  background: radial-gradient(circle at 35% 30%, #5a5a62, #222228 55%, #101014 100%);
 }
 
 .journey-node.is-locked {
   opacity: 0.92;
-  filter: drop-shadow(0 7px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.35)) grayscale(0.25);
+  filter: drop-shadow(0 7px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.35));
 }
 
 .journey-node.is-locked .journey-anilha-rim {
