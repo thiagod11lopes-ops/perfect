@@ -362,13 +362,16 @@ img {
   color: var(--muted);
 }
 
+/* minmax(0, 1fr): um filho largo não estica a coluna além da tela (Android estreito). */
 .stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 
 .stack-sm {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.65rem;
 }
 
@@ -16627,6 +16630,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   margin-bottom: calc(-1 * var(--hud-h));
   padding: 0.45rem 0.6rem 0.4rem;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.35rem;
   align-content: center;
   background: linear-gradient(180deg, rgba(12, 12, 14, 0.96) 0%, rgba(12, 12, 14, 0.9) 70%, rgba(12, 12, 14, 0.55) 100%);
@@ -16645,6 +16649,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 .journey-hud-unlock {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
   display: grid;
   gap: 0.18rem;
 }
@@ -16661,6 +16666,16 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 
 .journey-hud-unlock-row b {
   color: var(--orange-hot);
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.journey-hud-unlock-row > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .journey-hud-bar {
@@ -16684,7 +16699,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 
 .journey-hud-bars {
   display: grid;
-  grid-template-columns: auto 1fr 1fr;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.45rem;
   align-items: center;
 }
