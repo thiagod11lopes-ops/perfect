@@ -1,6 +1,6 @@
 ﻿import { dayLives } from '../data/dayLives'
 import { failedDateKeys } from '../data/dayLives'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import warmupArt from '../assets/journey/phase1-week1.webp'
 import {
   MAPPED_PHASE,
@@ -178,6 +178,50 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
       window.removeEventListener('resize', measure)
     }
   }, [])
+
+  // O rótulo da zona nunca cobre um dia: escolhe o canto livre (ou o de menor sobreposição).
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    const place = () => {
+      for (const zoneEl of root.querySelectorAll<HTMLElement>('.journey-zone')) {
+        const banner = zoneEl.querySelector<HTMLElement>('.journey-zone-banner')
+        if (!banner) continue
+        const nodes = Array.from(zoneEl.querySelectorAll('.journey-node-wrap')).map((n) =>
+          n.getBoundingClientRect(),
+        )
+        let best = 'bl:'
+        let bestArea = Infinity
+        // Primeiro em uma linha; se não houver canto livre, empilhado (mais estreito).
+        const options = ['', 'stack'].flatMap((layout) =>
+          ['bl', 'br', 'tl', 'tr'].map((pos) => `${pos}:${layout}`),
+        )
+        for (const opt of options) {
+          const [pos, layout] = opt.split(':')
+          banner.dataset.pos = pos
+          banner.dataset.layout = layout
+          const b = banner.getBoundingClientRect()
+          let area = 0
+          for (const r of nodes) {
+            const w = Math.min(b.right + 6, r.right) - Math.max(b.left - 6, r.left)
+            const h = Math.min(b.bottom + 6, r.bottom) - Math.max(b.top - 6, r.top)
+            if (w > 0 && h > 0) area += w * h
+          }
+          if (area < bestArea) {
+            best = opt
+            bestArea = area
+          }
+          if (area === 0) break
+        }
+        const [bestPos, bestLayout] = best.split(':')
+        banner.dataset.pos = bestPos
+        banner.dataset.layout = bestLayout
+      }
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [zoneH, currentDay, unlockedWeek])
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -487,10 +531,10 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
               })}
               </div>
 
-              <div className="journey-zone-banner">
+              <div className="journey-zone-banner" data-pos="bl" title={zone.tagline}>
                 <span className="eyebrow">{MAPPED_PHASE.name} · Semana {zone.week}</span>
                 <strong>{zone.name}</strong>
-                <small>{locked ? '🔒 Bloqueada' : zone.tagline}</small>
+                {locked ? <small>🔒</small> : null}
               </div>
             </div>
           )
