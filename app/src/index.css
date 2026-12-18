@@ -17499,6 +17499,14 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   background-size: 100% 100%;
 }
 
+/* Só o traço laranja: mesma caixa da arte, fora do clip para cruzar a costura. */
+.journey-art--progress {
+  z-index: 3;
+  pointer-events: none;
+  background: none;
+  overflow: visible;
+}
+
 .journey-decor {
   position: absolute;
   z-index: 1;
@@ -17682,6 +17690,11 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   stroke: var(--orange);
   stroke-width: 7;
   opacity: 0.9;
+}
+
+.journey-road--progress {
+  overflow: hidden;
+  z-index: 3;
 }
 
 .journey-node-wrap {

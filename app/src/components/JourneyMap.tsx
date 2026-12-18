@@ -544,22 +544,72 @@ function JourneyFence({
 }
 
 /** Curva suave (Catmull-Rom → Bézier) passando por todos os pontos. */
-function roadPath(points: readonly ZonePt[]): string {
+function roadPath(points: readonly ZonePt[], tension = 1 / 6): string {
   if (points.length < 2) return ''
-  const v = points.map((p) => ({ x: p.x, y: p.y * (VB_H / 100) }))
+  const clampX = (n: number) => Math.min(100, Math.max(0, n))
+  const clampY = (n: number) => Math.min(VB_H, Math.max(0, n))
+  const v = points.map((p) => ({
+    x: clampX(p.x),
+    y: clampY(p.y * (VB_H / 100)),
+  }))
   let d = `M ${v[0].x.toFixed(2)} ${v[0].y.toFixed(2)}`
   for (let i = 0; i < v.length - 1; i += 1) {
     const p0 = v[i - 1] ?? v[i]
     const p1 = v[i]
     const p2 = v[i + 1]
     const p3 = v[i + 2] ?? p2
-    const c1x = p1.x + (p2.x - p0.x) / 6
-    const c1y = p1.y + (p2.y - p0.y) / 6
-    const c2x = p2.x - (p3.x - p1.x) / 6
-    const c2y = p2.y - (p3.y - p1.y) / 6
+    const c1x = clampX(p1.x + (p2.x - p0.x) * tension)
+    const c1y = clampY(p1.y + (p2.y - p0.y) * tension)
+    const c2x = clampX(p2.x - (p3.x - p1.x) * tension)
+    const c2y = clampY(p2.y - (p3.y - p1.y) * tension)
     d += ` C ${c1x.toFixed(2)} ${c1y.toFixed(2)}, ${c2x.toFixed(2)} ${c2y.toFixed(2)}, ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`
   }
   return d
+}
+
+/** Progresso laranja: curva mais curta (menos overshoot) e pontos na pista. */
+function progressRoadPath(points: readonly ZonePt[]): string {
+  return roadPath(points, 1 / 10)
+}
+
+/**
+ * Traço de progresso na zona: segue a pista até o dia atual / fim da semana,
+ * e conecta a costura (y=100 ↔ y=0) quando a semana anterior já foi concluída.
+ */
+function progressTrailPoints(
+  path: readonly ZonePt[],
+  cum: number[],
+  ts: number[],
+  zoneWeek: number,
+  currentDay: number,
+): ZonePt[] {
+  const firstDay = (zoneWeek - 1) * 7 + 1
+  const lastDay = zoneWeek * 7
+  if (currentDay < firstDay || path.length < 2) return []
+
+  const first = path[0]
+  const last = path[path.length - 1]
+  let pts: ZonePt[]
+
+  if (currentDay > lastDay) {
+    pts = pathUntil(path, cum, 1)
+    const tip = pts[pts.length - 1]
+    if (tip && tip.y > 0.4) pts = [...pts, { x: last.x, y: 0 }]
+  } else {
+    const local = Math.min(6, Math.max(0, currentDay - firstDay))
+    pts = pathUntil(path, cum, ts[local] ?? 0)
+  }
+
+  // Semana anterior concluída → entra pela base da arte (costura com a semana de baixo).
+  if (zoneWeek > 1 && currentDay > (zoneWeek - 1) * 7) {
+    const seam = { x: first.x, y: 100 }
+    if (pts.length === 0) return [seam]
+    if (Math.abs(pts[0].y - 100) > 0.5 || Math.abs(pts[0].x - first.x) > 0.5) {
+      pts = [seam, ...pts]
+    }
+  }
+
+  return pts
 }
 
 function Stars({ count, fresh = false }: { count: number; fresh?: boolean }) {
@@ -1000,10 +1050,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
         {[...zones].reverse().map(({ zone, path, cum, nodes, ts, art }) => {
           const locked = zone.week > unlockedWeek
           const firstDay = (zone.week - 1) * 7 + 1
-          const localCurrent = currentDay - firstDay
-          const trailT =
-            localCurrent >= 7 ? 1 : localCurrent >= 0 ? ts[localCurrent] : null
-          const trail = trailT == null ? [] : pathUntil(path, cum, trailT)
+          const trail = progressTrailPoints(path, cum, ts, zone.week, currentDay)
           // Muro nas costuras 1–3; ao abrir, some só o arco (vão fica livre).
           const showFence = zone.week < 4
           const gateOpen = isGateOpen(zone.week)
@@ -1021,6 +1068,18 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                   gateX={path[path.length - 1]?.x ?? 50}
                   gateOpen={gateOpen}
                 />
+              ) : null}
+              {/* Progresso fora do clip: cruza a costura sem ser cortado. */}
+              {trail.length > 1 ? (
+                <div className="journey-art journey-art--progress" aria-hidden>
+                  <svg
+                    className="journey-road journey-road--progress"
+                    viewBox={`0 0 100 ${VB_H}`}
+                    preserveAspectRatio="none"
+                  >
+                    <path className="journey-road-done" d={progressRoadPath(trail)} />
+                  </svg>
+                </div>
               ) : null}
               <div className="journey-zone-clip">
                 <div
@@ -1040,22 +1099,17 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                       ))
                     : null}
 
-                  <svg
-                    className="journey-road"
-                    viewBox={`0 0 100 ${VB_H}`}
-                    preserveAspectRatio="none"
-                    aria-hidden
-                  >
-                    {!art ? (
-                      <>
-                        <path className="journey-road-bed" d={roadPath(path)} />
-                        <path className="journey-road-line" d={roadPath(path)} />
-                      </>
-                    ) : null}
-                    {trail.length > 1 ? (
-                      <path className="journey-road-done" d={roadPath(trail)} />
-                    ) : null}
-                  </svg>
+                  {!art ? (
+                    <svg
+                      className="journey-road"
+                      viewBox={`0 0 100 ${VB_H}`}
+                      preserveAspectRatio="none"
+                      aria-hidden
+                    >
+                      <path className="journey-road-bed" d={roadPath(path)} />
+                      <path className="journey-road-line" d={roadPath(path)} />
+                    </svg>
+                  ) : null}
 
                   {nodes.map((pt, i) => {
                     const day = firstDay + i
