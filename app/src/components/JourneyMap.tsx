@@ -1,6 +1,6 @@
 ﻿import { dayLives } from '../data/dayLives'
 import { failedDateKeys } from '../data/dayLives'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import warmupArt from '../assets/journey/phase1-week1.webp'
 import nutritionArt from '../assets/journey/phase1-week2.webp'
@@ -591,8 +591,22 @@ function zoneTrailEndDay(zoneWeek: number, currentDay: number): number {
 }
 
 /**
- * Traço de progresso na zona: segue a pista até o dia atual / liberado.
- * Entre semanas: ligação direta dia7 → costura → dia1 (sem seguir a pista até a ponta).
+ * Ponte reta entre semanas (1→2, 2→3, 3→4): último dia já alcançado
+ * ou próximo dia/portão liberado.
+ */
+function shouldShowWeekBridge(zoneWeek: number, currentDay: number): boolean {
+  if (zoneWeek < 1 || zoneWeek > 3) return false
+  const lastDay = zoneWeek * 7
+  return (
+    currentDay >= lastDay ||
+    isDayNodeUnlocked(lastDay + 1) ||
+    isGateOpen(zoneWeek)
+  )
+}
+
+/**
+ * Traço de progresso na zona: só a pista dentro da semana (dia1→atual/dia7).
+ * Ligações 7→8, 14→15 e 21→22 são retas no overlay do mapa.
  */
 function progressTrailPoints(
   path: readonly ZonePt[],
@@ -602,8 +616,6 @@ function progressTrailPoints(
   currentDay: number,
   /** Durante o draw: para o rastro base antes do segmento animado. */
   holdBeforeDay: number | null = null,
-  /** X do dia 1 da próxima semana — ligação direta na costura. */
-  nextDay1X: number | null = null,
 ): ZonePt[] {
   const firstDay = (zoneWeek - 1) * 7 + 1
   const lastDay = zoneWeek * 7
@@ -615,41 +627,16 @@ function progressTrailPoints(
 
   const tDay1 = ts[0] ?? 0
   const tDay7 = ts[6] ?? 1
-  const day1Pt = pointAt(path, cum, tDay1)
-  const day7Pt = pointAt(path, cum, tDay7)
-  const nextFirstDay = lastDay + 1
-  const nextWeekOpen =
-    zoneWeek < 4 &&
-    (currentDay > lastDay ||
-      isDayNodeUnlocked(nextFirstDay) ||
-      isGateOpen(zoneWeek))
 
-  let pts: ZonePt[]
-
-  if (endDay > lastDay || (nextWeekOpen && endDay >= lastDay)) {
-    // Dia 1 → dia 7 na pista, depois reta direta até a costura (alinhada ao dia 1 de cima).
-    pts = pathBetween(path, cum, tDay1, tDay7)
-    const bridgeX = nextDay1X ?? day7Pt.x
-    pts = [...pts, { x: bridgeX, y: 0 }]
-  } else {
-    const local = Math.min(6, Math.max(0, endDay - firstDay))
-    // Dia 1: sem traço vindo de baixo. A partir do dia 2: dia1 → atual.
-    if (local === 0) pts = []
-    else pts = pathBetween(path, cum, tDay1, ts[local] ?? tDay1)
+  // Chegou no dia 7 (ou passou): trilha até o 7; a ponte reta é o overlay do mapa.
+  if (endDay >= lastDay) {
+    return pathBetween(path, cum, tDay1, tDay7)
   }
 
-  // Semana de cima: reta direta da costura até o dia 1 (sem desvio pela ponta da pista).
-  const prevLast = (zoneWeek - 1) * 7
-  if (zoneWeek > 1 && endDay >= firstDay && currentDay >= prevLast) {
-    const seam = { x: day1Pt.x, y: 100 }
-    if (pts.length === 0) {
-      pts = [seam, day1Pt]
-    } else if (Math.abs(pts[0].y - 100) > 0.5 || Math.abs(pts[0].x - day1Pt.x) > 0.5) {
-      pts = [seam, ...pts]
-    }
-  }
-
-  return pts
+  const local = Math.min(6, Math.max(0, endDay - firstDay))
+  // Dia 1: sem traço vindo de baixo. A partir do dia 2: dia1 → atual.
+  if (local === 0) return []
+  return pathBetween(path, cum, tDay1, ts[local] ?? tDay1)
 }
 
 /** Segmento da pista entre dois dias (para animação de unlock). */
@@ -664,15 +651,51 @@ function unlockSegmentPoints(
   const lastDay = zoneWeek * 7
   if (toDay < firstDay || toDay > lastDay || path.length < 2) return []
   const localTo = toDay - firstDay
-  if (localTo === 0) {
-    // 1º dia da semana: ligação direta costura → anilha 1.
-    if (zoneWeek === 1) return []
-    const day1 = pointAt(path, cum, ts[0] ?? 0)
-    return [{ x: day1.x, y: 100 }, day1]
-  }
+  // Virada de semana: a reta dia7→dia1 é o overlay do mapa (não desenha pedaço local).
+  if (localTo === 0) return []
   const tFrom = ts[localTo - 1] ?? 0
   const tTo = ts[localTo] ?? 0
   return pathBetween(path, cum, tFrom, tTo)
+}
+
+type WeekBridge = {
+  fromDay: number
+  toDay: number
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+}
+
+/** Retas 7→8, 14→15 e 21→22 (todas as costuras da fase 1). */
+function measureWeekBridges(
+  mapEl: HTMLElement,
+  currentDay: number,
+): WeekBridge[] {
+  const mapRect = mapEl.getBoundingClientRect()
+  if (mapRect.width < 1 || mapRect.height < 1) return []
+  const out: WeekBridge[] = []
+  // Semanas 1, 2 e 3 → cada uma liga ao 1º dia da seguinte.
+  for (let week = 1; week <= 3; week += 1) {
+    if (!shouldShowWeekBridge(week, currentDay)) continue
+    const lastDay = week * 7
+    const nextDay = lastDay + 1
+    const a = mapEl.querySelector(`[data-journey-day="${lastDay}"]`) as HTMLElement | null
+    const b = mapEl.querySelector(`[data-journey-day="${nextDay}"]`) as HTMLElement | null
+    if (!a || !b) continue
+    const ar = a.getBoundingClientRect()
+    const br = b.getBoundingClientRect()
+    if (ar.width < 1 || br.width < 1) continue
+    out.push({
+      fromDay: lastDay,
+      toDay: nextDay,
+      x1: ((ar.left + ar.width / 2 - mapRect.left) / mapRect.width) * 100,
+      y1: ((ar.top + ar.height / 2 - mapRect.top) / mapRect.height) * 100,
+      x2: ((br.left + br.width / 2 - mapRect.left) / mapRect.width) * 100,
+      y2: ((br.top + br.height / 2 - mapRect.top) / mapRect.height) * 100,
+    })
+  }
+  return out
 }
 
 function Stars({ count, fresh = false }: { count: number; fresh?: boolean }) {
@@ -722,14 +745,43 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
   )
   const [zoneW, setZoneW] = useState(() => (typeof window === 'undefined' ? 390 : window.innerWidth))
   const [viewWeek, setViewWeek] = useState<number>(() => weekOfDay(ctx.day))
-  const [, setGatePulse] = useState(0)
+  const [gatePulse, setGatePulse] = useState(0)
   const [dayUnlockPulse, setDayUnlockPulse] = useState(0)
   const [dayUnlockAnim, setDayUnlockAnim] = useState<number | null>(null)
   /** Após o cadeado: desenha a linha do dia anterior até o liberado. */
   const [pathRevealDay, setPathRevealDay] = useState<number | null>(null)
   const [pathRevealPhase, setPathRevealPhase] = useState<'draw' | 'arrive' | null>(null)
+  const [weekBridges, setWeekBridges] = useState<WeekBridge[]>([])
+  const mapElRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => subscribeGateUnlock(() => setGatePulse((n) => n + 1)), [])
   useEffect(() => subscribeDayUnlock(() => setDayUnlockPulse((n) => n + 1)), [])
+
+  // Retas únicas dia7→dia1 entre semanas (coordenadas do .journey-map).
+  useLayoutEffect(() => {
+    const map = mapElRef.current
+    if (!map) return
+    const sync = () => setWeekBridges(measureWeekBridges(map, currentDay))
+    sync()
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(sync) : null
+    ro?.observe(map)
+    const scroller = map.closest('.mobile-main, .main')
+    scroller?.addEventListener('scroll', sync, { passive: true })
+    window.addEventListener('resize', sync)
+    return () => {
+      ro?.disconnect()
+      scroller?.removeEventListener('scroll', sync)
+      window.removeEventListener('resize', sync)
+    }
+  }, [
+    currentDay,
+    unlockedWeek,
+    dayUnlockPulse,
+    gatePulse,
+    zoneH,
+    zoneW,
+    pathRevealDay,
+    pathRevealPhase,
+  ])
 
   // Ao abrir o mapa: animação do cadeado do próximo dia (se a última carta do dia anterior fechou).
   useEffect(() => {
@@ -747,6 +799,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
   }, [dayUnlockAnim, pathRevealDay, currentDay, dayUnlockPulse])
 
   // Traço cresce contínuo e lento; ponta brilha; ao chegar, halter pisca 3×.
+  // Virada de semana: anima a reta única do overlay (dia7→dia1).
   useEffect(() => {
     if (pathRevealDay == null || pathRevealPhase !== 'draw') return
     const root = rootRef.current
@@ -756,20 +809,28 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
     const tips = root?.querySelectorAll<SVGCircleElement>(
       `[data-path-reveal-tip="${pathRevealDay}"]`,
     )
-    const layers = root?.querySelectorAll<SVGPathElement>(
+    let layers = root?.querySelectorAll<SVGPathElement>(
       `[data-path-reveal="${pathRevealDay}"]`,
     )
-    if (!core || !layers?.length) {
+    // Dia 1 de semana 2–4: usa a ponte reta do mapa.
+    if ((!layers || layers.length === 0) && pathRevealDay % 7 === 1 && pathRevealDay > 1) {
+      const fromDay = pathRevealDay - 1
+      layers = root?.querySelectorAll<SVGPathElement>(
+        `[data-week-bridge="${fromDay}-${pathRevealDay}"] path`,
+      )
+    }
+    if (!layers?.length) {
       setPathRevealPhase('arrive')
       return
     }
+    const guide = core ?? layers[0]
     // pathLength=1 → dash contínuo (não “parte” no stretch do SVG).
     layers.forEach((el) => {
       el.setAttribute('pathLength', '1')
       el.style.strokeDasharray = '1'
       el.style.strokeDashoffset = '1'
     })
-    const geomLen = Math.max(1, core.getTotalLength())
+    const geomLen = Math.max(1, guide.getTotalLength())
     const placeTips = (x: number, y: number, opacity: string) => {
       tips?.forEach((tip) => {
         tip.setAttribute('cx', String(x))
@@ -777,7 +838,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
         tip.style.opacity = opacity
       })
     }
-    {
+    if (tips?.length && core) {
       const start = core.getPointAtLength(0)
       placeTips(start.x, start.y, '1')
     }
@@ -790,14 +851,16 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
       layers.forEach((el) => {
         el.style.strokeDashoffset = String(1 - p)
       })
-      const pt = core.getPointAtLength(geomLen * p)
-      placeTips(pt.x, pt.y, '1')
+      if (tips?.length && core) {
+        const pt = core.getPointAtLength(geomLen * p)
+        placeTips(pt.x, pt.y, '1')
+      }
       if (p < 1) raf = window.requestAnimationFrame(tick)
       else setPathRevealPhase('arrive')
     }
     raf = window.requestAnimationFrame(tick)
     return () => window.cancelAnimationFrame(raf)
-  }, [pathRevealDay, pathRevealPhase])
+  }, [pathRevealDay, pathRevealPhase, weekBridges])
 
   useEffect(() => {
     if (pathRevealPhase !== 'arrive') return
@@ -1182,14 +1245,35 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
             document.querySelector('.phone-app') ??
             document.body,
         )}
-      <div className="journey-map">
+      <div className="journey-map" ref={mapElRef}>
+        {weekBridges.length > 0 ? (
+          <svg
+            className="journey-week-bridges"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden
+          >
+            {weekBridges.map((b) => {
+              const d = `M ${b.x1.toFixed(3)} ${b.y1.toFixed(3)} L ${b.x2.toFixed(3)} ${b.y2.toFixed(3)}`
+              const revealing =
+                pathRevealDay === b.toDay && pathRevealPhase === 'draw'
+              return (
+                <g
+                  key={`bridge-${b.fromDay}-${b.toDay}`}
+                  className={`journey-week-bridge${revealing ? ' is-revealing' : ''}`}
+                  data-week-bridge={`${b.fromDay}-${b.toDay}`}
+                >
+                  <path className="journey-road-done-glow" d={d} pathLength={1} />
+                  <path className="journey-road-done-edge" d={d} pathLength={1} />
+                  <path className="journey-road-done" d={d} pathLength={1} />
+                </g>
+              )
+            })}
+          </svg>
+        ) : null}
         {[...zones].reverse().map(({ zone, path, cum, nodes, ts, art }) => {
           const locked = zone.week > unlockedWeek
           const firstDay = (zone.week - 1) * 7 + 1
-          const nextZone = PHASE1_ZONES.find((z) => z.week === zone.week + 1)
-          const nextDay1X = nextZone
-            ? (ZONE_ART_NODES[nextZone.id]?.[0]?.x ?? null)
-            : null
           const trail = progressTrailPoints(
             path,
             cum,
@@ -1197,7 +1281,6 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
             zone.week,
             currentDay,
             pathRevealDay,
-            nextDay1X,
           )
           const trailD = trail.length > 1 ? progressRoadPath(trail) : ''
           const revealPts =
