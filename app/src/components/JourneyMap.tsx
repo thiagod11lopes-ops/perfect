@@ -223,29 +223,23 @@ function AnilhaLock() {
   )
 }
 
-/** Portão B: muro baixo contínuo + arco túnel independente (não escala com o muro). */
+/** Portão B: muro baixo contínuo colado nos pilares + arco túnel independente. */
 function JourneyFence({ week, gateX = 50 }: { week: number; gateX?: number }) {
   const W = 400
   const WH = 36
-  const gateBox = 118
   const gateInnerW = 78
   const pierW = 14
   const archThick = 12
   const wallTop = 6
   const wallH = 24
+  const gateOuterW = gateInnerW + pierW * 2
+  // viewBox do portão = largura dos pilares (mesmo sistema do muro → cola sem vão)
+  const gateBoxW = gateOuterW
+  const gateBoxH = 118
   const cx = (gateX / 100) * W
-  const gateHalf = (gateInnerW + pierW * 2) / 2
-  const gapL = Math.max(4, cx - gateHalf)
-  const gapR = Math.min(W - 4, cx + gateHalf)
-  const beams = [52, 68, 84]
-  const sparks = [
-    [gateBox / 2 - 18, 42],
-    [gateBox / 2 + 16, 50],
-    [gateBox / 2 - 6, 62],
-    [gateBox / 2 + 20, 74],
-    [gateBox / 2 - 22, 86],
-    [gateBox / 2 + 8, 94],
-  ] as const
+  // muro encosta no face externo do pilar (leve overlap de 1u sob o portão)
+  const gapL = Math.max(4, cx - gateOuterW / 2 + 1)
+  const gapR = Math.min(W - 4, cx + gateOuterW / 2 - 1)
   const id = `jf${week}`
 
   const meshPanel = (x0: number, x1: number, key: string) => {
@@ -315,21 +309,45 @@ function JourneyFence({ week, gateX = 50 }: { week: number; gateX?: number }) {
     )
   }
 
-  const gCx = gateBox / 2
-  const gInnerL = gCx - gateInnerW / 2
-  const gInnerR = gCx + gateInnerW / 2
-  const gOuterL = gInnerL - pierW
-  const gOuterR = gInnerR + pierW
-  const gFloor = 108
-  const archTop = 14
-  const archOuterRx = (gOuterR - gOuterL) / 2
-  const archOuterRy = (gFloor - archTop) * 0.72
-  const archInnerRx = gateInnerW / 2
-  const archInnerRy = archOuterRy - archThick
+  const gCx = gateBoxW / 2
+  const gOuterL = 0
+  const gOuterR = gateBoxW
+  const gInnerL = pierW
+  const gInnerR = gateBoxW - pierW
+  const gFloor = gateBoxH - 2
+  const springY = 78
+  const archPeak = 10
+  const springYIn = 74
+  const archPeakIn = archPeak + archThick + 2
+  // Centro do vão (não no topo do arco)
+  const voidTop = archPeakIn + 8
+  const lockY = (voidTop + gFloor) / 2
+  const beams = [lockY - 16, lockY + 2, lockY + 20]
+  const sparks = [
+    [gCx - 16, lockY - 18],
+    [gCx + 14, lockY - 8],
+    [gCx - 6, lockY + 4],
+    [gCx + 18, lockY + 14],
+    [gCx - 20, lockY + 22],
+    [gCx + 8, lockY + 28],
+  ] as const
+
+  const portalPath = [
+    `M ${gOuterL} ${gFloor}`,
+    `L ${gOuterL} ${springY}`,
+    `Q ${gCx} ${archPeak} ${gOuterR} ${springY}`,
+    `L ${gOuterR} ${gFloor}`,
+    `L ${gInnerR} ${gFloor}`,
+    `L ${gInnerR} ${springYIn}`,
+    `Q ${gCx} ${archPeakIn} ${gInnerL} ${springYIn}`,
+    `L ${gInnerL} ${gFloor}`,
+    'Z',
+  ].join(' ')
+
+  const gateWidthPct = (gateOuterW / W) * 100
 
   return (
     <div className="journey-fence is-energy is-arch-tunnel" data-journey-fence={week} aria-hidden>
-      {/* Muro: faixa baixa full-width — altura fixa, independente do arco */}
       <svg className="journey-fence-wall" viewBox={`0 0 ${W} ${WH}`} preserveAspectRatio="none">
         <defs>
           <linearGradient id={`${id}-panel`} x1="0" y1="0" x2="0" y2="1">
@@ -368,11 +386,10 @@ function JourneyFence({ week, gateX = 50 }: { week: number; gateX?: number }) {
         {splitWall(gapR, W - 4, 'R')}
       </svg>
 
-      {/* Portão: arco túnel próprio, ancorado no centro do vão — não escala com o muro */}
       <svg
         className="journey-fence-gate"
-        viewBox={`0 0 ${gateBox} ${gateBox}`}
-        style={{ left: `${gateX}%` }}
+        viewBox={`0 0 ${gateBoxW} ${gateBoxH}`}
+        style={{ left: `${gateX}%`, width: `${gateWidthPct}%` }}
         preserveAspectRatio="xMidYMax meet"
       >
         <defs>
@@ -403,50 +420,38 @@ function JourneyFence({ week, gateX = 50 }: { week: number; gateX?: number }) {
         </defs>
 
         <g className="journey-fence-arch">
-          {/* corpo do portal (ferradura): externo sólido − vão interno */}
           <path
-            d={`
-              M ${gOuterL} ${gFloor}
-              L ${gOuterL} ${gFloor - 36}
-              A ${archOuterRx} ${archOuterRy} 0 0 0 ${gOuterR} ${gFloor - 36}
-              L ${gOuterR} ${gFloor}
-              L ${gInnerR} ${gFloor}
-              L ${gInnerR} ${gFloor - 30}
-              A ${archInnerRx} ${archInnerRy} 0 0 1 ${gInnerL} ${gFloor - 30}
-              L ${gInnerL} ${gFloor}
-              Z
-            `}
+            d={portalPath}
             fill={`url(#${id}-arch)`}
             stroke="rgba(255,150,50,0.75)"
             strokeWidth="1.4"
           />
           <path
-            d={`M ${gOuterL + 3} ${gFloor - 34} A ${archOuterRx - 3} ${archOuterRy - 4} 0 0 0 ${gOuterR - 3} ${gFloor - 34}`}
+            d={`M ${gOuterL + 3} ${springY - 2} Q ${gCx} ${archPeak + 4} ${gOuterR - 3} ${springY - 2}`}
             fill="none"
             stroke="rgba(255,170,60,0.95)"
             strokeWidth="2.8"
             className="journey-fence-neon-bar"
           />
           <path
-            d={`M ${gInnerL + 2} ${gFloor - 28} A ${archInnerRx - 2} ${archInnerRy - 3} 0 0 0 ${gInnerR - 2} ${gFloor - 28}`}
+            d={`M ${gInnerL + 2} ${springYIn - 1} Q ${gCx} ${archPeakIn + 3} ${gInnerR - 2} ${springYIn - 1}`}
             fill="none"
             stroke="rgba(255,150,50,0.35)"
             strokeWidth="4"
           />
-          {/* neon nos pilares */}
           <rect
             x={gOuterL + 4}
-            y={gFloor - 34}
+            y={springY}
             width={3}
-            height={30}
+            height={gFloor - springY - 2}
             fill="rgba(255,170,60,0.95)"
             className="journey-fence-neon-bar"
           />
           <rect
             x={gOuterR - 7}
-            y={gFloor - 34}
+            y={springY}
             width={3}
-            height={30}
+            height={gFloor - springY - 2}
             fill="rgba(255,170,60,0.95)"
             className="journey-fence-neon-bar"
           />
@@ -454,9 +459,9 @@ function JourneyFence({ week, gateX = 50 }: { week: number; gateX?: number }) {
 
         <ellipse
           cx={gCx}
-          cy={62}
+          cy={lockY}
           rx={gateInnerW * 0.52}
-          ry={36}
+          ry={30}
           fill={`url(#${id}-aura)`}
           className="journey-fence-aura"
         />
@@ -496,27 +501,27 @@ function JourneyFence({ week, gateX = 50 }: { week: number; gateX?: number }) {
           />
         ))}
 
-        <g className="journey-fence-lock" transform={`translate(${gCx} 64)`} data-gate-lock={week}>
-          <circle r="20" fill="rgba(8,8,12,0.92)" stroke="rgba(255,170,60,0.98)" strokeWidth="1.7" />
+        <g className="journey-fence-lock" transform={`translate(${gCx} ${lockY})`} data-gate-lock={week}>
+          <circle r="18" fill="rgba(8,8,12,0.92)" stroke="rgba(255,170,60,0.98)" strokeWidth="1.7" />
           <path
-            d="M -7.5 -4.5 v -7 c 0 -4.2 3.2 -7.5 7.5 -7.5 s 7.5 3.3 7.5 7.5 V -4.5"
+            d="M -7 -4 v -6.5 c 0 -3.8 2.9 -6.8 7 -6.8 s 7 3 7 6.8 V -4"
             fill="none"
             stroke="rgba(255,210,110,1)"
-            strokeWidth="3"
+            strokeWidth="2.8"
             strokeLinecap="round"
           />
           <rect
-            x="-10"
-            y="-4.5"
-            width="20"
-            height="16.5"
-            rx="2.8"
+            x="-9"
+            y="-4"
+            width="18"
+            height="15"
+            rx="2.5"
             fill="#1a1410"
             stroke="rgba(255,170,60,0.95)"
             strokeWidth="1.4"
           />
-          <circle cx="0" cy="2" r="2.2" fill="rgba(255,220,140,0.98)" />
-          <rect x="-0.9" y="3.8" width="1.8" height="4.5" rx="0.6" fill="rgba(255,220,140,0.95)" />
+          <circle cx="0" cy="1.8" r="2" fill="rgba(255,220,140,0.98)" />
+          <rect x="-0.85" y="3.5" width="1.7" height="4" rx="0.6" fill="rgba(255,220,140,0.95)" />
         </g>
       </svg>
     </div>

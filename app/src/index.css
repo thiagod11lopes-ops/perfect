@@ -17085,12 +17085,13 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 
 .journey-fence-gate {
   position: absolute;
-  bottom: -4px;
-  width: 118px;
+  bottom: 0;
+  /* width vem do inline (% do muro) para colar nos pilares */
   height: 118px;
   transform: translateX(-50%);
   overflow: visible;
   pointer-events: none;
+  z-index: 1;
   filter: drop-shadow(0 0 10px rgba(255, 150, 40, 0.55)) drop-shadow(0 0 20px rgba(240, 100, 0, 0.35));
 }
 
