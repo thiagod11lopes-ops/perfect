@@ -813,11 +813,11 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
       .forEach((tip) => {
         tip.style.opacity = '0'
       })
-    // 3 piscadas lentas (~0.85s cada) + folga.
+    // 3 piscadas bem lentas/suaves + folga.
     const done = window.setTimeout(() => {
       setPathRevealDay(null)
       setPathRevealPhase(null)
-    }, 2700)
+    }, 4200)
     return () => window.clearTimeout(done)
   }, [pathRevealPhase, pathRevealDay])
 
@@ -1383,7 +1383,6 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                             <span className="journey-anilha-num">{day}</span>
                           )}
                         </span>
-                        {st === 'current' ? <i className="journey-pin" aria-hidden /> : null}
                       </button>
                       {st === 'done' ? <Stars count={r.stars} fresh={freshDay === day} /> : null}
                     </div>

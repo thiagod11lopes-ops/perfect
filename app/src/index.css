@@ -18143,67 +18143,67 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .journey-node-wrap.is-path-arrive .journey-node {
-  animation: journey-path-arrive-blink 2.55s ease-in-out both;
+  animation: journey-path-arrive-blink 4s ease-in-out both;
 }
 
 .journey-node-wrap.is-path-arrive .journey-anilha-rim {
-  animation: journey-path-arrive-rim-blink 2.55s ease-in-out both;
+  animation: journey-path-arrive-rim-blink 4s ease-in-out both;
 }
 
 .journey-node-wrap.is-path-source .journey-node {
   filter:
     drop-shadow(0 7px 0 rgba(0, 0, 0, 0.55))
-    drop-shadow(0 0 12px rgba(255, 170, 50, 0.55));
+    drop-shadow(0 0 10px rgba(255, 170, 50, 0.4));
 }
 
-/* 3 piscadas lentas (picos em ~16%, 50%, 84%). */
+/* 3 piscadas lentas e suaves (picos em ~14%, 48%, 82%). */
 @keyframes journey-path-arrive-blink {
   0%,
   100% {
     transform: scale(1);
     filter:
       drop-shadow(0 7px 0 rgba(0, 0, 0, 0.55))
-      drop-shadow(0 0 6px rgba(255, 170, 50, 0.25));
+      drop-shadow(0 0 6px rgba(255, 170, 50, 0.22));
   }
-  8%,
-  25%,
-  42%,
+  7%,
+  24%,
+  41%,
   58%,
   75%,
   92% {
     transform: scale(1);
     filter:
       drop-shadow(0 7px 0 rgba(0, 0, 0, 0.55))
-      drop-shadow(0 0 6px rgba(255, 170, 50, 0.25));
+      drop-shadow(0 0 6px rgba(255, 170, 50, 0.22));
   }
-  16%,
-  50%,
-  84% {
-    transform: scale(1.12);
+  14%,
+  48%,
+  82% {
+    transform: scale(1.06);
     filter:
-      drop-shadow(0 7px 0 rgba(0, 0, 0, 0.4))
-      drop-shadow(0 0 22px rgba(255, 230, 160, 1))
-      drop-shadow(0 0 40px rgba(255, 140, 30, 1));
+      drop-shadow(0 7px 0 rgba(0, 0, 0, 0.48))
+      drop-shadow(0 0 16px rgba(255, 220, 150, 0.85))
+      drop-shadow(0 0 28px rgba(255, 150, 40, 0.7));
   }
 }
 
 @keyframes journey-path-arrive-rim-blink {
   0%,
-  8%,
-  25%,
-  42%,
+  7%,
+  24%,
+  41%,
   58%,
   75%,
   92%,
   100% {
     box-shadow: 0 0 0 0 rgba(255, 200, 80, 0);
   }
-  16%,
-  50%,
-  84% {
+  14%,
+  48%,
+  82% {
     box-shadow:
-      0 0 0 5px rgba(255, 230, 140, 0.8),
-      0 0 32px rgba(255, 160, 40, 1);
+      0 0 0 3px rgba(255, 220, 140, 0.55),
+      0 0 22px rgba(255, 160, 40, 0.65);
   }
 }
 
