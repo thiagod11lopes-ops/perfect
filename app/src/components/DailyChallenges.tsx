@@ -40,6 +40,11 @@ import {
   setWaterMissionFlushPaused,
 } from '../data/waterMissionCelebrate'
 import { noteCoinCrossing, setWeekUnlockFlushPaused } from '../data/weekUnlockCelebrate'
+import {
+  gateWeekForViradaDay,
+  queueGateUnlock,
+} from '../data/gateUnlockCelebrate'
+import { isViradaDay } from '../data/journey'
 import { publicUrl } from '../utils/publicUrl'
 import {
   bandLabel,
@@ -604,6 +609,23 @@ export function DailyChallenges({
     return false
   }
 
+  const maybeQueueGateUnlockAfterCard = (challengeId: string) => {
+    if (!isViradaDay(ctx.day)) return
+    const gate = gateWeekForViradaDay(ctx.day)
+    if (!gate) return
+    const q = state.dayQueues[ctx.dateKey]
+    if (!q) return
+    const routines = q.cards.filter((c) => !isStarExtraCard(c))
+    if (!routines.length) return
+    const allSettled = routines.every(
+      (c) =>
+        c.challengeId === challengeId ||
+        c.status === 'completed' ||
+        c.status === 'expired',
+    )
+    if (allSettled) queueGateUnlock(gate)
+  }
+
   const forceCompleteCard = (card: DayCard) => {
     if (!forceAnyCard) return
     const alreadyDone = card.status === 'completed'
@@ -642,6 +664,7 @@ export function DailyChallenges({
       dateKey: ctx.dateKey,
       challengeId: card.challengeId,
     })
+    maybeQueueGateUnlockAfterCard(card.challengeId)
     finishCloseModal()
   }
 
@@ -703,6 +726,7 @@ export function DailyChallenges({
       photoDataUrl,
       aiMessage: stampMsg,
     })
+    maybeQueueGateUnlockAfterCard(card.challengeId)
     setCelebration({
       amount: amount + bonus,
       fromBalance,

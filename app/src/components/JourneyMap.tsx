@@ -29,6 +29,7 @@ import {
   waterMissionGoalMl,
   waterMlFromQueue,
 } from '../data/waterMission'
+import { isGateOpen, subscribeGateUnlock } from '../data/gateUnlockCelebrate'
 import { useAppClock } from '../hooks/useAppClock'
 import { useApp } from '../store/AppContext'
 import { formatCoins } from '../utils/format'
@@ -214,16 +215,16 @@ function AnilhaLock() {
   )
 }
 
-/** Cerca opção D: painéis hex + portão de energia laranja sobre a pista. */
+/** Cerca opção D: painéis hex + portão de energia laranja com cadeado. */
 function JourneyFence({ week, gateX = 50 }: { week: number; gateX?: number }) {
   const W = 400
-  const H = 56
+  const H = 64
   const cx = (gateX / 100) * W
   const gateW = 58
   const gl = cx - gateW / 2
   const gr = cx + gateW / 2
   const postW = 7
-  const beams = [16, 28, 40]
+  const beams = [14, 26, 38]
   const sparks = [
     [cx - 14, 18],
     [cx + 10, 22],
@@ -357,6 +358,21 @@ function JourneyFence({ week, gateX = 50 }: { week: number; gateX?: number }) {
             fill="rgba(255,220,140,0.95)"
           />
         ))}
+
+        {/* Cadeado no centro do portão de energia */}
+        <g className="journey-fence-lock" transform={`translate(${cx} 30)`} data-gate-lock={week}>
+          <circle r="15" fill="rgba(8,8,12,0.88)" stroke="rgba(255,170,60,0.95)" strokeWidth="1.4" />
+          <path
+            d="M -5.5 -2.5 v -4.2 c 0 -3.1 2.4 -5.5 5.5 -5.5 s 5.5 2.4 5.5 5.5 v 4.2"
+            fill="none"
+            stroke="rgba(255,200,100,0.98)"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+          <rect x="-7" y="-2.5" width="14" height="12" rx="2.2" fill="#1a1410" stroke="rgba(255,160,50,0.9)" strokeWidth="1.2" />
+          <circle cx="0" cy="2.2" r="1.7" fill="rgba(255,210,120,0.95)" />
+          <rect x="-0.7" y="3.6" width="1.4" height="3.2" rx="0.5" fill="rgba(255,210,120,0.9)" />
+        </g>
       </svg>
     </div>
   )
@@ -428,6 +444,8 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
   )
   const [zoneW, setZoneW] = useState(() => (typeof window === 'undefined' ? 390 : window.innerWidth))
   const [viewWeek, setViewWeek] = useState<number>(() => weekOfDay(ctx.day))
+  const [, setGatePulse] = useState(0)
+  useEffect(() => subscribeGateUnlock(() => setGatePulse((n) => n + 1)), [])
 
   // Tela cheia: tira o padding do contêiner de rolagem e mede a área visível (sem a barra de abas).
   useEffect(() => {
@@ -597,7 +615,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
   }
 
   const onNode = (day: number, st: NodeState) => {
-    if (isDeckEnabled(day)) {
+    if (isDeckEnabled(day, devMode)) {
       if (st === 'current' && failedToday) {
         setSheet({ day, state: st })
         return
@@ -631,7 +649,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
         </>
       )
     }
-    if (!isDeckEnabled(info.day) && info.state !== 'locked') {
+    if (!isDeckEnabled(info.day, devMode) && info.state !== 'locked') {
       return (
         <>
           <strong>
@@ -803,8 +821,11 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
           const trailT =
             localCurrent >= 7 ? 1 : localCurrent >= 0 ? ts[localCurrent] : null
           const trail = trailT == null ? [] : pathUntil(path, cum, trailT)
-          // Cerca no topo da semana (rumo à próxima); some depois de passar o troféu (dia 7/14/21).
-          const showFence = zone.week < 4 && currentDay <= zone.week * 7
+          // Cerca no topo da semana; some após o cadeado abrir (virada) ou passar o troféu.
+          const showFence =
+            zone.week < 4 &&
+            currentDay <= zone.week * 7 &&
+            !isGateOpen(zone.week)
           return (
             <div
               key={zone.id}

@@ -12,6 +12,7 @@ import { publicUrl } from '../utils/publicUrl'
 import { NavIcon } from './NavIcon'
 import { WaterMissionHost } from './WaterMissionHost'
 import { WaterNavCup } from './WaterNavCup'
+import { GateUnlockHost } from './GateUnlockHost'
 import { WeekUnlockHost } from './WeekUnlockHost'
 
 const STORAGE_KEY = 'zero-ao-topo-mvp-v1'
@@ -98,6 +99,7 @@ export function Layout() {
       </div>
       <WaterMissionHost />
       <WeekUnlockHost />
+      <GateUnlockHost />
 
       <nav className="bottom-nav" aria-label="Navegação principal">
         <div className="bottom-nav-zone-slot" data-bottom-nav-zone />

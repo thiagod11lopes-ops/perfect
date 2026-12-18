@@ -11,6 +11,7 @@ import { useApp } from '../store/AppContext'
 import { NavIcon } from './NavIcon'
 import { WaterMissionHost } from './WaterMissionHost'
 import { WaterNavCup } from './WaterNavCup'
+import { GateUnlockHost } from './GateUnlockHost'
 import { WeekUnlockHost } from './WeekUnlockHost'
 
 export function MobileLayout() {
@@ -43,6 +44,7 @@ export function MobileLayout() {
       </main>
       <WaterMissionHost />
       <WeekUnlockHost />
+      <GateUnlockHost />
 
       <nav className="bottom-nav mobile-tabbar" aria-label="Navegação celular">
         <div className="bottom-nav-zone-slot" data-bottom-nav-zone />

@@ -58,7 +58,9 @@ export const DECK_ENABLED_DAYS: readonly number[] = [1]
 /** Chave só dos testes E2E: libera o baralho em todos os dias. */
 const E2E_ALL_DAYS_KEY = 'perfect-e2e-deck-all-days'
 
-export function isDeckEnabled(day: number): boolean {
+/** Em produção: só dias em DECK_ENABLED_DAYS. No modo DEV/E2E: qualquer dia 1–28. */
+export function isDeckEnabled(day: number, devMode = false): boolean {
+  if (devMode && day >= 1 && day <= 28) return true
   if (DECK_ENABLED_DAYS.includes(day)) return true
   try {
     return localStorage.getItem(E2E_ALL_DAYS_KEY) === '1'
