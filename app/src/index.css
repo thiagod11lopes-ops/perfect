@@ -17724,7 +17724,11 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   inset: 0;
   z-index: 60;
   touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
   cursor: crosshair;
+  /* camada opaca mínima: garante hit de pointer no mobile */
+  background: rgba(0, 0, 0, 0.001);
 }
 
 .journey-path-draw-hint {

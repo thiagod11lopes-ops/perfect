@@ -205,6 +205,9 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
               </button>
             </div>
             <div className="card soft stack-sm" data-admin="force-card">
+              <p className="eyebrow" style={{ margin: 0 }}>
+                Cartas e mapa
+              </p>
               <label className="admin-check" htmlFor="admin-force-any-card">
                 <input
                   id="admin-force-any-card"
@@ -246,7 +249,7 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
                   Traçar caminho 1–28
                   <small className="muted">
                     {' '}
-                    — no mapa, passe o dedo pelos dias; ao chegar no 28, pode salvar a pista oficial
+                    — abre o mapa para desenhar a pista oficial com o dedo (dias 1→28)
                   </small>
                 </span>
               </label>
