@@ -37,21 +37,6 @@ service cloud.firestore {
       allow delete: if isUser(uid); // apagar conta funciona mesmo sem confirmar o e-mail
     }
 
-    // Pista oficial do mapa (global): leitura pública; escrita por conta verificada (modo DEV admin).
-    match /appConfig/journeyProgressPath {
-      allow read: if true;
-      allow create, update: if signedIn()
-        && request.auth.token.firebase.sign_in_provider != 'anonymous'
-        && request.auth.token.email_verified == true
-        && request.resource.data.keys().hasOnly(['version', 'points', 'dayMarks', 'updatedAt'])
-        && request.resource.data.version == 1
-        && request.resource.data.points is list
-        && request.resource.data.dayMarks is list
-        && request.resource.data.dayMarks.size() == 28
-        && request.resource.data.updatedAt is string;
-      allow delete: if false;
-    }
-
     match /{document=**} {
       allow read, write: if false;
     }

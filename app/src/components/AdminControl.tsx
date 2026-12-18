@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useNavigate } from 'react-router-dom'
 import { resetDayUnlockState } from '../data/dayUnlockCelebrate'
 import { resetGateUnlockState } from '../data/gateUnlockCelebrate'
-import { startPathDrawMode } from '../data/journeyPathDraw'
 import { resetWeekUnlockCelebrationState } from '../data/weekUnlockCelebrate'
-import { useAppBase } from '../hooks/useAppBase'
 import { useAppClock } from '../hooks/useAppClock'
 import { useIsAdmin } from '../hooks/useIsAdmin'
 import { useApp } from '../store/AppContext'
@@ -45,16 +42,12 @@ export function AdminControlCard() {
 
 function AdminControlPanel({ onClose }: { onClose: () => void }) {
   const { state, dispatch } = useApp()
-  const { path } = useAppBase()
-  const navigate = useNavigate()
   const { devMode, devDay, devTimeLive, clockPaused, setDevDay, setDevTime, toggleDevClock } = useAppClock()
   const { pinDisplayCoinsUntilSynced, alignDisplayWithAppWallet } = useCoinsDisplay()
   const [day, setDay] = useState(1)
   const [time, setTime] = useState('08:00')
   const [startCoins, setStartCoins] = useState(0)
   const [amount, setAmount] = useState('100')
-  /** Sempre inicia desmarcado ao abrir o painel. */
-  const [tracePath, setTracePath] = useState(false)
   const [message, setMessage] = useState('')
   const [resetWeek, setResetWeek] = useState<1 | 2 | 3 | 4>(1)
 
@@ -205,9 +198,6 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
               </button>
             </div>
             <div className="card soft stack-sm" data-admin="force-card">
-              <p className="eyebrow" style={{ margin: 0 }}>
-                Cartas e mapa
-              </p>
               <label className="admin-check" htmlFor="admin-force-any-card">
                 <input
                   id="admin-force-any-card"
@@ -222,34 +212,6 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
                   <small className="muted">
                     {' '}
                     — no topo da carta: concluir ou perder na hora (qualquer dia/horário)
-                  </small>
-                </span>
-              </label>
-              <label className="admin-check" htmlFor="admin-trace-path">
-                <input
-                  id="admin-trace-path"
-                  type="checkbox"
-                  checked={tracePath}
-                  onChange={(e) => {
-                    const on = e.target.checked
-                    setTracePath(on)
-                    if (!on) return
-                    startPathDrawMode()
-                    onClose()
-                    navigate(path('/'))
-                    try {
-                      sessionStorage.removeItem('perfect-deck-open')
-                    } catch {
-                      /* ignore */
-                    }
-                    window.dispatchEvent(new CustomEvent('perfect:open-map'))
-                  }}
-                />
-                <span>
-                  Traçar caminho 1–28
-                  <small className="muted">
-                    {' '}
-                    — abre o mapa para desenhar a pista oficial com o dedo (dias 1→28)
                   </small>
                 </span>
               </label>

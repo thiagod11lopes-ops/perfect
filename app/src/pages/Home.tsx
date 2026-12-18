@@ -40,18 +40,6 @@ export function Home() {
   const location = useLocation()
   const firstKey = useRef(location.key)
   useEffect(() => {
-    const openMap = () => {
-      setDeckOpenState(false)
-      try {
-        sessionStorage.removeItem('perfect-deck-open')
-      } catch {
-        /* ignore */
-      }
-    }
-    window.addEventListener('perfect:open-map', openMap)
-    return () => window.removeEventListener('perfect:open-map', openMap)
-  }, [])
-  useEffect(() => {
     if (location.key !== firstKey.current) {
       firstKey.current = location.key
       setDeckOpenState(false)
