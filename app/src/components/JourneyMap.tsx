@@ -223,8 +223,16 @@ function AnilhaLock() {
   )
 }
 
-/** Portão B: muro baixo contínuo colado nos pilares + arco túnel independente. */
-function JourneyFence({ week, gateX = 50 }: { week: number; gateX?: number }) {
+/** Portão B: muro baixo contínuo; arco some ao abrir, muro permanece. */
+function JourneyFence({
+  week,
+  gateX = 50,
+  gateOpen = false,
+}: {
+  week: number
+  gateX?: number
+  gateOpen?: boolean
+}) {
   const W = 400
   const WH = 36
   const gateInnerW = 78
@@ -347,7 +355,12 @@ function JourneyFence({ week, gateX = 50 }: { week: number; gateX?: number }) {
   const gateWidthPct = (gateOuterW / W) * 100
 
   return (
-    <div className="journey-fence is-energy is-arch-tunnel" data-journey-fence={week} aria-hidden>
+    <div
+      className={`journey-fence is-energy is-arch-tunnel${gateOpen ? ' is-gate-open' : ''}`}
+      data-journey-fence={week}
+      data-gate-open={gateOpen ? '1' : '0'}
+      aria-hidden
+    >
       <svg className="journey-fence-wall" viewBox={`0 0 ${W} ${WH}`} preserveAspectRatio="none">
         <defs>
           <linearGradient id={`${id}-panel`} x1="0" y1="0" x2="0" y2="1">
@@ -386,144 +399,146 @@ function JourneyFence({ week, gateX = 50 }: { week: number; gateX?: number }) {
         {splitWall(gapR, W - 4, 'R')}
       </svg>
 
-      <svg
-        className="journey-fence-gate"
-        viewBox={`0 0 ${gateBoxW} ${gateBoxH}`}
-        style={{ left: `${gateX}%`, width: `${gateWidthPct}%` }}
-        preserveAspectRatio="xMidYMax meet"
-      >
-        <defs>
-          <linearGradient id={`${id}-arch`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#3a3a44" />
-            <stop offset="45%" stopColor="#18181e" />
-            <stop offset="100%" stopColor="#0a0a0e" />
-          </linearGradient>
-          <linearGradient id={`${id}-beam`} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="rgba(255,120,20,0.12)" />
-            <stop offset="18%" stopColor="rgba(255,180,60,0.95)" />
-            <stop offset="50%" stopColor="rgba(255,240,180,1)" />
-            <stop offset="82%" stopColor="rgba(255,180,60,0.95)" />
-            <stop offset="100%" stopColor="rgba(255,120,20,0.12)" />
-          </linearGradient>
-          <radialGradient id={`${id}-aura`} cx="50%" cy="55%" r="55%">
-            <stop offset="0%" stopColor="rgba(255,170,50,0.5)" />
-            <stop offset="70%" stopColor="rgba(255,120,20,0.1)" />
-            <stop offset="100%" stopColor="rgba(255,100,0,0)" />
-          </radialGradient>
-          <filter id={`${id}-glow`} x="-40%" y="-80%" width="180%" height="260%">
-            <feGaussianBlur stdDeviation="2.2" result="b" />
-            <feMerge>
-              <feMergeNode in="b" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
+      {!gateOpen ? (
+        <svg
+          className="journey-fence-gate"
+          viewBox={`0 0 ${gateBoxW} ${gateBoxH}`}
+          style={{ left: `${gateX}%`, width: `${gateWidthPct}%` }}
+          preserveAspectRatio="xMidYMax meet"
+        >
+          <defs>
+            <linearGradient id={`${id}-arch`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#3a3a44" />
+              <stop offset="45%" stopColor="#18181e" />
+              <stop offset="100%" stopColor="#0a0a0e" />
+            </linearGradient>
+            <linearGradient id={`${id}-beam`} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="rgba(255,120,20,0.12)" />
+              <stop offset="18%" stopColor="rgba(255,180,60,0.95)" />
+              <stop offset="50%" stopColor="rgba(255,240,180,1)" />
+              <stop offset="82%" stopColor="rgba(255,180,60,0.95)" />
+              <stop offset="100%" stopColor="rgba(255,120,20,0.12)" />
+            </linearGradient>
+            <radialGradient id={`${id}-aura`} cx="50%" cy="55%" r="55%">
+              <stop offset="0%" stopColor="rgba(255,170,50,0.5)" />
+              <stop offset="70%" stopColor="rgba(255,120,20,0.1)" />
+              <stop offset="100%" stopColor="rgba(255,100,0,0)" />
+            </radialGradient>
+            <filter id={`${id}-glow`} x="-40%" y="-80%" width="180%" height="260%">
+              <feGaussianBlur stdDeviation="2.2" result="b" />
+              <feMerge>
+                <feMergeNode in="b" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
 
-        <g className="journey-fence-arch">
-          <path
-            d={portalPath}
-            fill={`url(#${id}-arch)`}
-            stroke="rgba(255,150,50,0.75)"
-            strokeWidth="1.4"
-          />
-          <path
-            d={`M ${gOuterL + 3} ${springY - 2} Q ${gCx} ${archPeak + 4} ${gOuterR - 3} ${springY - 2}`}
-            fill="none"
-            stroke="rgba(255,170,60,0.95)"
-            strokeWidth="2.8"
-            className="journey-fence-neon-bar"
-          />
-          <path
-            d={`M ${gInnerL + 2} ${springYIn - 1} Q ${gCx} ${archPeakIn + 3} ${gInnerR - 2} ${springYIn - 1}`}
-            fill="none"
-            stroke="rgba(255,150,50,0.35)"
-            strokeWidth="4"
-          />
-          <rect
-            x={gOuterL + 4}
-            y={springY}
-            width={3}
-            height={gFloor - springY - 2}
-            fill="rgba(255,170,60,0.95)"
-            className="journey-fence-neon-bar"
-          />
-          <rect
-            x={gOuterR - 7}
-            y={springY}
-            width={3}
-            height={gFloor - springY - 2}
-            fill="rgba(255,170,60,0.95)"
-            className="journey-fence-neon-bar"
-          />
-        </g>
+          <g className="journey-fence-arch">
+            <path
+              d={portalPath}
+              fill={`url(#${id}-arch)`}
+              stroke="rgba(255,150,50,0.75)"
+              strokeWidth="1.4"
+            />
+            <path
+              d={`M ${gOuterL + 3} ${springY - 2} Q ${gCx} ${archPeak + 4} ${gOuterR - 3} ${springY - 2}`}
+              fill="none"
+              stroke="rgba(255,170,60,0.95)"
+              strokeWidth="2.8"
+              className="journey-fence-neon-bar"
+            />
+            <path
+              d={`M ${gInnerL + 2} ${springYIn - 1} Q ${gCx} ${archPeakIn + 3} ${gInnerR - 2} ${springYIn - 1}`}
+              fill="none"
+              stroke="rgba(255,150,50,0.35)"
+              strokeWidth="4"
+            />
+            <rect
+              x={gOuterL + 4}
+              y={springY}
+              width={3}
+              height={gFloor - springY - 2}
+              fill="rgba(255,170,60,0.95)"
+              className="journey-fence-neon-bar"
+            />
+            <rect
+              x={gOuterR - 7}
+              y={springY}
+              width={3}
+              height={gFloor - springY - 2}
+              fill="rgba(255,170,60,0.95)"
+              className="journey-fence-neon-bar"
+            />
+          </g>
 
-        <ellipse
-          cx={gCx}
-          cy={lockY}
-          rx={gateInnerW * 0.52}
-          ry={30}
-          fill={`url(#${id}-aura)`}
-          className="journey-fence-aura"
-        />
-        <g className="journey-fence-beams" filter={`url(#${id}-glow)`}>
-          {beams.map((y) => (
-            <g key={y}>
-              <line
-                x1={gInnerL + 5}
-                y1={y}
-                x2={gInnerR - 5}
-                y2={y}
-                stroke={`url(#${id}-beam)`}
-                strokeWidth="5"
-                strokeLinecap="round"
-                opacity="0.45"
-              />
-              <line
-                x1={gInnerL + 5}
-                y1={y}
-                x2={gInnerR - 5}
-                y2={y}
-                stroke={`url(#${id}-beam)`}
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </g>
+          <ellipse
+            cx={gCx}
+            cy={lockY}
+            rx={gateInnerW * 0.52}
+            ry={30}
+            fill={`url(#${id}-aura)`}
+            className="journey-fence-aura"
+          />
+          <g className="journey-fence-beams" filter={`url(#${id}-glow)`}>
+            {beams.map((y) => (
+              <g key={y}>
+                <line
+                  x1={gInnerL + 5}
+                  y1={y}
+                  x2={gInnerR - 5}
+                  y2={y}
+                  stroke={`url(#${id}-beam)`}
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  opacity="0.45"
+                />
+                <line
+                  x1={gInnerL + 5}
+                  y1={y}
+                  x2={gInnerR - 5}
+                  y2={y}
+                  stroke={`url(#${id}-beam)`}
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </g>
+            ))}
+          </g>
+          {sparks.map(([x, y], i) => (
+            <circle
+              key={i}
+              className="journey-fence-spark"
+              cx={x}
+              cy={y}
+              r={i % 2 ? 1.7 : 1.15}
+              fill="rgba(255,220,140,0.95)"
+            />
           ))}
-        </g>
-        {sparks.map(([x, y], i) => (
-          <circle
-            key={i}
-            className="journey-fence-spark"
-            cx={x}
-            cy={y}
-            r={i % 2 ? 1.7 : 1.15}
-            fill="rgba(255,220,140,0.95)"
-          />
-        ))}
 
-        <g className="journey-fence-lock" transform={`translate(${gCx} ${lockY})`} data-gate-lock={week}>
-          <circle r="18" fill="rgba(8,8,12,0.92)" stroke="rgba(255,170,60,0.98)" strokeWidth="1.7" />
-          <path
-            d="M -7 -4 v -6.5 c 0 -3.8 2.9 -6.8 7 -6.8 s 7 3 7 6.8 V -4"
-            fill="none"
-            stroke="rgba(255,210,110,1)"
-            strokeWidth="2.8"
-            strokeLinecap="round"
-          />
-          <rect
-            x="-9"
-            y="-4"
-            width="18"
-            height="15"
-            rx="2.5"
-            fill="#1a1410"
-            stroke="rgba(255,170,60,0.95)"
-            strokeWidth="1.4"
-          />
-          <circle cx="0" cy="1.8" r="2" fill="rgba(255,220,140,0.98)" />
-          <rect x="-0.85" y="3.5" width="1.7" height="4" rx="0.6" fill="rgba(255,220,140,0.95)" />
-        </g>
-      </svg>
+          <g className="journey-fence-lock" transform={`translate(${gCx} ${lockY})`} data-gate-lock={week}>
+            <circle r="18" fill="rgba(8,8,12,0.92)" stroke="rgba(255,170,60,0.98)" strokeWidth="1.7" />
+            <path
+              d="M -7 -4 v -6.5 c 0 -3.8 2.9 -6.8 7 -6.8 s 7 3 7 6.8 V -4"
+              fill="none"
+              stroke="rgba(255,210,110,1)"
+              strokeWidth="2.8"
+              strokeLinecap="round"
+            />
+            <rect
+              x="-9"
+              y="-4"
+              width="18"
+              height="15"
+              rx="2.5"
+              fill="#1a1410"
+              stroke="rgba(255,170,60,0.95)"
+              strokeWidth="1.4"
+            />
+            <circle cx="0" cy="1.8" r="2" fill="rgba(255,220,140,0.98)" />
+            <rect x="-0.85" y="3.5" width="1.7" height="4" rx="0.6" fill="rgba(255,220,140,0.95)" />
+          </g>
+        </svg>
+      ) : null}
     </div>
   )
 }
@@ -989,11 +1004,9 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
           const trailT =
             localCurrent >= 7 ? 1 : localCurrent >= 0 ? ts[localCurrent] : null
           const trail = trailT == null ? [] : pathUntil(path, cum, trailT)
-          // Cerca no topo da semana; some após o cadeado abrir (virada) ou passar o troféu.
-          const showFence =
-            zone.week < 4 &&
-            currentDay <= zone.week * 7 &&
-            !isGateOpen(zone.week)
+          // Muro nas costuras 1–3; ao abrir, some só o arco (vão fica livre).
+          const showFence = zone.week < 4
+          const gateOpen = isGateOpen(zone.week)
           return (
             <div
               key={zone.id}
@@ -1003,7 +1016,11 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
               data-journey-zone={zone.id}
             >
               {showFence ? (
-                <JourneyFence week={zone.week} gateX={path[path.length - 1]?.x ?? 50} />
+                <JourneyFence
+                  week={zone.week}
+                  gateX={path[path.length - 1]?.x ?? 50}
+                  gateOpen={gateOpen}
+                />
               ) : null}
               <div className="journey-zone-clip">
                 <div
