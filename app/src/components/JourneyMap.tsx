@@ -457,21 +457,36 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
     }
   }, [])
 
-  // O rótulo na base acompanha a semana que está na tela (cada semana ocupa uma tela inteira).
+  // O rótulo na base acompanha a semana cuja arte está sob o ponto de leitura (abaixo do HUD).
   useEffect(() => {
-    const scroller = rootRef.current?.closest('.mobile-main, .main') as HTMLElement | null
-    if (!scroller) return
+    const root = rootRef.current
+    const scroller = root?.closest('.mobile-main, .main') as HTMLElement | null
+    if (!root || !scroller) return
     let raf = 0
     const sync = () => {
       raf = 0
-      // Compensa o padding-top do mapa (folga sob o HUD na semana 4).
-      const idx = Math.round(Math.max(0, scroller.scrollTop - HUD_H) / Math.max(1, zoneH))
-      setViewWeek(Math.min(PHASE1_ZONES.length, Math.max(1, PHASE1_ZONES.length - idx)))
+      const sRect = scroller.getBoundingClientRect()
+      const probeY = sRect.top + HUD_H + Math.max(40, (sRect.height - HUD_H) * 0.35)
+      let bestId: string | null = null
+      let bestDist = Infinity
+      root.querySelectorAll<HTMLElement>('[data-journey-zone]').forEach((el) => {
+        const r = el.getBoundingClientRect()
+        if (r.bottom <= sRect.top || r.top >= sRect.bottom) return
+        const c = (r.top + r.bottom) / 2
+        const d = Math.abs(c - probeY)
+        if (d < bestDist) {
+          bestDist = d
+          bestId = el.getAttribute('data-journey-zone')
+        }
+      })
+      const week = PHASE1_ZONES.find((z) => z.id === bestId)?.week
+      if (week) setViewWeek(week)
     }
     const onScroll = () => {
       if (!raf) raf = window.requestAnimationFrame(sync)
     }
     scroller.addEventListener('scroll', onScroll, { passive: true })
+    sync()
     return () => {
       scroller.removeEventListener('scroll', onScroll)
       if (raf) window.cancelAnimationFrame(raf)

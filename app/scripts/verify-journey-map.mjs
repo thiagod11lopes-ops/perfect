@@ -68,22 +68,27 @@ for (const [zoneId, theme] of themes) {
     const zone = document.querySelector(`[data-journey-zone="${id}"]`)
     const scroller = document.querySelector('.journey-hud')?.closest('.mobile-main, .main')
     if (!zone || !scroller) return
-    const hud = parseFloat(
-      getComputedStyle(document.querySelector('.journey') || document.documentElement).getPropertyValue('--hud-h'),
-    ) || 138
+    const hud =
+      parseFloat(
+        getComputedStyle(document.querySelector('.journey') || document.documentElement).getPropertyValue(
+          '--hud-h',
+        ),
+      ) || 138
     const top =
       zone.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
-    // Arena: desce o mapa para o topo da zona ficar abaixo do HUD; demais: alinha o topo da zona.
-    scroller.scrollTo(0, Math.max(0, id === 'arena' ? top - hud : top))
+    // Topo da zona logo abaixo do HUD — a arte da semana preenche a tela útil.
+    scroller.scrollTo(0, Math.max(0, top - hud))
+    scroller.dispatchEvent(new Event('scroll'))
   }, zoneId)
+  await page.waitForTimeout(200)
   await page
     .waitForFunction(
       (theme) => {
         const t = (document.querySelector('.journey-hud-zone')?.innerText || '').toLowerCase()
-        return t.includes(theme.toLowerCase())
+        return t.includes(String(theme).toLowerCase())
       },
       theme,
-      { timeout: 4000 },
+      { timeout: 5000 },
     )
     .catch(async () => fail(`rótulo sem o tema "${theme}": ${await labelText()}`))
 }
