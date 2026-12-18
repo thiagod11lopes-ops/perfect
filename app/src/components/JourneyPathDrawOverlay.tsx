@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   appendPathDraft,
   getPathDraft,
@@ -30,43 +30,43 @@ type Props = {
   onSaved: (doc: JourneyProgressPathDoc) => void
 }
 
-type ScreenPt = { x: number; y: number }
-
 function getMapRoot() {
   return document.querySelector<HTMLElement>('[data-journey-map]')
 }
 
-/** Converte toque → ponto na arte; se estiver na zona (mesmo fora da arte), projeta/clamp. */
+function artEl(zone: HTMLElement) {
+  return (
+    zone.querySelector<HTMLElement>('.journey-art:not(.journey-art--progress)') ??
+    zone.querySelector<HTMLElement>('.journey-art')
+  )
+}
+
+/** Toque → ponto na arte da zona sob o dedo (ou a mais próxima). */
 function clientToArtPt(
   clientX: number,
   clientY: number,
   mapRoot: HTMLElement,
 ): JourneyProgressPt | null {
   const zones = [...mapRoot.querySelectorAll<HTMLElement>('[data-journey-zone]')]
-  let best: { week: 1 | 2 | 3 | 4; art: HTMLElement; dist: number } | null = null
+  let best: { week: 1 | 2 | 3 | 4; art: HTMLElement; score: number } | null = null
 
   for (const zone of zones) {
     const id = zone.getAttribute('data-journey-zone') as ZoneId | null
     const weekEntry = Object.entries(ZONE_BY_WEEK).find(([, z]) => z === id)
     const week = weekEntry ? (Number(weekEntry[0]) as 1 | 2 | 3 | 4) : null
     if (!week) continue
-    const art =
-      zone.querySelector<HTMLElement>('.journey-art:not(.journey-art--progress)') ??
-      zone.querySelector<HTMLElement>('.journey-art')
+    const art = artEl(zone)
     if (!art) continue
     const zr = zone.getBoundingClientRect()
-    const ar = art.getBoundingClientRect()
-    // Prefer zona sob o dedo; senão a mais próxima.
     const inside =
-      clientX >= zr.left - 4 &&
-      clientX <= zr.right + 4 &&
-      clientY >= zr.top - 4 &&
-      clientY <= zr.bottom + 4
+      clientX >= zr.left &&
+      clientX <= zr.right &&
+      clientY >= zr.top &&
+      clientY <= zr.bottom
     const cx = (zr.left + zr.right) / 2
     const cy = (zr.top + zr.bottom) / 2
-    const dist = inside ? 0 : Math.hypot(clientX - cx, clientY - cy)
-    if (!best || dist < best.dist) best = { week, art, dist }
-    void ar
+    const score = inside ? -1 : Math.hypot(clientX - cx, clientY - cy)
+    if (!best || score < best.score) best = { week, art, score }
   }
 
   if (!best) return null
@@ -80,6 +80,18 @@ function clientToArtPt(
   }
 }
 
+/** Ponto da arte → coords atuais da tela (acompanha o scroll). */
+function artPtToClient(p: JourneyProgressPt, mapRoot: HTMLElement): { x: number; y: number } | null {
+  const zone = mapRoot.querySelector<HTMLElement>(`[data-journey-zone="${ZONE_BY_WEEK[p.week]}"]`)
+  const art = zone ? artEl(zone) : null
+  if (!art) return null
+  const r = art.getBoundingClientRect()
+  return {
+    x: r.left + (p.x / 100) * r.width,
+    y: r.top + (p.y / 100) * r.height,
+  }
+}
+
 function hitDaysNear(clientX: number, clientY: number, mapRoot: HTMLElement) {
   for (let day = 1; day <= 28; day += 1) {
     const el = mapRoot.querySelector<HTMLElement>(`[data-journey-day="${day}"]`)
@@ -87,9 +99,7 @@ function hitDaysNear(clientX: number, clientY: number, mapRoot: HTMLElement) {
     const r = el.getBoundingClientRect()
     const cx = r.left + r.width / 2
     const cy = r.top + r.height / 2
-    if (Math.hypot(clientX - cx, clientY - cy) <= HIT_RADIUS_PX) {
-      markPathDayHit(day)
-    }
+    if (Math.hypot(clientX - cx, clientY - cy) <= HIT_RADIUS_PX) markPathDayHit(day)
   }
 }
 
@@ -97,11 +107,11 @@ function autoScrollToward(clientY: number, mapRoot: HTMLElement) {
   const scroller = mapRoot.closest('.mobile-main, .main') as HTMLElement | null
   if (!scroller) return
   const s = scroller.getBoundingClientRect()
-  const edge = 110
-  if (clientY < s.top + edge + 48) {
-    scroller.scrollTop = Math.max(0, scroller.scrollTop - 36)
+  const edge = 120
+  if (clientY < s.top + edge + 40) {
+    scroller.scrollTop = Math.max(0, scroller.scrollTop - 40)
   } else if (clientY > s.bottom - edge) {
-    scroller.scrollTop += 22
+    scroller.scrollTop += 24
   }
 }
 
@@ -112,59 +122,74 @@ function collectDayTargets(mapRoot: HTMLElement): Map<number, JourneyProgressPt>
     if (!el) continue
     const r = el.getBoundingClientRect()
     const pt = clientToArtPt(r.left + r.width / 2, r.top + r.height / 2, mapRoot)
-    if (pt) out.set(day, pt)
-    else out.set(day, { week: weekOfDay(day), x: 50, y: 50 })
+    out.set(day, pt ?? { week: weekOfDay(day), x: 50, y: 50 })
   }
   return out
 }
 
-function screenPathD(pts: ScreenPt[]) {
-  if (pts.length < 2) return ''
-  let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`
-  for (let i = 1; i < pts.length; i += 1) {
-    d += ` L ${pts[i].x.toFixed(1)} ${pts[i].y.toFixed(1)}`
+function draftToScreenPath(draft: readonly JourneyProgressPt[], mapRoot: HTMLElement): string {
+  if (draft.length < 2) return ''
+  const parts: string[] = []
+  for (const p of draft) {
+    const c = artPtToClient(p, mapRoot)
+    if (!c) continue
+    parts.push(`${parts.length ? 'L' : 'M'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
   }
-  return d
+  return parts.length >= 2 ? parts.join(' ') : ''
 }
 
 export function JourneyPathDrawOverlay({ onSaved }: Props) {
   const [active, setActive] = useState(isPathDrawMode)
-  const [draftLen, setDraftLen] = useState(() => getPathDraft().length)
+  const [draft, setDraft] = useState<JourneyProgressPt[]>(() => [...getPathDraft()])
   const [hits, setHits] = useState(() => new Set(getPathHitDays()))
   const [saveOpen, setSaveOpen] = useState(false)
   const [warn, setWarn] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
-  /** Traço imediato na tela (coords do viewport) — não depende da conversão arte. */
-  const [screenPts, setScreenPts] = useState<ScreenPt[]>([])
+  const [scrollTick, setScrollTick] = useState(0)
   const drawingRef = useRef(false)
-  const lastRef = useRef<ScreenPt | null>(null)
+  const lastClientRef = useRef<{ x: number; y: number } | null>(null)
+  const lastArtRef = useRef<JourneyProgressPt | null>(null)
   const reached28 = useRef(false)
+  const rafRef = useRef(0)
+  const pendingRef = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
     return subscribePathDraw(() => {
       setActive(isPathDrawMode())
-      setDraftLen(getPathDraft().length)
+      setDraft([...getPathDraft()])
       setHits(new Set(getPathHitDays()))
     })
   }, [])
 
   useEffect(() => {
     if (!active) {
-      setScreenPts([])
       drawingRef.current = false
       return
     }
-    const mapRoot = getMapRoot()
-    const d1 = mapRoot?.querySelector<HTMLElement>('[data-journey-day="1"]')
-    d1?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    getMapRoot()?.querySelector<HTMLElement>('[data-journey-day="1"]')?.scrollIntoView({
+      block: 'center',
+      behavior: 'smooth',
+    })
   }, [active])
 
   useEffect(() => {
-    if (hits.has(28) && draftLen > 8 && !reached28.current) {
+    if (!active) return
+    const scroller = getMapRoot()?.closest('.mobile-main, .main')
+    const onScroll = () => setScrollTick((n) => n + 1)
+    scroller?.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      scroller?.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [active])
+
+  useEffect(() => {
+    if (hits.has(28) && draft.length > 8 && !reached28.current) {
       reached28.current = true
       drawingRef.current = false
-      const missing = []
+      const missing: number[] = []
       for (let d = 1; d <= 28; d += 1) if (!hits.has(d)) missing.push(d)
       setWarn(
         missing.length
@@ -173,20 +198,46 @@ export function JourneyPathDrawOverlay({ onSaved }: Props) {
       )
       setSaveOpen(true)
     }
-  }, [hits, draftLen])
+  }, [hits, draft.length])
 
-  const ingest = useCallback((clientX: number, clientY: number) => {
+  const flushPoint = useCallback((clientX: number, clientY: number) => {
     const mapRoot = getMapRoot()
     if (!mapRoot) return
-    const last = lastRef.current
-    if (last && Math.hypot(clientX - last.x, clientY - last.y) < 3) return
-    lastRef.current = { x: clientX, y: clientY }
-    setScreenPts((prev) => [...prev, { x: clientX, y: clientY }])
+
+    const lastC = lastClientRef.current
+    // Amostra densa o bastante para o traço acompanhar o dedo
+    if (lastC && Math.hypot(clientX - lastC.x, clientY - lastC.y) < 2) return
+    lastClientRef.current = { x: clientX, y: clientY }
+
     const pt = clientToArtPt(clientX, clientY, mapRoot)
-    if (pt) appendPathDraft([pt])
+    if (!pt) return
+
+    // Evita “pulo” absurdo entre semanas distantes no mesmo frame
+    const lastA = lastArtRef.current
+    if (lastA && lastA.week !== pt.week) {
+      const jump = Math.hypot(pt.x - lastA.x, pt.y - lastA.y)
+      // week change is normal at seams; only skip if nonsense
+      if (jump > 140) return
+    }
+    lastArtRef.current = pt
+    appendPathDraft([pt])
     hitDaysNear(clientX, clientY, mapRoot)
     autoScrollToward(clientY, mapRoot)
   }, [])
+
+  const queuePoint = useCallback(
+    (clientX: number, clientY: number) => {
+      pendingRef.current = { x: clientX, y: clientY }
+      if (rafRef.current) return
+      rafRef.current = window.requestAnimationFrame(() => {
+        rafRef.current = 0
+        const p = pendingRef.current
+        pendingRef.current = null
+        if (p && drawingRef.current) flushPoint(p.x, p.y)
+      })
+    },
+    [flushPoint],
+  )
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -195,24 +246,44 @@ export function JourneyPathDrawOverlay({ onSaved }: Props) {
       e.preventDefault()
       e.currentTarget.setPointerCapture(e.pointerId)
       drawingRef.current = true
-      lastRef.current = null
-      ingest(e.clientX, e.clientY)
+      lastClientRef.current = null
+      lastArtRef.current = null
+      flushPoint(e.clientX, e.clientY)
     },
-    [active, saveOpen, ingest],
+    [active, saveOpen, flushPoint],
   )
 
   const onPointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (!drawingRef.current || saveOpen) return
       e.preventDefault()
-      ingest(e.clientX, e.clientY)
+      // Vários pontos por evento se o dedo andou muito (evita traços soltos)
+      const last = lastClientRef.current
+      if (last) {
+        const dist = Math.hypot(e.clientX - last.x, e.clientY - last.y)
+        if (dist > 18) {
+          const steps = Math.min(6, Math.ceil(dist / 12))
+          for (let i = 1; i <= steps; i += 1) {
+            const t = i / steps
+            flushPoint(last.x + (e.clientX - last.x) * t, last.y + (e.clientY - last.y) * t)
+          }
+          return
+        }
+      }
+      queuePoint(e.clientX, e.clientY)
     },
-    [saveOpen, ingest],
+    [saveOpen, flushPoint, queuePoint],
   )
 
   const onPointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     drawingRef.current = false
-    lastRef.current = null
+    lastClientRef.current = null
+    lastArtRef.current = null
+    pendingRef.current = null
+    if (rafRef.current) {
+      window.cancelAnimationFrame(rafRef.current)
+      rafRef.current = 0
+    }
     try {
       e.currentTarget.releasePointerCapture(e.pointerId)
     } catch {
@@ -223,7 +294,6 @@ export function JourneyPathDrawOverlay({ onSaved }: Props) {
   const cancel = () => {
     stopPathDrawMode()
     setSaveOpen(false)
-    setScreenPts([])
     reached28.current = false
     setMsg('')
     setWarn('')
@@ -233,27 +303,30 @@ export function JourneyPathDrawOverlay({ onSaved }: Props) {
     resetPathDraft()
     reached28.current = false
     setSaveOpen(false)
-    setScreenPts([])
     setWarn('')
     setMsg('')
-    const d1 = getMapRoot()?.querySelector<HTMLElement>('[data-journey-day="1"]')
-    d1?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    lastArtRef.current = null
+    lastClientRef.current = null
+    getMapRoot()?.querySelector<HTMLElement>('[data-journey-day="1"]')?.scrollIntoView({
+      block: 'center',
+      behavior: 'smooth',
+    })
   }
 
   const save = async () => {
     const mapRoot = getMapRoot()
-    const draft = getPathDraft()
-    if (!mapRoot || draft.length < 2) {
+    const pts = getPathDraft()
+    if (!mapRoot || pts.length < 2) {
       setMsg('Traço curto demais — desenhe do dia 1 ao 28.')
       return
     }
     setBusy(true)
     setMsg('')
     const targets = collectDayTargets(mapRoot)
-    const dayMarks = computeDayMarks(draft, targets)
+    const dayMarks = computeDayMarks(pts, targets)
     const doc: JourneyProgressPathDoc = {
       version: 1,
-      points: draft.map((p) => ({ ...p })),
+      points: pts.map((p) => ({ ...p })),
       dayMarks,
       updatedAt: new Date().toISOString(),
     }
@@ -265,21 +338,26 @@ export function JourneyPathDrawOverlay({ onSaved }: Props) {
       return
     }
     setMsg(
-      [cloud.ok ? 'Firebase ok' : `Firebase: ${cloud.message}`, repo.ok ? 'código/GitHub ok' : `repo: ${repo.message}`].join(
-        ' · ',
-      ),
+      [
+        cloud.ok ? 'Firebase ok' : `Firebase: ${cloud.message}`,
+        repo.ok ? 'código/GitHub ok' : `repo: ${repo.message}`,
+      ].join(' · '),
     )
     onSaved(doc)
     window.setTimeout(() => {
       stopPathDrawMode()
       setSaveOpen(false)
-      setScreenPts([])
     }, 900)
   }
 
+  const screenPath = useMemo(() => {
+    const mapRoot = getMapRoot()
+    if (!mapRoot) return ''
+    return draftToScreenPath(draft, mapRoot)
+  }, [draft, scrollTick])
+
   if (!active) return null
 
-  const d = screenPathD(screenPts)
   const vw = typeof window !== 'undefined' ? window.innerWidth : 390
   const vh = typeof window !== 'undefined' ? window.innerHeight : 844
 
@@ -294,7 +372,7 @@ export function JourneyPathDrawOverlay({ onSaved }: Props) {
         onPointerCancel={onPointerUp}
       >
         <div className="journey-path-draw-hint">
-          Traçar pista · dias {hits.size}/28 · pts {screenPts.length}
+          Traçar pista · dias {hits.size}/28
           <button
             type="button"
             className="btn btn-ghost"
@@ -310,11 +388,11 @@ export function JourneyPathDrawOverlay({ onSaved }: Props) {
           preserveAspectRatio="none"
           aria-hidden
         >
-          {d ? (
+          {screenPath ? (
             <>
-              <path className="journey-path-draw-glow" d={d} />
-              <path className="journey-path-draw-edge" d={d} />
-              <path className="journey-path-draw-core" d={d} />
+              <path className="journey-path-draw-glow" d={screenPath} />
+              <path className="journey-path-draw-edge" d={screenPath} />
+              <path className="journey-path-draw-core" d={screenPath} />
             </>
           ) : null}
         </svg>
