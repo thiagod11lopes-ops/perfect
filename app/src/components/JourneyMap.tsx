@@ -22,7 +22,12 @@ import {
   type ZoneId,
   type ZonePt,
 } from '../data/journey'
+import { BUNDLED_JOURNEY_PROGRESS_PATH } from '../data/journeyProgressPath'
+import type { JourneyProgressPathDoc } from '../data/journeyProgressPath'
+import { fetchJourneyProgressPath } from '../data/journeyProgressPathCloud'
+import { progressTrailFromOfficial } from '../lib/journeyProgressGeometry'
 import { AppClock, PageCoinsChip } from './CoinsDisplay'
+import { JourneyPathDrawOverlay } from './JourneyPathDrawOverlay'
 import { StarsGainOverlay } from './StarsGainOverlay'
 import {
   parseWeightKg,
@@ -662,8 +667,20 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
   const [, setGatePulse] = useState(0)
   const [dayUnlockPulse, setDayUnlockPulse] = useState(0)
   const [dayUnlockAnim, setDayUnlockAnim] = useState<number | null>(null)
+  const [officialPath, setOfficialPath] = useState<JourneyProgressPathDoc | null>(
+    () => BUNDLED_JOURNEY_PROGRESS_PATH,
+  )
   useEffect(() => subscribeGateUnlock(() => setGatePulse((n) => n + 1)), [])
   useEffect(() => subscribeDayUnlock(() => setDayUnlockPulse((n) => n + 1)), [])
+  useEffect(() => {
+    let cancelled = false
+    void fetchJourneyProgressPath().then((doc) => {
+      if (!cancelled && doc) setOfficialPath(doc)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   // Ao abrir o mapa: animação do cadeado do próximo dia (se a última carta do dia anterior fechou).
   useEffect(() => {
@@ -1047,10 +1064,13 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
             document.body,
         )}
       <div className="journey-map">
+        <JourneyPathDrawOverlay onSaved={(doc) => setOfficialPath(doc)} />
         {[...zones].reverse().map(({ zone, path, cum, nodes, ts, art }) => {
           const locked = zone.week > unlockedWeek
           const firstDay = (zone.week - 1) * 7 + 1
-          const trail = progressTrailPoints(path, cum, ts, zone.week, currentDay)
+          const trail = officialPath
+            ? progressTrailFromOfficial(officialPath, zone.week, currentDay)
+            : progressTrailPoints(path, cum, ts, zone.week, currentDay)
           const trailD = trail.length > 1 ? progressRoadPath(trail) : ''
           // Muro nas costuras 1–3; ao abrir, some só o arco (vão fica livre).
           const showFence = zone.week < 4
