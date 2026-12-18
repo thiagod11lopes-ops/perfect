@@ -17018,9 +17018,18 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   position: relative;
   width: 100%;
   height: var(--journey-zone-h, 640px);
-  overflow: hidden;
+  /* visible: o portão (filho direto) pode subir na costura e cobrir o 1º dia da semana de cima */
+  overflow: visible;
   container-type: size;
   scroll-snap-align: none;
+}
+
+/* Clip só do conteúdo da semana — arte, pista e anilhas — sem cortar o arco do portão. */
+.journey-zone-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 1;
 }
 
 .journey-zone.zone-nutrition {
@@ -17045,13 +17054,13 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   background: #121214;
 }
 
-.journey-zone.is-locked::after {
+.journey-zone.is-locked .journey-zone-clip::after {
   content: '';
   position: absolute;
   inset: 0;
   background: rgba(8, 8, 12, 0.5);
   pointer-events: none;
-  z-index: 2;
+  z-index: 3;
 }
 
 /* Portão B: muro baixo (faixa) + arco túnel independente no vão. */

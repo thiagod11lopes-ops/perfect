@@ -1005,94 +1005,96 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
               {showFence ? (
                 <JourneyFence week={zone.week} gateX={path[path.length - 1]?.x ?? 50} />
               ) : null}
-              <div
-                className="journey-art"
-                style={{ backgroundImage: art ? `url(${art})` : undefined }}
-              >
-              {!art
-                ? (ZONE_DECOR[zone.id] ?? []).map((d) => (
-                    <span
-                      key={d.ico + d.x}
-                      className="journey-decor"
-                      aria-hidden
-                      style={{ left: `${d.x}%`, top: `${d.y}%`, fontSize: d.size }}
-                    >
-                      {d.ico}
-                    </span>
-                  ))
-                : null}
+              <div className="journey-zone-clip">
+                <div
+                  className="journey-art"
+                  style={{ backgroundImage: art ? `url(${art})` : undefined }}
+                >
+                  {!art
+                    ? (ZONE_DECOR[zone.id] ?? []).map((d) => (
+                        <span
+                          key={d.ico + d.x}
+                          className="journey-decor"
+                          aria-hidden
+                          style={{ left: `${d.x}%`, top: `${d.y}%`, fontSize: d.size }}
+                        >
+                          {d.ico}
+                        </span>
+                      ))
+                    : null}
 
-              <svg
-                className="journey-road"
-                viewBox={`0 0 100 ${VB_H}`}
-                preserveAspectRatio="none"
-                aria-hidden
-              >
-                {!art ? (
-                  <>
-                    <path className="journey-road-bed" d={roadPath(path)} />
-                    <path className="journey-road-line" d={roadPath(path)} />
-                  </>
-                ) : null}
-                {trail.length > 1 ? (
-                  <path className="journey-road-done" d={roadPath(trail)} />
-                ) : null}
-              </svg>
-
-              {nodes.map((pt, i) => {
-                const day = firstDay + i
-                const st = nodeState(day, currentDay, unlockedWeek)
-                const dayUnlocked = isDayNodeUnlocked(day)
-                const showLock =
-                  st === 'locked' || (st === 'future' && !dayUnlocked)
-                const virada = isViradaDay(day)
-                const r = recaps[day]
-                return (
-                  <div
-                    key={day}
-                    className={`journey-node-wrap${
-                      dayUnlockAnim === day ? ' is-day-unlocking' : ''
-                    }${dayUnlocked && st === 'future' ? ' is-day-unlocked' : ''}`}
-                    style={{ left: `${pt.x}%`, top: `${pt.y}%` }}
+                  <svg
+                    className="journey-road"
+                    viewBox={`0 0 100 ${VB_H}`}
+                    preserveAspectRatio="none"
+                    aria-hidden
                   >
-                    <button
-                      type="button"
-                      ref={st === 'current' ? currentRef : undefined}
-                      className={`journey-node is-anilha is-${st}${virada ? ' is-virada' : ''}${
-                        dayUnlocked && st === 'future' ? ' is-ready' : ''
-                      }`}
-                      data-journey-node={st === 'future' && dayUnlocked ? 'ready' : st}
-                      data-journey-day={day}
-                      aria-label={`Dia ${day}${virada ? ', a virada' : ''}${
-                        st === 'locked'
-                          ? ', bloqueado'
-                          : st === 'current'
-                            ? ', hoje'
-                            : dayUnlocked
-                              ? ', liberado'
-                              : ''
-                      }`}
-                      onClick={() => onNode(day, st)}
-                    >
-                      <span className="journey-anilha-rim" aria-hidden />
-                      <span className="journey-anilha-hub" aria-hidden />
-                      <span className="journey-anilha-face">
-                        {virada && st !== 'done' ? (
-                          <span className="journey-anilha-trophy" aria-hidden>
-                            🏆
+                    {!art ? (
+                      <>
+                        <path className="journey-road-bed" d={roadPath(path)} />
+                        <path className="journey-road-line" d={roadPath(path)} />
+                      </>
+                    ) : null}
+                    {trail.length > 1 ? (
+                      <path className="journey-road-done" d={roadPath(trail)} />
+                    ) : null}
+                  </svg>
+
+                  {nodes.map((pt, i) => {
+                    const day = firstDay + i
+                    const st = nodeState(day, currentDay, unlockedWeek)
+                    const dayUnlocked = isDayNodeUnlocked(day)
+                    const showLock =
+                      st === 'locked' || (st === 'future' && !dayUnlocked)
+                    const virada = isViradaDay(day)
+                    const r = recaps[day]
+                    return (
+                      <div
+                        key={day}
+                        className={`journey-node-wrap${
+                          dayUnlockAnim === day ? ' is-day-unlocking' : ''
+                        }${dayUnlocked && st === 'future' ? ' is-day-unlocked' : ''}`}
+                        style={{ left: `${pt.x}%`, top: `${pt.y}%` }}
+                      >
+                        <button
+                          type="button"
+                          ref={st === 'current' ? currentRef : undefined}
+                          className={`journey-node is-anilha is-${st}${virada ? ' is-virada' : ''}${
+                            dayUnlocked && st === 'future' ? ' is-ready' : ''
+                          }`}
+                          data-journey-node={st === 'future' && dayUnlocked ? 'ready' : st}
+                          data-journey-day={day}
+                          aria-label={`Dia ${day}${virada ? ', a virada' : ''}${
+                            st === 'locked'
+                              ? ', bloqueado'
+                              : st === 'current'
+                                ? ', hoje'
+                                : dayUnlocked
+                                  ? ', liberado'
+                                  : ''
+                          }`}
+                          onClick={() => onNode(day, st)}
+                        >
+                          <span className="journey-anilha-rim" aria-hidden />
+                          <span className="journey-anilha-hub" aria-hidden />
+                          <span className="journey-anilha-face">
+                            {virada && st !== 'done' ? (
+                              <span className="journey-anilha-trophy" aria-hidden>
+                                🏆
+                              </span>
+                            ) : showLock ? (
+                              <AnilhaLock />
+                            ) : (
+                              <span className="journey-anilha-num">{day}</span>
+                            )}
                           </span>
-                        ) : showLock ? (
-                          <AnilhaLock />
-                        ) : (
-                          <span className="journey-anilha-num">{day}</span>
-                        )}
-                      </span>
-                      {st === 'current' ? <i className="journey-pin" aria-hidden /> : null}
-                    </button>
-                    {st === 'done' ? <Stars count={r.stars} fresh={freshDay === day} /> : null}
-                  </div>
-                )
-              })}
+                          {st === 'current' ? <i className="journey-pin" aria-hidden /> : null}
+                        </button>
+                        {st === 'done' ? <Stars count={r.stars} fresh={freshDay === day} /> : null}
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
             </div>
           )
