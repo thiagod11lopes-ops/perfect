@@ -214,48 +214,147 @@ function AnilhaLock() {
   )
 }
 
-/** Cerca opção D: fio laser/cromado entre semanas; some depois do troféu. */
-function JourneyFence({ week }: { week: number }) {
-  const barbs = Array.from({ length: 14 }, (_, i) => 18 + i * 26)
+/** Cerca opção D: painéis hex + portão de energia laranja sobre a pista. */
+function JourneyFence({ week, gateX = 50 }: { week: number; gateX?: number }) {
+  const W = 400
+  const H = 56
+  const cx = (gateX / 100) * W
+  const gateW = 58
+  const gl = cx - gateW / 2
+  const gr = cx + gateW / 2
+  const postW = 7
+  const beams = [16, 28, 40]
+  const sparks = [
+    [cx - 14, 18],
+    [cx + 10, 22],
+    [cx - 4, 30],
+    [cx + 16, 34],
+    [cx - 18, 38],
+    [cx + 6, 42],
+  ] as const
+  const id = `jf${week}`
+
+  const meshPanel = (x0: number, x1: number, key: string) => {
+    const mid = (x0 + x1) / 2
+    return (
+      <g key={key} className="journey-fence-panel">
+        <rect x={x0} y={8} width={x1 - x0} height={40} rx={2} fill={`url(#${id}-panel)`} stroke="rgba(255,140,40,0.55)" strokeWidth="1.2" />
+        <rect x={x0 + 3} y={11} width={Math.max(0, x1 - x0 - 6)} height={34} fill={`url(#${id}-hex)`} opacity="0.9" />
+        <path
+          d={`M${x0 + 4} 22 H${x1 - 4} M${x0 + 4} 34 H${x1 - 4}`}
+          className="journey-fence-circuit"
+          fill="none"
+          stroke="rgba(255,170,60,0.55)"
+          strokeWidth="0.9"
+        />
+        {/* poste lateral do módulo */}
+        <rect x={mid - 2.2} y={6} width={4.4} height={44} rx={1} fill="#1a1a1e" stroke="rgba(255,150,50,0.7)" strokeWidth="0.8" />
+        <rect x={mid - 0.7} y={10} width={1.4} height={36} fill="rgba(255,160,50,0.85)" className="journey-fence-neon-bar" />
+      </g>
+    )
+  }
+
+  const leftEnd = Math.max(6, gl - postW)
+  const rightStart = Math.min(W - 6, gr + postW)
+  const leftSegs = [
+    [6, leftEnd * 0.34],
+    [leftEnd * 0.34, leftEnd * 0.67],
+    [leftEnd * 0.67, leftEnd],
+  ] as const
+  const rightSegs = [
+    [rightStart, rightStart + (W - 6 - rightStart) * 0.33],
+    [rightStart + (W - 6 - rightStart) * 0.33, rightStart + (W - 6 - rightStart) * 0.66],
+    [rightStart + (W - 6 - rightStart) * 0.66, W - 6],
+  ] as const
+
   return (
-    <div className="journey-fence" data-journey-fence={week} aria-hidden>
-      <svg className="journey-fence-svg" viewBox="0 0 400 32" preserveAspectRatio="none">
+    <div className="journey-fence is-energy" data-journey-fence={week} aria-hidden>
+      <svg className="journey-fence-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
         <defs>
-          <linearGradient id={`jf-glow-${week}`} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="rgba(240,112,0,0)" />
-            <stop offset="20%" stopColor="rgba(255,180,60,0.95)" />
-            <stop offset="50%" stopColor="rgba(255,230,160,1)" />
-            <stop offset="80%" stopColor="rgba(255,180,60,0.95)" />
-            <stop offset="100%" stopColor="rgba(240,112,0,0)" />
+          <linearGradient id={`${id}-panel`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#2a2a30" />
+            <stop offset="50%" stopColor="#141418" />
+            <stop offset="100%" stopColor="#1c1c22" />
           </linearGradient>
+          <pattern id={`${id}-hex`} width="10" height="17.32" patternUnits="userSpaceOnUse">
+            <path
+              d="M5 0 L9.5 2.5 L9.5 7.5 L5 10 L0.5 7.5 L0.5 2.5 Z M5 10 L9.5 12.5 L9.5 17.32 L5 17.32 L0.5 17.32 L0.5 12.5 Z"
+              fill="none"
+              stroke="rgba(255,150,50,0.28)"
+              strokeWidth="0.6"
+            />
+          </pattern>
+          <linearGradient id={`${id}-beam`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="rgba(255,120,20,0.15)" />
+            <stop offset="18%" stopColor="rgba(255,180,60,0.95)" />
+            <stop offset="50%" stopColor="rgba(255,240,180,1)" />
+            <stop offset="82%" stopColor="rgba(255,180,60,0.95)" />
+            <stop offset="100%" stopColor="rgba(255,120,20,0.15)" />
+          </linearGradient>
+          <radialGradient id={`${id}-aura`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="rgba(255,170,50,0.55)" />
+            <stop offset="70%" stopColor="rgba(255,120,20,0.12)" />
+            <stop offset="100%" stopColor="rgba(255,100,0,0)" />
+          </radialGradient>
+          <filter id={`${id}-glow`} x="-40%" y="-80%" width="180%" height="260%">
+            <feGaussianBlur stdDeviation="2.2" result="b" />
+            <feMerge>
+              <feMergeNode in="b" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
         </defs>
-        <line
-          className="journey-fence-neon"
-          x1="8"
-          y1="16"
-          x2="392"
-          y2="16"
-          stroke={`url(#jf-glow-${week})`}
-          strokeWidth="5"
-        />
-        <line
-          className="journey-fence-wire"
-          x1="8"
-          y1="16"
-          x2="392"
-          y2="16"
-          stroke="rgba(220,230,240,0.92)"
-          strokeWidth="1.35"
-        />
-        {barbs.map((x) => (
-          <path
-            key={x}
-            className="journey-fence-barb"
-            d={`M${x} 16 l-3.2 -5.5 M${x} 16 l3.2 -5.5 M${x} 16 l-3.2 5.5 M${x} 16 l3.2 5.5`}
-            fill="none"
-            stroke="rgba(230,236,245,0.9)"
-            strokeWidth="1.1"
-            strokeLinecap="round"
+
+        {/* trilho superior/inferior contínuo */}
+        <rect x="4" y="6" width={W - 8} height="3" rx="1" fill="rgba(255,140,40,0.35)" />
+        <rect x="4" y={H - 9} width={W - 8} height="3" rx="1" fill="rgba(255,140,40,0.35)" />
+
+        {leftSegs.map(([a, b], i) => (b - a > 8 ? meshPanel(a, b, `L${i}`) : null))}
+        {rightSegs.map(([a, b], i) => (b - a > 8 ? meshPanel(a, b, `R${i}`) : null))}
+
+        {/* postes do portão */}
+        <g className="journey-fence-post">
+          <rect x={gl - postW} y={4} width={postW} height={48} rx={1.5} fill="#121216" stroke="rgba(255,160,50,0.9)" strokeWidth="1.2" />
+          <rect x={gl - postW + 2.2} y={8} width={2.4} height={40} fill="rgba(255,170,60,0.95)" className="journey-fence-neon-bar" />
+          <rect x={gr} y={4} width={postW} height={48} rx={1.5} fill="#121216" stroke="rgba(255,160,50,0.9)" strokeWidth="1.2" />
+          <rect x={gr + 2.2} y={8} width={2.4} height={40} fill="rgba(255,170,60,0.95)" className="journey-fence-neon-bar" />
+        </g>
+
+        {/* aura + barras de energia */}
+        <ellipse cx={cx} cy={H / 2} rx={gateW * 0.72} ry={22} fill={`url(#${id}-aura)`} className="journey-fence-aura" />
+        <g className="journey-fence-beams" filter={`url(#${id}-glow)`}>
+          {beams.map((y) => (
+            <g key={y}>
+              <line
+                x1={gl + 1}
+                y1={y}
+                x2={gr - 1}
+                y2={y}
+                stroke={`url(#${id}-beam)`}
+                strokeWidth="5.5"
+                strokeLinecap="round"
+                opacity="0.55"
+              />
+              <line
+                x1={gl + 1}
+                y1={y}
+                x2={gr - 1}
+                y2={y}
+                stroke={`url(#${id}-beam)`}
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+            </g>
+          ))}
+        </g>
+        {sparks.map(([x, y], i) => (
+          <circle
+            key={i}
+            className="journey-fence-spark"
+            cx={x}
+            cy={y}
+            r={i % 2 ? 1.6 : 1.1}
+            fill="rgba(255,220,140,0.95)"
           />
         ))}
       </svg>
@@ -675,7 +774,9 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
               }`}
               data-journey-zone={zone.id}
             >
-              {showFence ? <JourneyFence week={zone.week} /> : null}
+              {showFence ? (
+                <JourneyFence week={zone.week} gateX={path[path.length - 1]?.x ?? 50} />
+              ) : null}
               <div
                 className="journey-art"
                 style={{ backgroundImage: art ? `url(${art})` : undefined }}
