@@ -16,6 +16,7 @@ import {
 } from './CoinRewardCelebration'
 import { ExpandFlipShell, measureCardOrigin, type CardOrigin } from './ExpandFlipShell'
 import { DevNeonophisGridFields } from './DevNeonophisGridFields'
+import { AdminForceCardBar } from './AdminForceCardBar'
 import { GameCardModal } from './GameCardModal'
 import { StarCardsFlightField } from './StarCardsIntroOverlay'
 import { dataUrlToThumbnail } from '../utils/imageResize'
@@ -154,6 +155,7 @@ export function DailyChallenges({
   const { isMobileSim } = useAppBase()
   const isAdmin = useIsAdmin()
   const allowAdminImport = isAdmin || state.devMode
+  const forceAnyCard = Boolean(state.devMode && state.devForceAnyCard)
   // Mantém o baralho do dia estável: não troca a semana no meio do dia ao liberar unlock.
   const deckWeek = useMemo<WeekNum>(() => {
     const existing = state.dayQueues[ctx.dateKey]?.cards
@@ -461,7 +463,9 @@ export function DailyChallenges({
     if (gid === 'word-search') {
       setWordSearchStartLevel(null)
     }
-    if (isGameCard(card)) {
+    if (forceAnyCard) {
+      // Admin: abre qualquer status; não reinicia minijogo (forçar concluir/perder no estado atual).
+    } else if (isGameCard(card)) {
       if (card.status === 'expired') return
       if (
         needsDevGamePrepareReplay(card, state.devMode, state.devGameCardReplayEpoch)
@@ -475,11 +479,11 @@ export function DailyChallenges({
     } else if (card.status === 'completed' || card.status === 'expired') {
       return
     }
-    if (inflightRef.current.has(card.challengeId)) {
+    if (!forceAnyCard && inflightRef.current.has(card.challengeId)) {
       return
     }
     // Foto já enviada, aguardando o verificador voltar: nada a fazer na carta por enquanto.
-    if (card.pendingVerification) {
+    if (!forceAnyCard && card.pendingVerification) {
       return
     }
     // Análise antiga sem request em voo (ex.: reload) não pode travar o modal
@@ -598,6 +602,57 @@ export function DailyChallenges({
     if (card.status === 'active' || card.status === 'analyzing') return true
     if (isMainWorkoutCard(card) && card.status === 'locked') return true
     return false
+  }
+
+  const forceCompleteCard = (card: DayCard) => {
+    if (!forceAnyCard) return
+    const alreadyDone = card.status === 'completed'
+    const amount = alreadyDone ? 0 : card.coins
+    const fromBalance = state.coins
+    const fromWater = waterMlFromQueue(queue)
+    const waterGain = alreadyDone ? 0 : (card.waterMl ?? 0)
+    const waterGoalMl = waterMissionGoalMl(parseWeightKg(state.profile.weight))
+    const hitWaterMission =
+      waterGain > 0 &&
+      waterGoalMl != null &&
+      crossedWaterMissionGoal(fromWater, fromWater + waterGain, waterGoalMl)
+    const bonus = hitWaterMission ? WATER_MISSION_BONUS_COINS : 0
+    const toBalance = fromBalance + amount + bonus
+    if (!alreadyDone && amount + bonus > 0) {
+      setWeekUnlockFlushPaused(true)
+      setWaterMissionFlushPaused(true)
+      noteCoinCrossing(fromBalance, toBalance)
+      if (hitWaterMission && waterGoalMl != null) {
+        queueWaterMissionCelebration(ctx.dateKey, waterGoalMl)
+      }
+      setCelebration({
+        amount: amount + bonus,
+        fromBalance,
+        toBalance,
+        title: card.title,
+        kind: card.kind,
+        mode: 'reward',
+        challengeId: card.challengeId,
+      })
+      setDisplayCoins(fromBalance)
+      setCoinCelebrating(true)
+    }
+    dispatch({
+      type: 'DEV_FORCE_COMPLETE_CARD',
+      dateKey: ctx.dateKey,
+      challengeId: card.challengeId,
+    })
+    finishCloseModal()
+  }
+
+  const forceLoseCard = (card: DayCard) => {
+    if (!forceAnyCard) return
+    dispatch({
+      type: 'DEV_FORCE_LOSE_CARD',
+      dateKey: ctx.dateKey,
+      challengeId: card.challengeId,
+    })
+    finishCloseModal()
   }
 
   const completeCard = (
@@ -1309,6 +1364,7 @@ export function DailyChallenges({
                 starCountdownUrgent={starCountdownUrgent || starExtrasPastDeadline}
                 starDeadlineLost={starExtrasPastDeadline}
                 devMode={state.devMode}
+                forceAnyCard={forceAnyCard}
                 devGameCardReplayEpoch={state.devGameCardReplayEpoch}
                 hidden={
                   (modalOpen && activeId === card.challengeId) ||
@@ -1330,6 +1386,7 @@ export function DailyChallenges({
             index={index}
             nowMs={nowMs}
             devMode={state.devMode}
+            forceAnyCard={forceAnyCard}
             devGameCardReplayEpoch={state.devGameCardReplayEpoch}
             hidden={
               (modalOpen && activeId === card.challengeId) ||
@@ -1348,6 +1405,14 @@ export function DailyChallenges({
               index={Math.max(0, activeIndex)}
               locked={modalLocked}
               busy={busy}
+              adminForce={
+                forceAnyCard
+                  ? {
+                      onComplete: () => forceCompleteCard(activeCard),
+                      onLose: () => forceLoseCard(activeCard),
+                    }
+                  : null
+              }
               balance={state.coins}
               playSessionKey={`${activeCard.challengeId}:r${state.devGameCardReplayEpoch}`}
               devGameCardReplayEpoch={state.devGameCardReplayEpoch}
@@ -1427,6 +1492,14 @@ export function DailyChallenges({
               locked={modalLocked}
               workoutTiming={activeWorkoutTiming}
               allowGalleryImport={allowAdminImport}
+              adminForce={
+                forceAnyCard
+                  ? {
+                      onComplete: () => forceCompleteCard(activeCard),
+                      onLose: () => forceLoseCard(activeCard),
+                    }
+                  : null
+              }
               checkoutWeekday={isCheckoutCard ? checkoutWeekday : null}
               checkoutDraft={isCheckoutCard ? checkoutDraft : null}
               onCheckoutDraftChange={setCheckoutDraft}
@@ -1487,6 +1560,7 @@ function DeckTile({
   starCountdownUrgent,
   starDeadlineLost,
   devMode,
+  forceAnyCard = false,
   devGameCardReplayEpoch,
   onOpen,
   onOpenReview,
@@ -1500,6 +1574,7 @@ function DeckTile({
   starCountdownUrgent?: boolean
   starDeadlineLost?: boolean
   devMode: boolean
+  forceAnyCard?: boolean
   devGameCardReplayEpoch: number
   onOpen: (el: HTMLElement) => void
   onOpenReview: (kind: 'lost' | 'done', el: HTMLElement) => void
@@ -1513,8 +1588,14 @@ function DeckTile({
         className={`deck-card is-done${hidden ? ' is-launching' : ''}`}
         role="listitem"
         data-challenge-id={card.challengeId}
-        aria-label={`${card.title} — Carta Concluída. Toque para ver detalhes`}
-        onClick={(e) => onOpenReview('done', e.currentTarget)}
+        aria-label={
+          forceAnyCard
+            ? `${card.title} — Carta Concluída. Toque para forçar resultado`
+            : `${card.title} — Carta Concluída. Toque para ver detalhes`
+        }
+        onClick={(e) =>
+          forceAnyCard ? onOpen(e.currentTarget) : onOpenReview('done', e.currentTarget)
+        }
       >
         <div className="deck-card-shell">
           <div className="deck-card-face deck-card-face-done">
@@ -1543,8 +1624,14 @@ function DeckTile({
         className={`deck-card is-lost${hidden ? ' is-launching' : ''}`}
         role="listitem"
         data-challenge-id={card.challengeId}
-        aria-label={`${card.title} — Carta Perdida. Toque para ver detalhes`}
-        onClick={(e) => onOpenReview('lost', e.currentTarget)}
+        aria-label={
+          forceAnyCard
+            ? `${card.title} — Carta Perdida. Toque para forçar resultado`
+            : `${card.title} — Carta Perdida. Toque para ver detalhes`
+        }
+        onClick={(e) =>
+          forceAnyCard ? onOpen(e.currentTarget) : onOpenReview('lost', e.currentTarget)
+        }
       >
         <div className="deck-card-shell">
           <div className="deck-card-face deck-card-face-lost">
@@ -1625,7 +1712,7 @@ function DeckTile({
             : `Abrir ${card.title} · +${formatCoins(card.coins)} moedas`
       }
       onClick={(e) =>
-        starLostVisual
+        starLostVisual && !forceAnyCard
           ? onOpenReview('lost', e.currentTarget)
           : onOpen(e.currentTarget)
       }
@@ -1703,6 +1790,7 @@ function CardModal({
   locked,
   workoutTiming,
   allowGalleryImport = false,
+  adminForce = null,
   checkoutWeekday = null,
   checkoutDraft = null,
   onCheckoutDraftChange,
@@ -1726,6 +1814,7 @@ function CardModal({
   locked: boolean
   workoutTiming: WorkoutTiming | null
   allowGalleryImport?: boolean
+  adminForce?: { onComplete: () => void; onLose: () => void } | null
   checkoutWeekday?: ReturnType<typeof nextWeekdayIndex> | null
   checkoutDraft?: DailyRoutine | null
   onCheckoutDraftChange?: (next: DailyRoutine) => void
@@ -1795,6 +1884,13 @@ function CardModal({
               ✕
             </button>
           </header>
+          {adminForce ? (
+            <AdminForceCardBar
+              disabled={busy}
+              onLose={adminForce.onLose}
+              onComplete={adminForce.onComplete}
+            />
+          ) : null}
 
           <div className="deck-modal-scroll">
             <section className="deck-brief" aria-label="O que fazer">

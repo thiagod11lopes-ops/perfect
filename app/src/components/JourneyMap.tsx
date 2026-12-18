@@ -477,15 +477,32 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
     }
   }, [zoneH])
 
+  // Ao entrar no mapa (e ao mudar o dia), centraliza a semana atual na tela do celular.
   useEffect(() => {
-    const id = window.setTimeout(() => {
-      const zone = currentRef.current?.closest('.journey-zone')
-      ;(zone ?? currentRef.current)?.scrollIntoView({ block: 'start', behavior: 'auto' })
-      // Garante o rótulo da semana atual mesmo se o scroll inicial ainda estiver no topo (semana 4).
+    let cancelled = false
+    const centerCurrentWeek = () => {
+      if (cancelled) return
+      const scroller = rootRef.current?.closest('.mobile-main, .main') as HTMLElement | null
+      const zone = currentRef.current?.closest('.journey-zone') as HTMLElement | null
+      const target = zone ?? currentRef.current
+      if (!scroller || !target) return
+      const sRect = scroller.getBoundingClientRect()
+      const tRect = target.getBoundingClientRect()
+      const delta = tRect.top - sRect.top - (sRect.height - tRect.height) / 2
+      scroller.scrollTo({ top: Math.max(0, scroller.scrollTop + delta), behavior: 'auto' })
       setViewWeek(weekOfDay(ctx.day))
-    }, 160)
-    return () => window.clearTimeout(id)
-  }, [ctx.day])
+    }
+    // Duplo rAF + timeout: espera layout/altura da zona estabilizar no mobile.
+    const raf = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(centerCurrentWeek)
+    })
+    const id = window.setTimeout(centerCurrentWeek, 180)
+    return () => {
+      cancelled = true
+      window.cancelAnimationFrame(raf)
+      window.clearTimeout(id)
+    }
+  }, [ctx.day, zoneH])
 
   const waterPct = useMemo(() => {
     const goal = waterMissionGoalMl(parseWeightKg(state.profile.weight))

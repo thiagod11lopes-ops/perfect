@@ -78,6 +78,7 @@ import {
 } from '../data/waterMission'
 import {
   addDays,
+  dateForChallengeDay,
   devSimulatedChallengeDateKey,
   minutesToDevClockTime,
   normalizeClockTimeWithSeconds,
@@ -182,6 +183,7 @@ const initialState: AppState = {
   coins: 0,
   coinEconomyVersion: COIN_ECONOMY_VERSION,
   devMode: false,
+  devForceAnyCard: false,
   devDay: 1,
   devTime: '08:00:00',
   devClockAnchoredAt: Date.now(),
@@ -760,6 +762,21 @@ type Action =
   | { type: 'SET_DEV_CLOCK'; day?: number; time?: string; pause?: boolean }
   | { type: 'SET_DEV_CLOCK_PAUSED'; paused: boolean; day?: number; time?: string }
   | { type: 'SET_DEV_COINS'; coins: number }
+  | { type: 'SET_DEV_FORCE_ANY_CARD'; enabled: boolean }
+  | {
+      type: 'DEV_FORCE_COMPLETE_CARD'
+      dateKey: string
+      challengeId: string
+      aiMessage?: string
+    }
+  | {
+      type: 'DEV_FORCE_LOSE_CARD'
+      dateKey: string
+      challengeId: string
+      aiMessage?: string
+    }
+  /** Zera progresso DEV (cartas/dias). Moedas do saldo permanecem. week 1–4 ou omitido = geral. */
+  | { type: 'DEV_RESET_PROGRESS'; week?: 1 | 2 | 3 | 4 }
   | { type: 'DEV_RESTART_CHALLENGE' }
   | {
       type: 'DEV_SIMULATE_ROUTINE_OUTCOMES'
@@ -1005,6 +1022,7 @@ function reduceCore(state: AppState, action: Action): AppState {
         ],
         weightFinal: '',
         devMode: false,
+        devForceAnyCard: false,
         devDay: 1,
         devTime: '08:00:00',
         devClockAnchoredAt: Date.now(),
@@ -1433,6 +1451,7 @@ function reduceCore(state: AppState, action: Action): AppState {
         coins: 0,
         coinEconomyVersion: COIN_ECONOMY_VERSION,
         devMode: false,
+        devForceAnyCard: false,
         devDay: 1,
         devTime: '08:00:00',
         devClockAnchoredAt: Date.now(),
@@ -1494,6 +1513,7 @@ function reduceCore(state: AppState, action: Action): AppState {
         coins,
         coinEconomyVersion: COIN_ECONOMY_VERSION,
         devMode: true,
+        devForceAnyCard: false,
         devDay: day,
         devTime: time,
         devClockAnchoredAt: Date.now(),
@@ -1514,6 +1534,140 @@ function reduceCore(state: AppState, action: Action): AppState {
         pendingWeek1RestartAfterDateKey: null,
         challengeFinalePending: null,
         challengeFinaleAwaitingCoins: false,
+      }
+    }
+    case 'SET_DEV_FORCE_ANY_CARD': {
+      if (!state.devMode) return state
+      return { ...state, devForceAnyCard: Boolean(action.enabled) }
+    }
+    case 'DEV_FORCE_COMPLETE_CARD': {
+      if (!state.devMode || !state.devForceAnyCard) return state
+      const queue = state.dayQueues[action.dateKey]
+      if (!queue) return state
+      const i = queue.cards.findIndex((c) => c.challengeId === action.challengeId)
+      if (i < 0) return state
+      const card = queue.cards[i]
+      const alreadyDone = card.status === 'completed'
+      const waterGain = alreadyDone ? 0 : (card.waterMl ?? 0)
+      const fromWater = waterMlFromQueue(queue)
+      const toWater = fromWater + waterGain
+      const waterGoalMl = waterMissionGoalMl(parseWeightKg(state.profile.weight))
+      const bonus =
+        !alreadyDone &&
+        waterGain > 0 &&
+        waterGoalMl != null &&
+        crossedWaterMissionGoal(fromWater, toWater, waterGoalMl)
+          ? WATER_MISSION_BONUS_COINS
+          : 0
+      const earned = alreadyDone
+        ? 0
+        : roundCoinsNearest10(Math.max(0, card.coins) + bonus)
+      const msg =
+        action.aiMessage ??
+        (alreadyDone
+          ? card.aiMessage || 'Concluída (admin).'
+          : bonus > 0
+            ? `Concluída (admin). · Meta de água do dia! +${bonus} moedas extras.`
+            : 'Concluída (admin).')
+      const cards = queue.cards.map((c, idx) =>
+        idx === i
+          ? {
+              ...c,
+              status: 'completed' as const,
+              aiMessage: msg,
+              coinsAwarded: alreadyDone ? c.coinsAwarded : earned,
+              deadlineAt: null,
+              pendingVerification: undefined,
+              captureGraceUntil: undefined,
+              ...(isGameCard(c)
+                ? { gamePlayEpoch: state.devGameCardReplayEpoch }
+                : {}),
+            }
+          : c,
+      )
+      const day = state.daily[action.dateKey] ?? emptyDay()
+      const mealKey = mealKeyFromChallengeId(card.challengeId)
+      const dayChanged = waterGain > 0 || isMainWorkoutCard(card) || mealKey != null
+      const nextDay = {
+        ...day,
+        ...(waterGain > 0 ? { waterMl: Math.max(day.waterMl, toWater) } : {}),
+        ...(isMainWorkoutCard(card) ? { workoutDone: true } : {}),
+        ...(mealKey ? { meals: { ...day.meals, [mealKey]: true } } : {}),
+      }
+      return {
+        ...state,
+        coins: state.coins + earned,
+        dayQueues: { ...state.dayQueues, [action.dateKey]: { ...queue, cards } },
+        daily: dayChanged
+          ? { ...state.daily, [action.dateKey]: nextDay }
+          : state.daily,
+      }
+    }
+    case 'DEV_FORCE_LOSE_CARD': {
+      if (!state.devMode || !state.devForceAnyCard) return state
+      const queue = state.dayQueues[action.dateKey]
+      if (!queue) return state
+      const i = queue.cards.findIndex((c) => c.challengeId === action.challengeId)
+      if (i < 0) return state
+      const card = queue.cards[i]
+      if (card.status === 'expired') return state
+      // Não remove moedas já ganhas no saldo — só marca a carta como perdida.
+      const cards = queue.cards.map((c, idx) =>
+        idx === i
+          ? {
+              ...expireCard(c),
+              aiMessage: action.aiMessage ?? 'Perdida (admin).',
+              // Mantém registro de quanto já tinha sido creditado (saldo não é revertido).
+              coinsAwarded: c.status === 'completed' ? c.coinsAwarded : 0,
+            }
+          : c,
+      )
+      return {
+        ...state,
+        dayQueues: { ...state.dayQueues, [action.dateKey]: { ...queue, cards } },
+      }
+    }
+    case 'DEV_RESET_PROGRESS': {
+      if (!state.devMode) return state
+      const week = action.week
+      const failed = failedDateKeys(state.dayQueues)
+      const days =
+        week == null
+          ? Array.from({ length: 28 }, (_, i) => i + 1)
+          : Array.from({ length: 7 }, (_, i) => (week - 1) * 7 + i + 1)
+      const keys = new Set(
+        days.map((d) => toISODate(dateForChallengeDay(state.startDate, d, failed))),
+      )
+      const dayQueues = { ...state.dayQueues }
+      const daily = { ...state.daily }
+      const starCardsRevealed = { ...state.starCardsRevealed }
+      const devDayQueueSealed = { ...state.devDayQueueSealed }
+      for (const key of keys) {
+        delete dayQueues[key]
+        delete daily[key]
+        delete starCardsRevealed[key]
+        delete devDayQueueSealed[key]
+      }
+      const shopping =
+        week == null
+          ? {}
+          : Object.fromEntries(
+              Object.entries(state.shopping).filter(([k]) => k !== String(week)),
+            )
+      return {
+        ...state,
+        dayQueues,
+        daily,
+        starCardsRevealed,
+        devDayQueueSealed,
+        shopping,
+        pendingWeek1RestartAfterDateKey:
+          week == null || week === 1 ? null : state.pendingWeek1RestartAfterDateKey,
+        challengeFinalePending:
+          week == null || week === 4 ? null : state.challengeFinalePending,
+        challengeFinaleAwaitingCoins:
+          week == null || week === 4 ? false : state.challengeFinaleAwaitingCoins,
+        // Moedas do saldo permanecem (ganhos de cartas concluídas não são desfeitos).
       }
     }
     case 'SET_DEV_CLOCK': {
@@ -1913,6 +2067,7 @@ function reduceCore(state: AppState, action: Action): AppState {
       return {
         ...state,
         devMode: false,
+        devForceAnyCard: false,
         dayQueues: {},
       }
     default:
@@ -2099,6 +2254,7 @@ function migrateState(raw: Partial<AppState> & { challengeProofs?: unknown }): A
     workoutLoads: normalizeWorkoutLoads(raw.workoutLoads),
     profile: { ...emptyProfile, ...(raw.profile ?? {}) },
     devMode: Boolean(raw.devMode),
+    devForceAnyCard: Boolean(raw.devMode) && Boolean(raw.devForceAnyCard),
     devDay: typeof raw.devDay === 'number' ? Math.min(28, Math.max(1, raw.devDay)) : 1,
     devTime:
       typeof raw.devTime === 'string' && raw.devTime

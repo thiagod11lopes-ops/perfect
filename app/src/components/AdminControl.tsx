@@ -47,6 +47,7 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
   const [startCoins, setStartCoins] = useState(0)
   const [amount, setAmount] = useState('100')
   const [message, setMessage] = useState('')
+  const [resetWeek, setResetWeek] = useState<1 | 2 | 3 | 4>(1)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -188,6 +189,73 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
               </div>
               <button type="button" className="btn btn-ghost" data-admin-clock-toggle onClick={toggleDevClock}>
                 {clockPaused ? 'Continuar relógio' : 'Pausar relógio'}
+              </button>
+            </div>
+            <div className="card soft stack-sm" data-admin="force-card">
+              <label className="admin-check" htmlFor="admin-force-any-card">
+                <input
+                  id="admin-force-any-card"
+                  type="checkbox"
+                  checked={state.devForceAnyCard}
+                  onChange={(e) =>
+                    dispatch({ type: 'SET_DEV_FORCE_ANY_CARD', enabled: e.target.checked })
+                  }
+                />
+                <span>
+                  Permitir virar qualquer carta
+                  <small className="muted">
+                    {' '}
+                    — no topo da carta: concluir ou perder na hora (qualquer dia/horário)
+                  </small>
+                </span>
+              </label>
+            </div>
+            <div className="card soft stack-sm" data-admin="reset">
+              <p className="eyebrow" style={{ margin: 0 }}>Reset de progresso</p>
+              <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
+                Zera cartas/dias como se não tivesse jogado. Moedas do saldo permanecem.
+              </p>
+              <div className="form-row" style={{ alignItems: 'end' }}>
+                <div className="field">
+                  <label htmlFor="admin-reset-week">Semana</label>
+                  <select
+                    id="admin-reset-week"
+                    value={resetWeek}
+                    onChange={(e) => setResetWeek(Number(e.target.value) as 1 | 2 | 3 | 4)}
+                  >
+                    <option value={1}>1 · Aquecimento</option>
+                    <option value={2}>2 · Nutrição</option>
+                    <option value={3}>3 · Força</option>
+                    <option value={4}>4 · Arena</option>
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  data-admin-reset-week
+                  onClick={() => {
+                    resetWeekUnlockCelebrationState(0)
+                    dispatch({ type: 'DEV_RESET_PROGRESS', week: resetWeek })
+                    setMessage(`Semana ${resetWeek} resetada (moedas mantidas).`)
+                  }}
+                >
+                  Resetar semana
+                </button>
+              </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-block"
+                data-admin-reset-all
+                onClick={() => {
+                  if (!window.confirm('Resetar todo o progresso do modo teste? As moedas do saldo ficam.')) {
+                    return
+                  }
+                  resetWeekUnlockCelebrationState(0)
+                  dispatch({ type: 'DEV_RESET_PROGRESS' })
+                  setMessage('Progresso geral resetado (moedas mantidas).')
+                }}
+              >
+                Reset geral
               </button>
             </div>
             <details className="card soft stack-sm">

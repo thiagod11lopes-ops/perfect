@@ -215,6 +215,11 @@ export interface AppState {
   coinEconomyVersion: number
   /** Modo desenvolvimento: simula participante nos 28 dias. */
   devMode: boolean
+  /**
+   * DEV: permite virar qualquer carta e forçar concluir/perder
+   * (só vale com modo teste ligado).
+   */
+  devForceAnyCard: boolean
   /** Dia do desafio (1–28) no modo desenvolvimento. */
   devDay: number
   /** Horário-base simulado HH:MM:SS no modo desenvolvimento (âncora). */

@@ -17,12 +17,14 @@ import type { NeonophisCompletePayload } from './NeonophisEmbed'
 import { formatCoins } from '../utils/format'
 import { PageCoinsChip } from './CoinsDisplay'
 import { DayChallengeBackArt } from './DayChallengeBackArt'
+import { AdminForceCardBar } from './AdminForceCardBar'
 
 type GameCardModalProps = {
   card: DayCard
   index: number
   locked: boolean
   busy?: boolean
+  adminForce?: { onComplete: () => void; onLose: () => void } | null
   balance: number
   /** Remonta roleta ao mudar relógio DEV / status da carta. */
   playSessionKey: string
@@ -58,6 +60,7 @@ export function GameCardModal({
   index,
   locked,
   busy = false,
+  adminForce = null,
   balance,
   playSessionKey,
   devGameCardReplayEpoch,
@@ -339,6 +342,13 @@ export function GameCardModal({
             </>
           )}
         </header>
+        {adminForce ? (
+          <AdminForceCardBar
+            disabled={modalBusy}
+            onLose={adminForce.onLose}
+            onComplete={adminForce.onComplete}
+          />
+        ) : null}
 
         <div className="game-card-modal-body game-card-modal-body--game">
           <DayGameEmbed
