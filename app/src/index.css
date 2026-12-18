@@ -17078,8 +17078,8 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: max(100cqw, calc(100cqh * 0.6667));
-  aspect-ratio: 576 / 864;
+  width: max(100cqw, calc(100cqh * 0.5625));
+  aspect-ratio: 576 / 1024;
   background-repeat: no-repeat;
   background-size: 100% 100%;
 }
@@ -17280,8 +17280,8 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 
 .journey-node {
   position: relative;
-  width: 54px;
-  height: 54px;
+  width: 62px;
+  height: 62px;
   border-radius: 50%;
   border: none;
   padding: 0;

@@ -9,6 +9,7 @@ import arenaArt from '../assets/journey/phase1-week4.webp'
 import {
   MAPPED_PHASE,
   PHASE1_ZONES,
+  ZONE_ART_NODES,
   ZONE_ART_PATHS,
   ZONE_ASPECT,
   dayDateKey,
@@ -405,6 +406,25 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
       PHASE1_ZONES.map((zone) => {
         const path = ZONE_ART_PATHS[zone.id] ?? placeholderPath(zone.week)
         const cum = cumLengths(path)
+        const fixed = ZONE_ART_NODES[zone.id]
+        // Com arte marcada: anilhas exatamente sobre os números 1–7 da imagem.
+        if (fixed && fixed.length === 7) {
+          const ts = fixed.map((_, i) => {
+            const pt = fixed[i]
+            // t ≈ posição no comprimento da pista (nós = índices 1..7 do path)
+            let best = 0
+            let bestD = Infinity
+            for (let pi = 0; pi < path.length; pi += 1) {
+              const d = Math.hypot(path[pi].x - pt.x, path[pi].y - pt.y)
+              if (d < bestD) {
+                bestD = d
+                best = pi
+              }
+            }
+            return cum[best] / (cum[cum.length - 1] || 1)
+          })
+          return { zone, path, cum, nodes: [...fixed], ts, art: ZONE_ART[zone.id] }
+        }
         const ts = nodeTs(path, cum, zoneW, zoneH)
         const nodes = ts.map((t) => pointAt(path, cum, t))
         return { zone, path, cum, nodes, ts, art: ZONE_ART[zone.id] }

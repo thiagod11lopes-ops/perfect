@@ -134,92 +134,70 @@ export interface ZonePt {
 }
 
 /**
- * Pista dos dias: entra/sai perto do centro para continuidade entre semanas,
- * mas com amplitude baixa (~44–56%) para ficar no chão livre entre aparelhos
- * — sem atravessar racks, mesas, esteiras etc.
+ * 7 marcas numeradas já pintadas em cada arte (baixo→topo).
+ * As anilhas do app cobrem exatamente esses pontos.
  */
-export const WEEK1_ART_PATH: readonly ZonePt[] = [
-  { x: 50.0, y: 98.5 },
-  { x: 50.0, y: 93.0 },
-  { x: 52.0, y: 87.0 },
-  { x: 54.5, y: 81.0 },
-  { x: 55.5, y: 75.0 },
-  { x: 53.5, y: 69.0 },
-  { x: 50.0, y: 63.0 },
-  { x: 46.5, y: 57.0 },
-  { x: 44.5, y: 51.0 },
-  { x: 46.0, y: 45.0 },
-  { x: 49.5, y: 39.0 },
-  { x: 53.5, y: 33.0 },
-  { x: 55.0, y: 27.0 },
-  { x: 53.0, y: 21.0 },
-  { x: 50.5, y: 15.0 },
-  { x: 50.0, y: 9.0 },
-  { x: 50.0, y: 4.0 },
-  { x: 50.0, y: 2.0 },
+export const WEEK1_ART_NODES: readonly ZonePt[] = [
+  { x: 50.1, y: 90.5 },
+  { x: 75.4, y: 75.7 },
+  { x: 24.2, y: 56.9 },
+  { x: 50.4, y: 47.3 },
+  { x: 74.1, y: 38.7 },
+  { x: 27.3, y: 21.9 },
+  { x: 49.9, y: 9.7 },
 ]
 
-/** Nutrição: corredor laranja central; desvia de geladeiras/mesas nas laterais. */
-export const NUTRITION_ART_PATH: readonly ZonePt[] = [
-  { x: 50.0, y: 98.5 },
-  { x: 50.0, y: 93.0 },
-  { x: 48.0, y: 87.0 },
-  { x: 46.0, y: 80.0 },
-  { x: 47.5, y: 73.0 },
-  { x: 51.0, y: 66.0 },
-  { x: 54.0, y: 59.0 },
-  { x: 53.0, y: 52.0 },
-  { x: 49.0, y: 45.0 },
-  { x: 46.5, y: 38.0 },
-  { x: 48.0, y: 31.0 },
-  { x: 51.5, y: 24.0 },
-  { x: 52.5, y: 17.0 },
-  { x: 50.5, y: 10.0 },
-  { x: 50.0, y: 4.0 },
-  { x: 50.0, y: 2.0 },
+/** Nutrição: marcas 1–7 lidas na grade da arte. */
+export const NUTRITION_ART_NODES: readonly ZonePt[] = [
+  { x: 50.0, y: 92.0 },
+  { x: 73.0, y: 78.0 },
+  { x: 28.0, y: 65.0 },
+  { x: 50.0, y: 46.0 },
+  { x: 72.0, y: 29.0 },
+  { x: 27.0, y: 19.0 },
+  { x: 50.0, y: 8.0 },
 ]
 
-/** Força: corredor entre racks; evita bancos que avançam para o centro. */
-export const STRENGTH_ART_PATH: readonly ZonePt[] = [
-  { x: 50.0, y: 98.5 },
-  { x: 50.0, y: 93.0 },
-  { x: 51.5, y: 87.0 },
-  { x: 53.5, y: 80.0 },
-  { x: 52.0, y: 73.0 },
-  { x: 48.5, y: 66.0 },
-  { x: 46.0, y: 59.0 },
-  { x: 47.5, y: 52.0 },
-  { x: 51.0, y: 45.0 },
-  { x: 54.0, y: 38.0 },
-  { x: 53.0, y: 31.0 },
-  { x: 50.0, y: 24.0 },
-  { x: 48.5, y: 17.0 },
-  { x: 49.5, y: 10.0 },
-  { x: 50.0, y: 4.0 },
-  { x: 50.0, y: 2.0 },
+export const STRENGTH_ART_NODES: readonly ZonePt[] = [
+  { x: 50.1, y: 89.5 },
+  { x: 72.1, y: 73.7 },
+  { x: 44.2, y: 58.0 },
+  { x: 40.2, y: 42.4 },
+  { x: 71.8, y: 33.7 },
+  { x: 54.6, y: 23.0 },
+  { x: 50.0, y: 11.2 },
 ]
 
-/** Arena: passa pelos vãos entre rigs/cones, sem cruzar plataformas. */
-export const ARENA_ART_PATH: readonly ZonePt[] = [
-  { x: 50.0, y: 98.5 },
-  { x: 49.0, y: 93.0 },
-  { x: 46.5, y: 86.0 },
-  { x: 45.0, y: 79.0 },
-  { x: 47.5, y: 72.0 },
-  { x: 51.5, y: 65.0 },
-  { x: 54.5, y: 58.0 },
-  { x: 53.0, y: 51.0 },
-  { x: 48.5, y: 44.0 },
-  { x: 45.5, y: 37.0 },
-  { x: 47.0, y: 30.0 },
-  { x: 51.0, y: 23.0 },
-  { x: 53.5, y: 16.0 },
-  { x: 51.5, y: 10.0 },
-  { x: 50.0, y: 4.0 },
-  { x: 50.0, y: 2.0 },
+/** Arena: marcas 1–7 lidas na grade da arte (ordem baixo→topo). */
+export const ARENA_ART_NODES: readonly ZonePt[] = [
+  { x: 48.0, y: 93.0 },
+  { x: 65.0, y: 82.0 },
+  { x: 28.0, y: 67.0 },
+  { x: 68.0, y: 52.0 },
+  { x: 32.0, y: 38.0 },
+  { x: 66.0, y: 23.0 },
+  { x: 50.0, y: 13.0 },
 ]
 
-/** Traçado por semana — alinhado aos vãos livres de cada arte. */
+export const ZONE_ART_NODES: Partial<Record<ZoneId, readonly ZonePt[]>> = {
+  warmup: WEEK1_ART_NODES,
+  nutrition: NUTRITION_ART_NODES,
+  strength: STRENGTH_ART_NODES,
+  arena: ARENA_ART_NODES,
+}
+
+/** Pista = marcas + pontas (entrada/saída) para o rastro de progresso. */
+function pathFromNodes(nodes: readonly ZonePt[]): ZonePt[] {
+  const first = nodes[0]
+  const last = nodes[nodes.length - 1]
+  return [{ x: first.x, y: 98.5 }, ...nodes, { x: last.x, y: 2.0 }]
+}
+
+export const WEEK1_ART_PATH: readonly ZonePt[] = pathFromNodes(WEEK1_ART_NODES)
+export const NUTRITION_ART_PATH: readonly ZonePt[] = pathFromNodes(NUTRITION_ART_NODES)
+export const STRENGTH_ART_PATH: readonly ZonePt[] = pathFromNodes(STRENGTH_ART_NODES)
+export const ARENA_ART_PATH: readonly ZonePt[] = pathFromNodes(ARENA_ART_NODES)
+
 export const ZONE_ART_PATHS: Partial<Record<ZoneId, readonly ZonePt[]>> = {
   warmup: WEEK1_ART_PATH,
   nutrition: NUTRITION_ART_PATH,
@@ -228,4 +206,4 @@ export const ZONE_ART_PATHS: Partial<Record<ZoneId, readonly ZonePt[]>> = {
 }
 
 /** Proporção (largura / altura) da arte de cada semana. */
-export const ZONE_ASPECT = 576 / 864
+export const ZONE_ASPECT = 576 / 1024
