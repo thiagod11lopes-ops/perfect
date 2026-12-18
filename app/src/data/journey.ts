@@ -1,5 +1,6 @@
 import { dateForChallengeDay, toISODate } from '../utils/dates'
 import type { DayQueue } from './types'
+import manualPaths from './journey-manual-paths-smooth.json'
 
 /** Jornada completa: 13 fases de 28 dias (364 dias). Só a fase 1 tem mapa por enquanto. */
 export interface JourneyPhase {
@@ -188,17 +189,20 @@ export const ZONE_ART_NODES: Partial<Record<ZoneId, readonly ZonePt[]>> = {
   arena: ARENA_ART_NODES,
 }
 
-/** Pista = marcas + pontas (entrada/saída) para o rastro de progresso. */
-function pathFromNodes(nodes: readonly ZonePt[]): ZonePt[] {
-  const first = nodes[0]
-  const last = nodes[nodes.length - 1]
-  return [{ x: first.x, y: 98.5 }, ...nodes, { x: last.x, y: 2.0 }]
+/** Pista oficial = traçado manual suavizado (journey-manual-paths-smooth.json). */
+function ensurePathTips(pts: readonly ZonePt[]): ZonePt[] {
+  if (pts.length < 2) return [...pts]
+  const out = pts.map((p) => ({ x: p.x, y: p.y }))
+  if (out[0].y < 97) out.unshift({ x: out[0].x, y: 98.5 })
+  const last = out[out.length - 1]
+  if (last.y > 3) out.push({ x: last.x, y: 2.0 })
+  return out
 }
 
-export const WEEK1_ART_PATH: readonly ZonePt[] = pathFromNodes(WEEK1_ART_NODES)
-export const NUTRITION_ART_PATH: readonly ZonePt[] = pathFromNodes(NUTRITION_ART_NODES)
-export const STRENGTH_ART_PATH: readonly ZonePt[] = pathFromNodes(STRENGTH_ART_NODES)
-export const ARENA_ART_PATH: readonly ZonePt[] = pathFromNodes(ARENA_ART_NODES)
+export const WEEK1_ART_PATH: readonly ZonePt[] = ensurePathTips(manualPaths.paths.warmup)
+export const NUTRITION_ART_PATH: readonly ZonePt[] = ensurePathTips(manualPaths.paths.nutrition)
+export const STRENGTH_ART_PATH: readonly ZonePt[] = ensurePathTips(manualPaths.paths.strength)
+export const ARENA_ART_PATH: readonly ZonePt[] = ensurePathTips(manualPaths.paths.arena)
 
 export const ZONE_ART_PATHS: Partial<Record<ZoneId, readonly ZonePt[]>> = {
   warmup: WEEK1_ART_PATH,
