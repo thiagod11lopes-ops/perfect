@@ -591,8 +591,8 @@ function zoneTrailEndDay(zoneWeek: number, currentDay: number): number {
 }
 
 /**
- * Traço de progresso na zona: segue a pista até o dia atual / liberado / fim,
- * e conecta a costura (y=100 ↔ y=0) quando a semana seguinte já foi liberada.
+ * Traço de progresso na zona: segue a pista até o dia atual / liberado.
+ * Entre semanas: ligação direta dia7 → costura → dia1 (sem seguir a pista até a ponta).
  */
 function progressTrailPoints(
   path: readonly ZonePt[],
@@ -602,8 +602,8 @@ function progressTrailPoints(
   currentDay: number,
   /** Durante o draw: para o rastro base antes do segmento animado. */
   holdBeforeDay: number | null = null,
-  /** X da entrada da próxima semana — alinha a ponta na costura. */
-  nextEntranceX: number | null = null,
+  /** X do dia 1 da próxima semana — ligação direta na costura. */
+  nextDay1X: number | null = null,
 ): ZonePt[] {
   const firstDay = (zoneWeek - 1) * 7 + 1
   const lastDay = zoneWeek * 7
@@ -613,11 +613,11 @@ function progressTrailPoints(
   }
   if (endDay < firstDay || path.length < 2) return []
 
-  const first = path[0]
-  const last = path[path.length - 1]
   const tDay1 = ts[0] ?? 0
+  const tDay7 = ts[6] ?? 1
+  const day1Pt = pointAt(path, cum, tDay1)
+  const day7Pt = pointAt(path, cum, tDay7)
   const nextFirstDay = lastDay + 1
-  // Próxima semana liberada → completa do dia 7 até o topo (costura), senão fica o buraco.
   const nextWeekOpen =
     zoneWeek < 4 &&
     (currentDay > lastDay ||
@@ -627,12 +627,10 @@ function progressTrailPoints(
   let pts: ZonePt[]
 
   if (endDay > lastDay || (nextWeekOpen && endDay >= lastDay)) {
-    // Semana fechada / portão aberto: dia 1 → saída na costura (y=0).
-    pts = pathBetween(path, cum, tDay1, 1)
-    const exitX = nextEntranceX ?? last.x
-    const tip = pts[pts.length - 1]
-    if (!tip || tip.y > 0.15) pts = [...pts, { x: exitX, y: 0 }]
-    else pts = [...pts.slice(0, -1), { x: exitX, y: 0 }]
+    // Dia 1 → dia 7 na pista, depois reta direta até a costura (alinhada ao dia 1 de cima).
+    pts = pathBetween(path, cum, tDay1, tDay7)
+    const bridgeX = nextDay1X ?? day7Pt.x
+    pts = [...pts, { x: bridgeX, y: 0 }]
   } else {
     const local = Math.min(6, Math.max(0, endDay - firstDay))
     // Dia 1: sem traço vindo de baixo. A partir do dia 2: dia1 → atual.
@@ -640,14 +638,13 @@ function progressTrailPoints(
     else pts = pathBetween(path, cum, tDay1, ts[local] ?? tDay1)
   }
 
-  // Entrada pela base quando a semana de baixo já liga na costura.
+  // Semana de cima: reta direta da costura até o dia 1 (sem desvio pela ponta da pista).
   const prevLast = (zoneWeek - 1) * 7
   if (zoneWeek > 1 && endDay >= firstDay && currentDay >= prevLast) {
-    const seam = { x: first.x, y: 100 }
+    const seam = { x: day1Pt.x, y: 100 }
     if (pts.length === 0) {
-      // No dia 1 da semana: só a costura curta até a anilha 1.
-      pts = [seam, pointAt(path, cum, tDay1)]
-    } else if (Math.abs(pts[0].y - 100) > 0.5 || Math.abs(pts[0].x - first.x) > 0.5) {
+      pts = [seam, day1Pt]
+    } else if (Math.abs(pts[0].y - 100) > 0.5 || Math.abs(pts[0].x - day1Pt.x) > 0.5) {
       pts = [seam, ...pts]
     }
   }
@@ -667,16 +664,14 @@ function unlockSegmentPoints(
   const lastDay = zoneWeek * 7
   if (toDay < firstDay || toDay > lastDay || path.length < 2) return []
   const localTo = toDay - firstDay
-  const tTo = ts[localTo] ?? 0
   if (localTo === 0) {
-    // 1º dia da semana: costura → anilha 1.
+    // 1º dia da semana: ligação direta costura → anilha 1.
     if (zoneWeek === 1) return []
-    return [
-      { x: path[0].x, y: 100 },
-      pointAt(path, cum, ts[0] ?? 0),
-    ]
+    const day1 = pointAt(path, cum, ts[0] ?? 0)
+    return [{ x: day1.x, y: 100 }, day1]
   }
   const tFrom = ts[localTo - 1] ?? 0
+  const tTo = ts[localTo] ?? 0
   return pathBetween(path, cum, tFrom, tTo)
 }
 
@@ -1192,10 +1187,9 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
           const locked = zone.week > unlockedWeek
           const firstDay = (zone.week - 1) * 7 + 1
           const nextZone = PHASE1_ZONES.find((z) => z.week === zone.week + 1)
-          const nextPath = nextZone
-            ? (ZONE_ART_PATHS[nextZone.id] ?? null)
+          const nextDay1X = nextZone
+            ? (ZONE_ART_NODES[nextZone.id]?.[0]?.x ?? null)
             : null
-          const nextEntranceX = nextPath?.[0]?.x ?? null
           const trail = progressTrailPoints(
             path,
             cum,
@@ -1203,7 +1197,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
             zone.week,
             currentDay,
             pathRevealDay,
-            nextEntranceX,
+            nextDay1X,
           )
           const trailD = trail.length > 1 ? progressRoadPath(trail) : ''
           const revealPts =
