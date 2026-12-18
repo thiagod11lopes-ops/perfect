@@ -17054,14 +17054,14 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   z-index: 2;
 }
 
-/* Cerca opção D: painéis hex + portão de energia na pista. */
+/* Portão opção B: arco túnel + cadeado; laterais hex mais baixas. */
 .journey-fence {
   position: absolute;
   left: 0;
   right: 0;
   top: 0;
   z-index: 4;
-  height: 64px;
+  height: 108px;
   display: grid;
   place-items: center;
   pointer-events: none;
@@ -17070,21 +17070,25 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   background: linear-gradient(
     180deg,
     transparent 0%,
-    rgba(6, 6, 10, 0.45) 28%,
-    rgba(6, 6, 10, 0.55) 72%,
+    rgba(6, 6, 10, 0.4) 22%,
+    rgba(6, 6, 10, 0.55) 78%,
     transparent 100%
   );
 }
 
 .journey-fence-svg {
   width: 100%;
-  height: 64px;
+  height: 108px;
   overflow: visible;
   filter: drop-shadow(0 0 8px rgba(255, 150, 40, 0.55)) drop-shadow(0 0 18px rgba(240, 100, 0, 0.35));
 }
 
 .journey-fence-lock {
-  filter: drop-shadow(0 0 6px rgba(255, 170, 60, 0.85));
+  filter: drop-shadow(0 0 10px rgba(255, 180, 60, 0.95)) drop-shadow(0 0 4px rgba(255, 220, 140, 0.7));
+}
+
+.journey-fence-arch {
+  filter: drop-shadow(0 0 10px rgba(255, 150, 40, 0.45));
 }
 
 .journey-fence-beams {
