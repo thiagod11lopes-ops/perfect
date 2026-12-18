@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { resetDayUnlockState } from '../data/dayUnlockCelebrate'
 import { resetGateUnlockState } from '../data/gateUnlockCelebrate'
 import { resetWeekUnlockCelebrationState } from '../data/weekUnlockCelebrate'
 import { useAppClock } from '../hooks/useAppClock'
@@ -73,6 +74,7 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
     const safeCoins = Math.max(0, Math.floor(Number(startCoins) || 0))
     resetWeekUnlockCelebrationState(0)
     resetGateUnlockState()
+    resetDayUnlockState()
     dispatch({ type: 'LOAD_DEV_MODE', day: safeDay, time: time || '08:00:00', coins: safeCoins })
     alignDisplayWithAppWallet(safeCoins)
     setMessage('')
@@ -82,6 +84,7 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
     const real = loadRealSnapshot()
     resetWeekUnlockCelebrationState(0)
     resetGateUnlockState()
+    resetDayUnlockState()
     if (real) dispatch({ type: 'RESTORE_STATE', state: real })
     else dispatch({ type: 'EXIT_DEV_MODE' })
     clearRealSnapshot()
@@ -239,6 +242,7 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
                   onClick={() => {
                     resetWeekUnlockCelebrationState(0)
                     resetGateUnlockState()
+                    resetDayUnlockState()
                     dispatch({ type: 'DEV_RESET_PROGRESS', week: resetWeek })
                     setMessage(`Semana ${resetWeek} resetada (moedas mantidas).`)
                   }}
@@ -256,6 +260,7 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
                   }
                   resetWeekUnlockCelebrationState(0)
                   resetGateUnlockState()
+                  resetDayUnlockState()
                   dispatch({ type: 'DEV_RESET_PROGRESS' })
                   setMessage('Progresso geral resetado (moedas mantidas).')
                 }}

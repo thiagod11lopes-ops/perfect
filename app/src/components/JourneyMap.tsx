@@ -30,6 +30,14 @@ import {
   waterMlFromQueue,
 } from '../data/waterMission'
 import { isGateOpen, subscribeGateUnlock } from '../data/gateUnlockCelebrate'
+import {
+  isDayNodeUnlocked,
+  markDayUnlockDone,
+  peekDayUnlock,
+  shiftDayUnlock,
+  subscribeDayUnlock,
+} from '../data/dayUnlockCelebrate'
+import { DayUnlockCelebration } from './DayUnlockCelebration'
 import { useAppClock } from '../hooks/useAppClock'
 import { useApp } from '../store/AppContext'
 import { formatCoins } from '../utils/format'
@@ -445,7 +453,25 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
   const [zoneW, setZoneW] = useState(() => (typeof window === 'undefined' ? 390 : window.innerWidth))
   const [viewWeek, setViewWeek] = useState<number>(() => weekOfDay(ctx.day))
   const [, setGatePulse] = useState(0)
+  const [dayUnlockPulse, setDayUnlockPulse] = useState(0)
+  const [dayUnlockAnim, setDayUnlockAnim] = useState<number | null>(null)
   useEffect(() => subscribeGateUnlock(() => setGatePulse((n) => n + 1)), [])
+  useEffect(() => subscribeDayUnlock(() => setDayUnlockPulse((n) => n + 1)), [])
+
+  // Ao abrir o mapa: animação do cadeado do próximo dia (se a última carta do dia anterior fechou).
+  useEffect(() => {
+    if (dayUnlockAnim != null) return
+    if (!peekDayUnlock()) return
+    const id = window.setTimeout(() => {
+      const next = shiftDayUnlock()
+      if (next != null) {
+        setDayUnlockAnim(next)
+        const el = document.querySelector(`[data-journey-day="${next}"]`)
+        el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      }
+    }, 280)
+    return () => window.clearTimeout(id)
+  }, [dayUnlockAnim, currentDay, dayUnlockPulse])
 
   // Tela cheia: tira o padding do contêiner de rolagem e mede a área visível (sem a barra de abas).
   useEffect(() => {
@@ -874,22 +900,35 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
               {nodes.map((pt, i) => {
                 const day = firstDay + i
                 const st = nodeState(day, currentDay, unlockedWeek)
+                const dayUnlocked = isDayNodeUnlocked(day)
+                const showLock =
+                  st === 'locked' || (st === 'future' && !dayUnlocked)
                 const virada = isViradaDay(day)
                 const r = recaps[day]
                 return (
                   <div
                     key={day}
-                    className="journey-node-wrap"
+                    className={`journey-node-wrap${
+                      dayUnlockAnim === day ? ' is-day-unlocking' : ''
+                    }${dayUnlocked && st === 'future' ? ' is-day-unlocked' : ''}`}
                     style={{ left: `${pt.x}%`, top: `${pt.y}%` }}
                   >
                     <button
                       type="button"
                       ref={st === 'current' ? currentRef : undefined}
-                      className={`journey-node is-anilha is-${st}${virada ? ' is-virada' : ''}`}
-                      data-journey-node={st}
+                      className={`journey-node is-anilha is-${st}${virada ? ' is-virada' : ''}${
+                        dayUnlocked && st === 'future' ? ' is-ready' : ''
+                      }`}
+                      data-journey-node={st === 'future' && dayUnlocked ? 'ready' : st}
                       data-journey-day={day}
                       aria-label={`Dia ${day}${virada ? ', a virada' : ''}${
-                        st === 'locked' ? ', bloqueado' : st === 'current' ? ', hoje' : ''
+                        st === 'locked'
+                          ? ', bloqueado'
+                          : st === 'current'
+                            ? ', hoje'
+                            : dayUnlocked
+                              ? ', liberado'
+                              : ''
                       }`}
                       onClick={() => onNode(day, st)}
                     >
@@ -900,7 +939,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                           <span className="journey-anilha-trophy" aria-hidden>
                             🏆
                           </span>
-                        ) : st === 'locked' || st === 'future' ? (
+                        ) : showLock ? (
                           <AnilhaLock />
                         ) : (
                           <span className="journey-anilha-num">{day}</span>
@@ -926,6 +965,16 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
           completed={celebration.completed}
           total={celebration.total}
           onClose={closeCelebration}
+        />
+      ) : null}
+      {dayUnlockAnim != null ? (
+        <DayUnlockCelebration
+          key={`day-unlock-${dayUnlockAnim}`}
+          day={dayUnlockAnim}
+          onDone={() => {
+            markDayUnlockDone(dayUnlockAnim)
+            setDayUnlockAnim(null)
+          }}
         />
       ) : null}
       {sheet ? (

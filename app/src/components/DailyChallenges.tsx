@@ -44,6 +44,7 @@ import {
   gateWeekForViradaDay,
   queueGateUnlock,
 } from '../data/gateUnlockCelebrate'
+import { queueDayUnlock } from '../data/dayUnlockCelebrate'
 import { isViradaDay } from '../data/journey'
 import { publicUrl } from '../utils/publicUrl'
 import {
@@ -609,10 +610,7 @@ export function DailyChallenges({
     return false
   }
 
-  const maybeQueueGateUnlockAfterCard = (challengeId: string) => {
-    if (!isViradaDay(ctx.day)) return
-    const gate = gateWeekForViradaDay(ctx.day)
-    if (!gate) return
+  const maybeQueueDayClearedUnlocks = (challengeId: string) => {
     const q = state.dayQueues[ctx.dateKey]
     if (!q) return
     const routines = q.cards.filter((c) => !isStarExtraCard(c))
@@ -623,7 +621,13 @@ export function DailyChallenges({
         c.status === 'completed' ||
         c.status === 'expired',
     )
-    if (allSettled) queueGateUnlock(gate)
+    if (!allSettled) return
+    // Próximo dia liberado no mapa (animação ao abrir o mapa).
+    if (ctx.day < 28) queueDayUnlock(ctx.day + 1)
+    // Portão entre semanas na virada (7 / 14 / 21).
+    if (!isViradaDay(ctx.day)) return
+    const gate = gateWeekForViradaDay(ctx.day)
+    if (gate) queueGateUnlock(gate)
   }
 
   const forceCompleteCard = (card: DayCard) => {
@@ -664,7 +668,7 @@ export function DailyChallenges({
       dateKey: ctx.dateKey,
       challengeId: card.challengeId,
     })
-    maybeQueueGateUnlockAfterCard(card.challengeId)
+    maybeQueueDayClearedUnlocks(card.challengeId)
     finishCloseModal()
   }
 
@@ -723,7 +727,8 @@ export function DailyChallenges({
       setCoinCelebrating(true)
     }
     dispatch({ type: 'DEV_FORCE_COMPLETE_ALL_CARDS', dateKey: ctx.dateKey })
-    // Todas as rotinas do dia fecham — libera o portão se for dia de virada.
+    // Dia fechado: libera o próximo no mapa + portão na virada.
+    if (ctx.day < 28) queueDayUnlock(ctx.day + 1)
     const gate = gateWeekForViradaDay(ctx.day)
     if (gate && isViradaDay(ctx.day)) queueGateUnlock(gate)
     finishCloseModal()
@@ -777,7 +782,7 @@ export function DailyChallenges({
       photoDataUrl,
       aiMessage: stampMsg,
     })
-    maybeQueueGateUnlockAfterCard(card.challengeId)
+    maybeQueueDayClearedUnlocks(card.challengeId)
     setCelebration({
       amount: amount + bonus,
       fromBalance,
