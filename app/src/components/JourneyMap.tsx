@@ -720,6 +720,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
   const [dayUnlockAnim, setDayUnlockAnim] = useState<number | null>(null)
   /** Após o cadeado: desenha a linha do dia anterior até o liberado. */
   const [pathRevealDay, setPathRevealDay] = useState<number | null>(null)
+  const [pathRevealPhase, setPathRevealPhase] = useState<'draw' | 'arrive' | null>(null)
   useEffect(() => subscribeGateUnlock(() => setGatePulse((n) => n + 1)), [])
   useEffect(() => subscribeDayUnlock(() => setDayUnlockPulse((n) => n + 1)), [])
 
@@ -738,30 +739,74 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
     return () => window.clearTimeout(id)
   }, [dayUnlockAnim, pathRevealDay, currentDay, dayUnlockPulse])
 
-  // Draw da linha: mede o path e dispara a animação; depois libera o rastro definitivo.
+  // Traço cresce com brilho na ponta; ao chegar, acende o halter.
   useEffect(() => {
-    if (pathRevealDay == null) return
+    if (pathRevealDay == null || pathRevealPhase !== 'draw') return
     const root = rootRef.current
-    const paths = root?.querySelectorAll<SVGPathElement>(
+    const core = root?.querySelector<SVGPathElement>(
+      `[data-path-reveal-core="${pathRevealDay}"]`,
+    )
+    const tips = root?.querySelectorAll<SVGCircleElement>(
+      `[data-path-reveal-tip="${pathRevealDay}"]`,
+    )
+    const layers = root?.querySelectorAll<SVGPathElement>(
       `[data-path-reveal="${pathRevealDay}"]`,
     )
-    if (!paths?.length) {
-      const t = window.setTimeout(() => setPathRevealDay(null), 1600)
-      return () => window.clearTimeout(t)
+    if (!core || !layers?.length) {
+      setPathRevealPhase('arrive')
+      return
     }
-    paths.forEach((el) => {
-      const len = Math.max(1, el.getTotalLength())
-      el.style.setProperty('--reveal-len', `${len}`)
-      el.classList.remove('is-drawing')
-      void el.getBoundingClientRect()
-      el.classList.add('is-drawing')
+    const len = Math.max(1, core.getTotalLength())
+    layers.forEach((el) => {
+      el.style.strokeDasharray = `${len}`
+      el.style.strokeDashoffset = `${len}`
     })
-    const done = window.setTimeout(() => setPathRevealDay(null), 1750)
-    return () => {
-      window.clearTimeout(done)
-      paths.forEach((el) => el.classList.remove('is-drawing'))
+    const placeTips = (x: number, y: number, opacity: string) => {
+      tips?.forEach((tip) => {
+        tip.setAttribute('cx', String(x))
+        tip.setAttribute('cy', String(y))
+        tip.style.opacity = opacity
+      })
     }
-  }, [pathRevealDay])
+    {
+      const start = core.getPointAtLength(0)
+      placeTips(start.x, start.y, '1')
+    }
+    const DURATION = 1450
+    const easeOut = (t: number) => 1 - (1 - t) ** 3
+    let raf = 0
+    const t0 = performance.now()
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - t0) / DURATION)
+      const e = easeOut(p)
+      const offset = len * (1 - e)
+      layers.forEach((el) => {
+        el.style.strokeDashoffset = `${offset}`
+      })
+      const pt = core.getPointAtLength(len * e)
+      placeTips(pt.x, pt.y, '1')
+      if (p < 1) raf = window.requestAnimationFrame(tick)
+      else setPathRevealPhase('arrive')
+    }
+    raf = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(raf)
+  }, [pathRevealDay, pathRevealPhase])
+
+  useEffect(() => {
+    if (pathRevealPhase !== 'arrive') return
+    rootRef.current
+      ?.querySelectorAll<SVGCircleElement>(
+        pathRevealDay != null ? `[data-path-reveal-tip="${pathRevealDay}"]` : '',
+      )
+      .forEach((tip) => {
+        tip.style.opacity = '0'
+      })
+    const done = window.setTimeout(() => {
+      setPathRevealDay(null)
+      setPathRevealPhase(null)
+    }, 980)
+    return () => window.clearTimeout(done)
+  }, [pathRevealPhase, pathRevealDay])
 
   // Tela cheia: tira o padding do contêiner de rolagem e mede a área visível (sem a barra de abas).
   useEffect(() => {
@@ -1212,7 +1257,10 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                       </>
                     ) : null}
                     {revealD ? (
-                      <g className="journey-road-reveal" data-path-reveal-group={pathRevealDay}>
+                      <g
+                        className={`journey-road-reveal is-${pathRevealPhase ?? 'draw'}`}
+                        data-path-reveal-group={pathRevealDay}
+                      >
                         <path
                           className="journey-road-reveal-glow"
                           d={revealD}
@@ -1227,11 +1275,19 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                           className="journey-road-reveal-core"
                           d={revealD}
                           data-path-reveal={pathRevealDay}
+                          data-path-reveal-core={pathRevealDay}
                         />
-                        <path
-                          className="journey-road-reveal-spark"
-                          d={revealD}
-                          data-path-reveal={pathRevealDay}
+                        <circle
+                          className="journey-road-reveal-tip"
+                          r="2.8"
+                          data-path-reveal-tip={pathRevealDay}
+                          opacity="0"
+                        />
+                        <circle
+                          className="journey-road-reveal-tip-core"
+                          r="1.15"
+                          data-path-reveal-tip={pathRevealDay}
+                          opacity="0"
                         />
                       </g>
                     ) : null}
@@ -1252,7 +1308,19 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                       key={day}
                       className={`journey-node-wrap${
                         dayUnlockAnim === day ? ' is-day-unlocking' : ''
-                      }${dayUnlocked && st === 'future' ? ' is-day-unlocked' : ''}`}
+                      }${dayUnlocked && st === 'future' ? ' is-day-unlocked' : ''}${
+                        pathRevealDay === day && pathRevealPhase === 'draw'
+                          ? ' is-path-await'
+                          : ''
+                      }${
+                        pathRevealDay === day && pathRevealPhase === 'arrive'
+                          ? ' is-path-arrive'
+                          : ''
+                      }${
+                        pathRevealDay === day + 1 && pathRevealPhase === 'arrive'
+                          ? ' is-path-source'
+                          : ''
+                      }`}
                       style={{ left: `${pt.x}%`, top: `${pt.y}%` }}
                     >
                       <button
@@ -1318,6 +1386,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
             markDayUnlockDone(unlocked)
             setDayUnlockAnim(null)
             setPathRevealDay(unlocked)
+            setPathRevealPhase('draw')
             const el = document.querySelector(`[data-journey-day="${unlocked}"]`)
             el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
           }}
