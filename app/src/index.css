@@ -17181,7 +17181,347 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   }
 }
 
-/* Animação: chave destrava o cadeado do portão (virada do 7º dia). */
+/* —— Portão (virada): arco grande + cadeado do portão (≠ dia seguinte) —— */
+.gate-portal-celeb {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.gate-portal-celeb.is-fade {
+  animation: gate-portal-fade 0.6s ease forwards;
+}
+
+.gate-portal-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(70% 50% at 50% 40%, rgba(255, 140, 30, 0.32), transparent 68%),
+    radial-gradient(40% 30% at 50% 70%, rgba(80, 40, 10, 0.35), transparent 70%),
+    rgba(3, 3, 6, 0.9);
+}
+
+.gate-portal-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 160, 50, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 160, 50, 0.08) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(circle at 50% 42%, #000 18%, transparent 74%);
+  opacity: 0.5;
+}
+
+.gate-portal-scan {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  height: 2px;
+  top: 12%;
+  background: linear-gradient(90deg, transparent, rgba(255, 210, 90, 0.95), transparent);
+  box-shadow: 0 0 20px rgba(255, 160, 40, 0.9);
+  animation: gate-portal-scan 3s ease-in-out infinite;
+}
+
+.gate-portal-ring {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: min(86vw, 340px);
+  aspect-ratio: 1;
+  margin: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 170, 60, 0.28);
+  transform: translate(-50%, -50%) scale(0.72);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gate-portal-celeb.is-approach .gate-portal-ring,
+.gate-portal-celeb.is-charge .gate-portal-ring,
+.gate-portal-celeb.is-insert .gate-portal-ring,
+.gate-portal-celeb.is-turn .gate-portal-ring {
+  opacity: 1;
+  animation: gate-portal-ring-spin 4.5s linear infinite;
+}
+
+.gate-portal-ring-b {
+  width: min(72vw, 280px);
+  border-color: rgba(255, 200, 100, 0.2);
+  animation-direction: reverse;
+  animation-duration: 6s;
+}
+
+.gate-portal-stage {
+  position: relative;
+  z-index: 1;
+  width: min(92vw, 360px);
+  height: min(58vh, 420px);
+  display: grid;
+  place-items: center;
+  transform: scale(0.72);
+  opacity: 0;
+  filter: blur(6px);
+  transition:
+    transform 0.7s cubic-bezier(0.18, 1.2, 0.28, 1),
+    opacity 0.55s ease,
+    filter 0.55s ease;
+}
+
+.gate-portal-celeb.is-approach .gate-portal-stage,
+.gate-portal-celeb.is-charge .gate-portal-stage,
+.gate-portal-celeb.is-insert .gate-portal-stage,
+.gate-portal-celeb.is-turn .gate-portal-stage,
+.gate-portal-celeb.is-open .gate-portal-stage {
+  transform: scale(1);
+  opacity: 1;
+  filter: blur(0);
+}
+
+.gate-portal-celeb.is-fade .gate-portal-stage {
+  transform: scale(1.06);
+  opacity: 0;
+  filter: blur(4px);
+  transition: transform 0.55s ease, opacity 0.5s ease, filter 0.5s ease;
+}
+
+.gate-portal-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.55));
+}
+
+.gate-portal-neon {
+  filter: drop-shadow(0 0 4px rgba(255, 160, 40, 0.85));
+}
+
+.gate-portal-celeb.is-charge .gate-portal-neon,
+.gate-portal-celeb.is-insert .gate-portal-neon,
+.gate-portal-celeb.is-turn .gate-portal-neon {
+  animation: gate-portal-neon-pulse 1.1s ease-in-out infinite;
+}
+
+.gate-portal-aura {
+  opacity: 0.35;
+  transition: opacity 0.45s ease;
+}
+
+.gate-portal-celeb.is-charge .gate-portal-aura,
+.gate-portal-celeb.is-insert .gate-portal-aura,
+.gate-portal-celeb.is-turn .gate-portal-aura {
+  opacity: 0.9;
+}
+
+.gate-portal-celeb.is-open .gate-portal-aura {
+  opacity: 1;
+  animation: gate-portal-aura-burst 0.8s ease-out forwards;
+}
+
+.gate-portal-beams {
+  opacity: 0.35;
+  transition: opacity 0.4s ease;
+}
+
+.gate-portal-celeb.is-charge .gate-portal-beams,
+.gate-portal-celeb.is-insert .gate-portal-beams,
+.gate-portal-celeb.is-turn .gate-portal-beams {
+  opacity: 1;
+  animation: gate-portal-beams-pulse 1.2s ease-in-out infinite;
+}
+
+.gate-portal-celeb.is-open .gate-portal-beams,
+.gate-portal-celeb.is-fade .gate-portal-beams {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.gate-portal-lock-halo {
+  transform-origin: 0 0;
+  animation: gate-portal-lock-halo 1.8s ease-in-out infinite;
+}
+
+.gate-portal-shackle {
+  transform-origin: -8px -6px;
+  transition: transform 0.6s cubic-bezier(0.2, 0.9, 0.2, 1.15);
+}
+
+.gate-portal-celeb.is-open .gate-portal-shackle,
+.gate-portal-celeb.is-fade .gate-portal-shackle {
+  transform: rotate(-125deg) translate(-3px, -4px);
+}
+
+.gate-portal-key {
+  filter: drop-shadow(0 0 12px rgba(255, 200, 80, 0.85));
+  transition: transform 0.65s cubic-bezier(0.2, 0.85, 0.2, 1), opacity 0.4s ease;
+}
+
+.gate-portal-burst {
+  fill: #fff3c4;
+  opacity: 0;
+  transform-origin: center;
+  transform-box: fill-box;
+}
+
+.gate-portal-celeb.is-open .gate-portal-burst {
+  animation: gate-portal-burst 0.75s ease-out forwards;
+}
+
+.gate-portal-copy {
+  position: relative;
+  z-index: 2;
+  margin-top: 0.4rem;
+  text-align: center;
+  padding: 0 1.25rem;
+  color: #fff4e4;
+  max-width: 21rem;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.5s ease 0.15s, transform 0.55s cubic-bezier(0.2, 1.1, 0.3, 1) 0.1s;
+}
+
+.gate-portal-celeb.is-approach .gate-portal-copy,
+.gate-portal-celeb.is-charge .gate-portal-copy,
+.gate-portal-celeb.is-insert .gate-portal-copy,
+.gate-portal-celeb.is-turn .gate-portal-copy,
+.gate-portal-celeb.is-open .gate-portal-copy {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.gate-portal-eyebrow {
+  margin: 0 0 0.35rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 190, 100, 0.85);
+}
+
+.gate-portal-title {
+  margin: 0;
+  font-size: clamp(1.5rem, 6.2vw, 2rem);
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 24px rgba(255, 150, 40, 0.45);
+}
+
+.gate-portal-sub {
+  margin: 0.45rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  color: rgba(255, 235, 210, 0.82);
+}
+
+@keyframes gate-portal-scan {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.3;
+  }
+  50% {
+    transform: translateY(260px);
+    opacity: 1;
+  }
+}
+
+@keyframes gate-portal-ring-spin {
+  to {
+    transform: translate(-50%, -50%) scale(1) rotate(360deg);
+  }
+}
+
+@keyframes gate-portal-neon-pulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 3px rgba(255, 160, 40, 0.7));
+  }
+  50% {
+    filter: drop-shadow(0 0 10px rgba(255, 200, 80, 1));
+  }
+}
+
+@keyframes gate-portal-beams-pulse {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes gate-portal-aura-burst {
+  0% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes gate-portal-lock-halo {
+  0%,
+  100% {
+    opacity: 0.35;
+    stroke-width: 1.2;
+  }
+  50% {
+    opacity: 0.9;
+    stroke-width: 2.2;
+  }
+}
+
+@keyframes gate-portal-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(2.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(7);
+  }
+}
+
+@keyframes gate-portal-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gate-portal-scan,
+  .gate-portal-ring,
+  .gate-portal-neon,
+  .gate-portal-beams,
+  .gate-portal-lock-halo,
+  .gate-portal-burst,
+  .gate-portal-celeb.is-fade {
+    animation: none !important;
+  }
+  .gate-portal-stage,
+  .gate-portal-key,
+  .gate-portal-shackle {
+    transition: none !important;
+  }
+  .gate-portal-stage {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+/* Animação: chave destrava o cadeado do DIA seguinte (≠ portão). */
 .gate-unlock-celeb {
   position: fixed;
   inset: 0;
