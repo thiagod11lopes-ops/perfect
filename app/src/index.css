@@ -7370,8 +7370,12 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .deck-admin-force .btn {
-  flex: 1 1 auto;
+  flex: 1 1 calc(50% - 0.25rem);
   min-width: 0;
+}
+
+.deck-admin-force .btn[data-admin-force-complete-all] {
+  flex: 1 1 100%;
 }
 
 .admin-check {

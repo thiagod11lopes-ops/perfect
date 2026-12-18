@@ -678,6 +678,57 @@ export function DailyChallenges({
     finishCloseModal()
   }
 
+  const forceCompleteAllCards = () => {
+    if (!forceAnyCard || !queue) return
+    const pending = queue.cards.filter((c) => c.status !== 'completed')
+    if (!pending.length) {
+      finishCloseModal()
+      return
+    }
+    const fromBalance = state.coins
+    const waterGoalMl = waterMissionGoalMl(parseWeightKg(state.profile.weight))
+    let runningWater = waterMlFromQueue(queue)
+    let totalGain = 0
+    let hitWaterMission = false
+    for (const c of pending) {
+      const waterGain = c.waterMl ?? 0
+      const toWater = runningWater + waterGain
+      const bonus =
+        waterGain > 0 &&
+        waterGoalMl != null &&
+        crossedWaterMissionGoal(runningWater, toWater, waterGoalMl)
+          ? WATER_MISSION_BONUS_COINS
+          : 0
+      if (bonus > 0) hitWaterMission = true
+      totalGain += c.coins + bonus
+      runningWater = toWater
+    }
+    const toBalance = fromBalance + totalGain
+    if (totalGain > 0) {
+      setWeekUnlockFlushPaused(true)
+      setWaterMissionFlushPaused(true)
+      noteCoinCrossing(fromBalance, toBalance)
+      if (hitWaterMission && waterGoalMl != null) {
+        queueWaterMissionCelebration(ctx.dateKey, waterGoalMl)
+      }
+      setCelebration({
+        amount: totalGain,
+        fromBalance,
+        toBalance,
+        title: 'Todas as cartas',
+        kind: 'admin',
+        mode: 'reward',
+      })
+      setDisplayCoins(fromBalance)
+      setCoinCelebrating(true)
+    }
+    dispatch({ type: 'DEV_FORCE_COMPLETE_ALL_CARDS', dateKey: ctx.dateKey })
+    // Todas as rotinas do dia fecham — libera o portão se for dia de virada.
+    const gate = gateWeekForViradaDay(ctx.day)
+    if (gate && isViradaDay(ctx.day)) queueGateUnlock(gate)
+    finishCloseModal()
+  }
+
   const completeCard = (
     card: DayCard,
     aiMessage: string,
@@ -1434,6 +1485,7 @@ export function DailyChallenges({
                   ? {
                       onComplete: () => forceCompleteCard(activeCard),
                       onLose: () => forceLoseCard(activeCard),
+                      onCompleteAll: forceCompleteAllCards,
                     }
                   : null
               }
@@ -1521,6 +1573,7 @@ export function DailyChallenges({
                   ? {
                       onComplete: () => forceCompleteCard(activeCard),
                       onLose: () => forceLoseCard(activeCard),
+                      onCompleteAll: forceCompleteAllCards,
                     }
                   : null
               }
@@ -1838,7 +1891,11 @@ function CardModal({
   locked: boolean
   workoutTiming: WorkoutTiming | null
   allowGalleryImport?: boolean
-  adminForce?: { onComplete: () => void; onLose: () => void } | null
+  adminForce?: {
+    onComplete: () => void
+    onLose: () => void
+    onCompleteAll: () => void
+  } | null
   checkoutWeekday?: ReturnType<typeof nextWeekdayIndex> | null
   checkoutDraft?: DailyRoutine | null
   onCheckoutDraftChange?: (next: DailyRoutine) => void
@@ -1913,6 +1970,7 @@ function CardModal({
               disabled={busy}
               onLose={adminForce.onLose}
               onComplete={adminForce.onComplete}
+              onCompleteAll={adminForce.onCompleteAll}
             />
           ) : null}
 

@@ -1,11 +1,13 @@
-/** Barra DEV no topo da carta: forçar perder / concluir. */
+/** Barra DEV no topo da carta: forçar perder / concluir / concluir todas. */
 export function AdminForceCardBar({
   onLose,
   onComplete,
+  onCompleteAll,
   disabled = false,
 }: {
   onLose: () => void
   onComplete: () => void
+  onCompleteAll: () => void
   disabled?: boolean
 }) {
   return (
@@ -27,6 +29,15 @@ export function AdminForceCardBar({
         onClick={onComplete}
       >
         Concluir carta
+      </button>
+      <button
+        type="button"
+        className="btn btn-primary btn-sm"
+        data-admin-force-complete-all
+        disabled={disabled}
+        onClick={onCompleteAll}
+      >
+        Concluir todas as cartas
       </button>
     </div>
   )

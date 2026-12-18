@@ -24,7 +24,11 @@ type GameCardModalProps = {
   index: number
   locked: boolean
   busy?: boolean
-  adminForce?: { onComplete: () => void; onLose: () => void } | null
+  adminForce?: {
+    onComplete: () => void
+    onLose: () => void
+    onCompleteAll: () => void
+  } | null
   balance: number
   /** Remonta roleta ao mudar relógio DEV / status da carta. */
   playSessionKey: string
@@ -347,6 +351,7 @@ export function GameCardModal({
             disabled={modalBusy}
             onLose={adminForce.onLose}
             onComplete={adminForce.onComplete}
+            onCompleteAll={adminForce.onCompleteAll}
           />
         ) : null}
 

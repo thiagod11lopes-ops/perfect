@@ -770,6 +770,11 @@ type Action =
       aiMessage?: string
     }
   | {
+      type: 'DEV_FORCE_COMPLETE_ALL_CARDS'
+      dateKey: string
+      aiMessage?: string
+    }
+  | {
       type: 'DEV_FORCE_LOSE_CARD'
       dateKey: string
       challengeId: string
@@ -1601,6 +1606,60 @@ function reduceCore(state: AppState, action: Action): AppState {
         daily: dayChanged
           ? { ...state.daily, [action.dateKey]: nextDay }
           : state.daily,
+      }
+    }
+    case 'DEV_FORCE_COMPLETE_ALL_CARDS': {
+      if (!state.devMode || !state.devForceAnyCard) return state
+      const queue = state.dayQueues[action.dateKey]
+      if (!queue) return state
+      const waterGoalMl = waterMissionGoalMl(parseWeightKg(state.profile.weight))
+      let runningWater = waterMlFromQueue(queue)
+      let totalEarned = 0
+      let day = state.daily[action.dateKey] ?? emptyDay()
+      let dayChanged = false
+      const msg = action.aiMessage ?? 'Concluída (admin · todas).'
+      const cards = queue.cards.map((c) => {
+        if (c.status === 'completed') return c
+        const waterGain = c.waterMl ?? 0
+        const toWater = runningWater + waterGain
+        const bonus =
+          waterGain > 0 &&
+          waterGoalMl != null &&
+          crossedWaterMissionGoal(runningWater, toWater, waterGoalMl)
+            ? WATER_MISSION_BONUS_COINS
+            : 0
+        const earned = roundCoinsNearest10(Math.max(0, c.coins) + bonus)
+        totalEarned += earned
+        runningWater = toWater
+        const mealKey = mealKeyFromChallengeId(c.challengeId)
+        if (waterGain > 0 || isMainWorkoutCard(c) || mealKey != null) {
+          dayChanged = true
+          day = {
+            ...day,
+            ...(waterGain > 0 ? { waterMl: Math.max(day.waterMl, toWater) } : {}),
+            ...(isMainWorkoutCard(c) ? { workoutDone: true } : {}),
+            ...(mealKey ? { meals: { ...day.meals, [mealKey]: true } } : {}),
+          }
+        }
+        return {
+          ...c,
+          status: 'completed' as const,
+          aiMessage: bonus > 0 ? `${msg} · Meta de água! +${bonus} moedas extras.` : msg,
+          coinsAwarded: earned,
+          deadlineAt: null,
+          pendingVerification: undefined,
+          captureGraceUntil: undefined,
+          ...(isGameCard(c) ? { gamePlayEpoch: state.devGameCardReplayEpoch } : {}),
+        }
+      })
+      if (totalEarned === 0 && !dayChanged && cards.every((c, i) => c === queue.cards[i])) {
+        return state
+      }
+      return {
+        ...state,
+        coins: state.coins + totalEarned,
+        dayQueues: { ...state.dayQueues, [action.dateKey]: { ...queue, cards } },
+        daily: dayChanged ? { ...state.daily, [action.dateKey]: day } : state.daily,
       }
     }
     case 'DEV_FORCE_LOSE_CARD': {
