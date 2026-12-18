@@ -739,7 +739,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
     return () => window.clearTimeout(id)
   }, [dayUnlockAnim, pathRevealDay, currentDay, dayUnlockPulse])
 
-  // Traço cresce com brilho na ponta; ao chegar, acende o halter.
+  // Traço cresce contínuo e lento; ponta brilha; ao chegar, halter pisca 3×.
   useEffect(() => {
     if (pathRevealDay == null || pathRevealPhase !== 'draw') return
     const root = rootRef.current
@@ -756,11 +756,13 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
       setPathRevealPhase('arrive')
       return
     }
-    const len = Math.max(1, core.getTotalLength())
+    // pathLength=1 → dash contínuo (não “parte” no stretch do SVG).
     layers.forEach((el) => {
-      el.style.strokeDasharray = `${len}`
-      el.style.strokeDashoffset = `${len}`
+      el.setAttribute('pathLength', '1')
+      el.style.strokeDasharray = '1'
+      el.style.strokeDashoffset = '1'
     })
+    const geomLen = Math.max(1, core.getTotalLength())
     const placeTips = (x: number, y: number, opacity: string) => {
       tips?.forEach((tip) => {
         tip.setAttribute('cx', String(x))
@@ -772,18 +774,16 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
       const start = core.getPointAtLength(0)
       placeTips(start.x, start.y, '1')
     }
-    const DURATION = 1450
-    const easeOut = (t: number) => 1 - (1 - t) ** 3
+    const DURATION = 3200
     let raf = 0
     const t0 = performance.now()
     const tick = (now: number) => {
+      // Linear = crescimento constante, sem “pulo” no meio.
       const p = Math.min(1, (now - t0) / DURATION)
-      const e = easeOut(p)
-      const offset = len * (1 - e)
       layers.forEach((el) => {
-        el.style.strokeDashoffset = `${offset}`
+        el.style.strokeDashoffset = String(1 - p)
       })
-      const pt = core.getPointAtLength(len * e)
+      const pt = core.getPointAtLength(geomLen * p)
       placeTips(pt.x, pt.y, '1')
       if (p < 1) raf = window.requestAnimationFrame(tick)
       else setPathRevealPhase('arrive')
@@ -801,10 +801,11 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
       .forEach((tip) => {
         tip.style.opacity = '0'
       })
+    // 3 piscadas lentas (~0.85s cada) + folga.
     const done = window.setTimeout(() => {
       setPathRevealDay(null)
       setPathRevealPhase(null)
-    }, 980)
+    }, 2700)
     return () => window.clearTimeout(done)
   }, [pathRevealPhase, pathRevealDay])
 
@@ -1264,28 +1265,37 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                         <path
                           className="journey-road-reveal-glow"
                           d={revealD}
+                          pathLength={1}
                           data-path-reveal={pathRevealDay}
                         />
                         <path
                           className="journey-road-reveal-edge"
                           d={revealD}
+                          pathLength={1}
                           data-path-reveal={pathRevealDay}
                         />
                         <path
                           className="journey-road-reveal-core"
                           d={revealD}
+                          pathLength={1}
                           data-path-reveal={pathRevealDay}
                           data-path-reveal-core={pathRevealDay}
                         />
                         <circle
+                          className="journey-road-reveal-tip-bloom"
+                          r="9"
+                          data-path-reveal-tip={pathRevealDay}
+                          opacity="0"
+                        />
+                        <circle
                           className="journey-road-reveal-tip"
-                          r="2.8"
+                          r="5.2"
                           data-path-reveal-tip={pathRevealDay}
                           opacity="0"
                         />
                         <circle
                           className="journey-road-reveal-tip-core"
-                          r="1.15"
+                          r="2.2"
                           data-path-reveal-tip={pathRevealDay}
                           opacity="0"
                         />

@@ -18069,68 +18069,70 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   vector-effect: non-scaling-stroke;
 }
 
-/* Unlock → traço cresce com brilho na ponta; ao chegar, o halter acende. */
+/* Unlock → traço contínuo lento + ponta bem brilhante; ao chegar, 3 piscadas. */
 .journey-road-reveal path {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
+  /* sem vector-effect: evita “partes” no dash ao esticar o SVG */
 }
 
 .journey-road-reveal-glow {
-  stroke: rgba(255, 180, 70, 0.5);
-  stroke-width: 18;
-  filter: blur(1.1px);
-  opacity: 0.85;
+  stroke: rgba(255, 180, 70, 0.55);
+  stroke-width: 3.2;
+  filter: blur(0.35px);
+  opacity: 0.9;
 }
 
 .journey-road-reveal-edge {
   stroke: #ff9a2e;
-  stroke-width: 11;
-  filter: drop-shadow(0 0 7px rgba(255, 150, 40, 0.9));
+  stroke-width: 2.1;
+  filter: drop-shadow(0 0 0.6px rgba(255, 150, 40, 0.95));
 }
 
 .journey-road-reveal-core {
   stroke: #0a0a0c;
-  stroke-width: 7;
+  stroke-width: 1.35;
+}
+
+.journey-road-reveal-tip-bloom {
+  fill: rgba(255, 170, 60, 0.45);
+  stroke: none;
+  filter: blur(2.8px);
+  pointer-events: none;
 }
 
 .journey-road-reveal-tip {
-  fill: rgba(255, 200, 90, 0.55);
+  fill: rgba(255, 210, 110, 0.75);
   stroke: none;
-  filter: blur(1.4px);
+  filter: blur(1.1px);
   pointer-events: none;
-  transition: opacity 0.2s ease;
 }
 
 .journey-road-reveal-tip-core {
-  fill: #fff8e8;
-  stroke: #ffb347;
-  stroke-width: 0.35;
+  fill: #fffaf0;
+  stroke: #ffe08a;
+  stroke-width: 0.45;
   filter:
-    drop-shadow(0 0 4px rgba(255, 220, 140, 1))
-    drop-shadow(0 0 10px rgba(255, 140, 40, 0.95));
+    drop-shadow(0 0 3px rgba(255, 240, 180, 1))
+    drop-shadow(0 0 8px rgba(255, 160, 40, 1))
+    drop-shadow(0 0 14px rgba(255, 120, 20, 0.9));
   pointer-events: none;
-  transition: opacity 0.2s ease;
 }
 
+.journey-road-reveal.is-draw .journey-road-reveal-tip-bloom,
+.journey-road-reveal.is-draw .journey-road-reveal-tip,
 .journey-road-reveal.is-draw .journey-road-reveal-tip-core {
-  animation: journey-path-tip-pulse 0.55s ease-in-out infinite;
+  animation: journey-path-tip-pulse 0.7s ease-in-out infinite;
 }
 
 @keyframes journey-path-tip-pulse {
   0%,
   100% {
     opacity: 1;
-    filter:
-      drop-shadow(0 0 4px rgba(255, 220, 140, 1))
-      drop-shadow(0 0 10px rgba(255, 140, 40, 0.95));
   }
   50% {
-    opacity: 0.88;
-    filter:
-      drop-shadow(0 0 7px rgba(255, 230, 170, 1))
-      drop-shadow(0 0 16px rgba(255, 150, 40, 1));
+    opacity: 0.72;
   }
 }
 
@@ -18141,66 +18143,67 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .journey-node-wrap.is-path-arrive .journey-node {
-  animation: journey-path-arrive-glow 0.95s cubic-bezier(0.2, 1.15, 0.3, 1) both;
+  animation: journey-path-arrive-blink 2.55s ease-in-out both;
 }
 
 .journey-node-wrap.is-path-arrive .journey-anilha-rim {
-  animation: journey-path-arrive-rim 0.95s ease-out both;
+  animation: journey-path-arrive-rim-blink 2.55s ease-in-out both;
 }
 
 .journey-node-wrap.is-path-source .journey-node {
-  animation: journey-path-source-glow 0.95s ease-out both;
+  filter:
+    drop-shadow(0 7px 0 rgba(0, 0, 0, 0.55))
+    drop-shadow(0 0 12px rgba(255, 170, 50, 0.55));
 }
 
-@keyframes journey-path-arrive-glow {
-  0% {
-    transform: scale(1);
-    filter:
-      drop-shadow(0 7px 0 rgba(0, 0, 0, 0.55))
-      drop-shadow(0 0 6px rgba(255, 170, 50, 0.3));
-  }
-  38% {
-    transform: scale(1.16);
-    filter:
-      drop-shadow(0 7px 0 rgba(0, 0, 0, 0.45))
-      drop-shadow(0 0 22px rgba(255, 220, 140, 1))
-      drop-shadow(0 0 36px rgba(255, 140, 40, 0.95));
-  }
-  100% {
-    transform: scale(1);
-    filter:
-      drop-shadow(0 7px 0 rgba(0, 0, 0, 0.55))
-      drop-shadow(0 0 14px rgba(255, 170, 50, 0.75));
-  }
-}
-
-@keyframes journey-path-arrive-rim {
-  0% {
-    box-shadow: 0 0 0 0 rgba(255, 200, 80, 0);
-  }
-  40% {
-    box-shadow:
-      0 0 0 4px rgba(255, 220, 120, 0.75),
-      0 0 28px rgba(255, 160, 40, 0.95);
-  }
-  100% {
-    box-shadow:
-      0 0 0 2px rgba(255, 200, 80, 0.55),
-      0 0 18px rgba(255, 160, 40, 0.55);
-  }
-}
-
-@keyframes journey-path-source-glow {
+/* 3 piscadas lentas (picos em ~16%, 50%, 84%). */
+@keyframes journey-path-arrive-blink {
   0%,
   100% {
+    transform: scale(1);
     filter:
       drop-shadow(0 7px 0 rgba(0, 0, 0, 0.55))
-      drop-shadow(0 0 8px rgba(255, 160, 50, 0.4));
+      drop-shadow(0 0 6px rgba(255, 170, 50, 0.25));
   }
-  45% {
+  8%,
+  25%,
+  42%,
+  58%,
+  75%,
+  92% {
+    transform: scale(1);
     filter:
-      drop-shadow(0 7px 0 rgba(0, 0, 0, 0.5))
-      drop-shadow(0 0 18px rgba(255, 180, 70, 0.85));
+      drop-shadow(0 7px 0 rgba(0, 0, 0, 0.55))
+      drop-shadow(0 0 6px rgba(255, 170, 50, 0.25));
+  }
+  16%,
+  50%,
+  84% {
+    transform: scale(1.12);
+    filter:
+      drop-shadow(0 7px 0 rgba(0, 0, 0, 0.4))
+      drop-shadow(0 0 22px rgba(255, 230, 160, 1))
+      drop-shadow(0 0 40px rgba(255, 140, 30, 1));
+  }
+}
+
+@keyframes journey-path-arrive-rim-blink {
+  0%,
+  8%,
+  25%,
+  42%,
+  58%,
+  75%,
+  92%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 200, 80, 0);
+  }
+  16%,
+  50%,
+  84% {
+    box-shadow:
+      0 0 0 5px rgba(255, 230, 140, 0.8),
+      0 0 32px rgba(255, 160, 40, 1);
   }
 }
 
@@ -18208,14 +18211,14 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   .journey-road-reveal path {
     stroke-dashoffset: 0 !important;
   }
+  .journey-road-reveal-tip-bloom,
   .journey-road-reveal-tip,
   .journey-road-reveal-tip-core {
     opacity: 0 !important;
     animation: none !important;
   }
   .journey-node-wrap.is-path-arrive .journey-node,
-  .journey-node-wrap.is-path-arrive .journey-anilha-rim,
-  .journey-node-wrap.is-path-source .journey-node {
+  .journey-node-wrap.is-path-arrive .journey-anilha-rim {
     animation: none !important;
   }
 }
