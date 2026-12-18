@@ -111,15 +111,21 @@ function pointAt(path: readonly ZonePt[], cum: number[], t: number): ZonePt {
   return path[path.length - 1]
 }
 
-/** Trecho da pista do início até t. */
-function pathUntil(path: readonly ZonePt[], cum: number[], t: number): ZonePt[] {
-  const target = Math.min(1, Math.max(0, t)) * cum[cum.length - 1]
-  const out: ZonePt[] = [path[0]]
+/** Trecho da pista entre t0 e t1 (fração do comprimento). */
+function pathBetween(path: readonly ZonePt[], cum: number[], t0: number, t1: number): ZonePt[] {
+  const a = Math.min(1, Math.max(0, Math.min(t0, t1)))
+  const b = Math.min(1, Math.max(0, Math.max(t0, t1)))
+  if (b - a < 1e-6) return [pointAt(path, cum, b)]
+  const total = cum[cum.length - 1] || 1
+  const start = a * total
+  const end = b * total
+  const out: ZonePt[] = [pointAt(path, cum, a)]
   for (let i = 1; i < path.length; i += 1) {
-    if (cum[i] < target) out.push(path[i])
-    else break
+    if (cum[i] <= start) continue
+    if (cum[i] >= end) break
+    out.push(path[i])
   }
-  out.push(pointAt(path, cum, t))
+  out.push(pointAt(path, cum, b))
   return out
 }
 
@@ -572,8 +578,20 @@ function progressRoadPath(points: readonly ZonePt[]): string {
   return roadPath(points, 1 / 10)
 }
 
+/** Fim do rastro na zona: dia atual + dias liberados à frente (contíguos). */
+function zoneTrailEndDay(zoneWeek: number, currentDay: number): number {
+  const firstDay = (zoneWeek - 1) * 7 + 1
+  const lastDay = zoneWeek * 7
+  let end = currentDay
+  for (let d = Math.max(currentDay + 1, firstDay); d <= lastDay; d += 1) {
+    if (isDayNodeUnlocked(d)) end = d
+    else break
+  }
+  return end
+}
+
 /**
- * Traço de progresso na zona: segue a pista até o dia atual / fim da semana,
+ * Traço de progresso na zona: segue a pista até o dia atual / liberado / fim,
  * e conecta a costura (y=100 ↔ y=0) quando a semana anterior já foi concluída.
  */
 function progressTrailPoints(
@@ -582,34 +600,72 @@ function progressTrailPoints(
   ts: number[],
   zoneWeek: number,
   currentDay: number,
+  /** Durante o draw: para o rastro base antes do segmento animado. */
+  holdBeforeDay: number | null = null,
 ): ZonePt[] {
   const firstDay = (zoneWeek - 1) * 7 + 1
   const lastDay = zoneWeek * 7
-  if (currentDay < firstDay || path.length < 2) return []
+  let endDay = zoneTrailEndDay(zoneWeek, currentDay)
+  if (holdBeforeDay != null && holdBeforeDay >= firstDay && holdBeforeDay <= lastDay) {
+    endDay = Math.min(endDay, holdBeforeDay - 1)
+  }
+  if (endDay < firstDay || path.length < 2) return []
 
   const first = path[0]
   const last = path[path.length - 1]
+  const tDay1 = ts[0] ?? 0
   let pts: ZonePt[]
 
-  if (currentDay > lastDay) {
-    pts = pathUntil(path, cum, 1)
+  if (endDay > lastDay) {
+    // Semana concluída: do dia 1 até a saída (sem o pedaço abaixo do dia 1).
+    pts = pathBetween(path, cum, tDay1, 1)
     const tip = pts[pts.length - 1]
     if (tip && tip.y > 0.4) pts = [...pts, { x: last.x, y: 0 }]
   } else {
-    const local = Math.min(6, Math.max(0, currentDay - firstDay))
-    pts = pathUntil(path, cum, ts[local] ?? 0)
+    const local = Math.min(6, Math.max(0, endDay - firstDay))
+    // Dia 1: sem traço vindo de baixo. A partir do dia 2: dia1 → atual.
+    if (local === 0) pts = []
+    else pts = pathBetween(path, cum, tDay1, ts[local] ?? tDay1)
   }
 
-  // Semana anterior concluída → entra pela base da arte (costura com a semana de baixo).
-  if (zoneWeek > 1 && currentDay > (zoneWeek - 1) * 7) {
+  // Semana anterior concluída / liberou o 1º dia → costura na base.
+  const prevLast = (zoneWeek - 1) * 7
+  if (zoneWeek > 1 && endDay >= firstDay && currentDay >= prevLast) {
     const seam = { x: first.x, y: 100 }
-    if (pts.length === 0) return [seam]
-    if (Math.abs(pts[0].y - 100) > 0.5 || Math.abs(pts[0].x - first.x) > 0.5) {
+    if (pts.length === 0) {
+      // No dia 1 da semana: só a costura curta até a anilha 1.
+      pts = [seam, pointAt(path, cum, tDay1)]
+    } else if (Math.abs(pts[0].y - 100) > 0.5 || Math.abs(pts[0].x - first.x) > 0.5) {
       pts = [seam, ...pts]
     }
   }
 
   return pts
+}
+
+/** Segmento da pista entre dois dias (para animação de unlock). */
+function unlockSegmentPoints(
+  path: readonly ZonePt[],
+  cum: number[],
+  ts: number[],
+  zoneWeek: number,
+  toDay: number,
+): ZonePt[] {
+  const firstDay = (zoneWeek - 1) * 7 + 1
+  const lastDay = zoneWeek * 7
+  if (toDay < firstDay || toDay > lastDay || path.length < 2) return []
+  const localTo = toDay - firstDay
+  const tTo = ts[localTo] ?? 0
+  if (localTo === 0) {
+    // 1º dia da semana: costura → anilha 1.
+    if (zoneWeek === 1) return []
+    return [
+      { x: path[0].x, y: 100 },
+      pointAt(path, cum, ts[0] ?? 0),
+    ]
+  }
+  const tFrom = ts[localTo - 1] ?? 0
+  return pathBetween(path, cum, tFrom, tTo)
 }
 
 function Stars({ count, fresh = false }: { count: number; fresh?: boolean }) {
@@ -662,12 +718,14 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
   const [, setGatePulse] = useState(0)
   const [dayUnlockPulse, setDayUnlockPulse] = useState(0)
   const [dayUnlockAnim, setDayUnlockAnim] = useState<number | null>(null)
+  /** Após o cadeado: desenha a linha do dia anterior até o liberado. */
+  const [pathRevealDay, setPathRevealDay] = useState<number | null>(null)
   useEffect(() => subscribeGateUnlock(() => setGatePulse((n) => n + 1)), [])
   useEffect(() => subscribeDayUnlock(() => setDayUnlockPulse((n) => n + 1)), [])
 
   // Ao abrir o mapa: animação do cadeado do próximo dia (se a última carta do dia anterior fechou).
   useEffect(() => {
-    if (dayUnlockAnim != null) return
+    if (dayUnlockAnim != null || pathRevealDay != null) return
     if (!peekDayUnlock()) return
     const id = window.setTimeout(() => {
       const next = shiftDayUnlock()
@@ -678,7 +736,32 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
       }
     }, 280)
     return () => window.clearTimeout(id)
-  }, [dayUnlockAnim, currentDay, dayUnlockPulse])
+  }, [dayUnlockAnim, pathRevealDay, currentDay, dayUnlockPulse])
+
+  // Draw da linha: mede o path e dispara a animação; depois libera o rastro definitivo.
+  useEffect(() => {
+    if (pathRevealDay == null) return
+    const root = rootRef.current
+    const paths = root?.querySelectorAll<SVGPathElement>(
+      `[data-path-reveal="${pathRevealDay}"]`,
+    )
+    if (!paths?.length) {
+      const t = window.setTimeout(() => setPathRevealDay(null), 1600)
+      return () => window.clearTimeout(t)
+    }
+    paths.forEach((el) => {
+      const len = Math.max(1, el.getTotalLength())
+      el.style.setProperty('--reveal-len', `${len}`)
+      el.classList.remove('is-drawing')
+      void el.getBoundingClientRect()
+      el.classList.add('is-drawing')
+    })
+    const done = window.setTimeout(() => setPathRevealDay(null), 1750)
+    return () => {
+      window.clearTimeout(done)
+      paths.forEach((el) => el.classList.remove('is-drawing'))
+    }
+  }, [pathRevealDay])
 
   // Tela cheia: tira o padding do contêiner de rolagem e mede a área visível (sem a barra de abas).
   useEffect(() => {
@@ -1050,8 +1133,20 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
         {[...zones].reverse().map(({ zone, path, cum, nodes, ts, art }) => {
           const locked = zone.week > unlockedWeek
           const firstDay = (zone.week - 1) * 7 + 1
-          const trail = progressTrailPoints(path, cum, ts, zone.week, currentDay)
+          const trail = progressTrailPoints(
+            path,
+            cum,
+            ts,
+            zone.week,
+            currentDay,
+            pathRevealDay,
+          )
           const trailD = trail.length > 1 ? progressRoadPath(trail) : ''
+          const revealPts =
+            pathRevealDay != null
+              ? unlockSegmentPoints(path, cum, ts, zone.week, pathRevealDay)
+              : []
+          const revealD = revealPts.length > 1 ? progressRoadPath(revealPts) : ''
           // Muro nas costuras 1–3; ao abrir, some só o arco (vão fica livre).
           const showFence = zone.week < 4
           const gateOpen = isGateOpen(zone.week)
@@ -1070,20 +1165,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                   gateOpen={gateOpen}
                 />
               ) : null}
-              {/* Progresso fora do clip: cruza a costura sem ser cortado. */}
-              {trailD ? (
-                <div className="journey-art journey-art--progress" aria-hidden>
-                  <svg
-                    className="journey-road journey-road--progress"
-                    viewBox={`0 0 100 ${VB_H}`}
-                    preserveAspectRatio="none"
-                  >
-                    <path className="journey-road-done-glow" d={trailD} />
-                    <path className="journey-road-done-edge" d={trailD} />
-                    <path className="journey-road-done" d={trailD} />
-                  </svg>
-                </div>
-              ) : null}
+              {/* Arte no clip; progresso e anilhas fora — traço sob os halteres, costura livre. */}
               <div className="journey-zone-clip">
                 <div
                   className="journey-art"
@@ -1113,62 +1195,104 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                       <path className="journey-road-line" d={roadPath(path)} />
                     </svg>
                   ) : null}
-
-                  {nodes.map((pt, i) => {
-                    const day = firstDay + i
-                    const st = nodeState(day, currentDay, unlockedWeek)
-                    const dayUnlocked = isDayNodeUnlocked(day)
-                    const showLock =
-                      st === 'locked' || (st === 'future' && !dayUnlocked)
-                    const virada = isViradaDay(day)
-                    const r = recaps[day]
-                    return (
-                      <div
-                        key={day}
-                        className={`journey-node-wrap${
-                          dayUnlockAnim === day ? ' is-day-unlocking' : ''
-                        }${dayUnlocked && st === 'future' ? ' is-day-unlocked' : ''}`}
-                        style={{ left: `${pt.x}%`, top: `${pt.y}%` }}
-                      >
-                        <button
-                          type="button"
-                          ref={st === 'current' ? currentRef : undefined}
-                          className={`journey-node is-anilha is-${st}${virada ? ' is-virada' : ''}${
-                            dayUnlocked && st === 'future' ? ' is-ready' : ''
-                          }`}
-                          data-journey-node={st === 'future' && dayUnlocked ? 'ready' : st}
-                          data-journey-day={day}
-                          aria-label={`Dia ${day}${virada ? ', a virada' : ''}${
-                            st === 'locked'
-                              ? ', bloqueado'
-                              : st === 'current'
-                                ? ', hoje'
-                                : dayUnlocked
-                                  ? ', liberado'
-                                  : ''
-                          }`}
-                          onClick={() => onNode(day, st)}
-                        >
-                          <span className="journey-anilha-rim" aria-hidden />
-                          <span className="journey-anilha-hub" aria-hidden />
-                          <span className="journey-anilha-face">
-                            {virada && st !== 'done' ? (
-                              <span className="journey-anilha-trophy" aria-hidden>
-                                🏆
-                              </span>
-                            ) : showLock ? (
-                              <AnilhaLock />
-                            ) : (
-                              <span className="journey-anilha-num">{day}</span>
-                            )}
-                          </span>
-                          {st === 'current' ? <i className="journey-pin" aria-hidden /> : null}
-                        </button>
-                        {st === 'done' ? <Stars count={r.stars} fresh={freshDay === day} /> : null}
-                      </div>
-                    )
-                  })}
                 </div>
+              </div>
+              {trailD || revealD ? (
+                <div className="journey-art journey-art--progress" aria-hidden>
+                  <svg
+                    className="journey-road journey-road--progress"
+                    viewBox={`0 0 100 ${VB_H}`}
+                    preserveAspectRatio="none"
+                  >
+                    {trailD ? (
+                      <>
+                        <path className="journey-road-done-glow" d={trailD} />
+                        <path className="journey-road-done-edge" d={trailD} />
+                        <path className="journey-road-done" d={trailD} />
+                      </>
+                    ) : null}
+                    {revealD ? (
+                      <g className="journey-road-reveal" data-path-reveal-group={pathRevealDay}>
+                        <path
+                          className="journey-road-reveal-glow"
+                          d={revealD}
+                          data-path-reveal={pathRevealDay}
+                        />
+                        <path
+                          className="journey-road-reveal-edge"
+                          d={revealD}
+                          data-path-reveal={pathRevealDay}
+                        />
+                        <path
+                          className="journey-road-reveal-core"
+                          d={revealD}
+                          data-path-reveal={pathRevealDay}
+                        />
+                        <path
+                          className="journey-road-reveal-spark"
+                          d={revealD}
+                          data-path-reveal={pathRevealDay}
+                        />
+                      </g>
+                    ) : null}
+                  </svg>
+                </div>
+              ) : null}
+              <div className="journey-art journey-art--nodes">
+                {nodes.map((pt, i) => {
+                  const day = firstDay + i
+                  const st = nodeState(day, currentDay, unlockedWeek)
+                  const dayUnlocked = isDayNodeUnlocked(day)
+                  const showLock =
+                    st === 'locked' || (st === 'future' && !dayUnlocked)
+                  const virada = isViradaDay(day)
+                  const r = recaps[day]
+                  return (
+                    <div
+                      key={day}
+                      className={`journey-node-wrap${
+                        dayUnlockAnim === day ? ' is-day-unlocking' : ''
+                      }${dayUnlocked && st === 'future' ? ' is-day-unlocked' : ''}`}
+                      style={{ left: `${pt.x}%`, top: `${pt.y}%` }}
+                    >
+                      <button
+                        type="button"
+                        ref={st === 'current' ? currentRef : undefined}
+                        className={`journey-node is-anilha is-${st}${virada ? ' is-virada' : ''}${
+                          dayUnlocked && st === 'future' ? ' is-ready' : ''
+                        }`}
+                        data-journey-node={st === 'future' && dayUnlocked ? 'ready' : st}
+                        data-journey-day={day}
+                        aria-label={`Dia ${day}${virada ? ', a virada' : ''}${
+                          st === 'locked'
+                            ? ', bloqueado'
+                            : st === 'current'
+                              ? ', hoje'
+                              : dayUnlocked
+                                ? ', liberado'
+                                : ''
+                        }`}
+                        onClick={() => onNode(day, st)}
+                      >
+                        <span className="journey-anilha-rim" aria-hidden />
+                        <span className="journey-anilha-hub" aria-hidden />
+                        <span className="journey-anilha-face">
+                          {virada && st !== 'done' ? (
+                            <span className="journey-anilha-trophy" aria-hidden>
+                              🏆
+                            </span>
+                          ) : showLock ? (
+                            <AnilhaLock />
+                          ) : (
+                            <span className="journey-anilha-num">{day}</span>
+                          )}
+                        </span>
+                        {st === 'current' ? <i className="journey-pin" aria-hidden /> : null}
+                      </button>
+                      {st === 'done' ? <Stars count={r.stars} fresh={freshDay === day} /> : null}
+                    </div>
+                  )
+                })}
               </div>
             </div>
           )
@@ -1190,8 +1314,12 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
           key={`day-unlock-${dayUnlockAnim}`}
           day={dayUnlockAnim}
           onDone={() => {
-            markDayUnlockDone(dayUnlockAnim)
+            const unlocked = dayUnlockAnim
+            markDayUnlockDone(unlocked)
             setDayUnlockAnim(null)
+            setPathRevealDay(unlocked)
+            const el = document.querySelector(`[data-journey-day="${unlocked}"]`)
+            el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
           }}
         />
       ) : null}

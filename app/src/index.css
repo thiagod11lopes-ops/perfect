@@ -17499,12 +17499,23 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   background-size: 100% 100%;
 }
 
-/* Só o traço laranja: mesma caixa da arte, fora do clip para cruzar a costura. */
+/* Traço entre a arte (clip z1) e as anilhas — passa por baixo dos halteres. */
 .journey-art--progress {
-  z-index: 3;
+  z-index: 2;
   pointer-events: none;
   background: none;
   overflow: visible;
+}
+
+.journey-art--nodes {
+  z-index: 3;
+  background: none;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.journey-art--nodes .journey-node-wrap {
+  pointer-events: auto;
 }
 
 .journey-decor {
@@ -17705,8 +17716,8 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .journey-road--progress {
-  overflow: hidden;
-  z-index: 3;
+  overflow: visible;
+  z-index: auto;
 }
 
 .journey-road--progress .journey-road-done-glow,
@@ -17718,9 +17729,96 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   vector-effect: non-scaling-stroke;
 }
 
+/* Unlock → linha “desenha” do dia anterior até o liberado. */
+.journey-road-reveal path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: var(--reveal-len, 1);
+  stroke-dashoffset: var(--reveal-len, 1);
+}
+
+.journey-road-reveal-glow {
+  stroke: rgba(255, 180, 70, 0.55);
+  stroke-width: 20;
+  filter: blur(1.2px);
+}
+
+.journey-road-reveal-edge {
+  stroke: #ff9a2e;
+  stroke-width: 11;
+  filter: drop-shadow(0 0 6px rgba(255, 150, 40, 0.85));
+}
+
+.journey-road-reveal-core {
+  stroke: #0a0a0c;
+  stroke-width: 7;
+}
+
+.journey-road-reveal-spark {
+  stroke: #fff4d6;
+  stroke-width: 2.6;
+  opacity: 0.95;
+  filter: drop-shadow(0 0 8px rgba(255, 220, 140, 0.95));
+}
+
+.journey-road-reveal path.is-drawing {
+  animation: journey-path-reveal-draw 1.35s cubic-bezier(0.18, 0.85, 0.2, 1) forwards;
+}
+
+.journey-road-reveal-spark.is-drawing {
+  animation:
+    journey-path-reveal-draw 1.35s cubic-bezier(0.18, 0.85, 0.2, 1) forwards,
+    journey-path-reveal-spark 1.35s ease-out forwards;
+}
+
+.journey-road-reveal-glow.is-drawing {
+  animation:
+    journey-path-reveal-draw 1.35s cubic-bezier(0.18, 0.85, 0.2, 1) forwards,
+    journey-path-reveal-glow 1.35s ease-out forwards;
+}
+
+@keyframes journey-path-reveal-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes journey-path-reveal-spark {
+  0% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes journey-path-reveal-glow {
+  0% {
+    opacity: 0.15;
+  }
+  35% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-road-reveal path {
+    stroke-dashoffset: 0;
+    animation: none !important;
+  }
+}
+
 .journey-node-wrap {
   position: absolute;
-  z-index: 2;
+  z-index: 1;
   transform: translate(-50%, -50%);
   display: grid;
   justify-items: center;
