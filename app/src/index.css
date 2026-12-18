@@ -17686,15 +17686,36 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   stroke-width: 18;
 }
 
+/* Progresso: miolo preto + borda laranja neon. */
+.journey-road-done-glow {
+  stroke: rgba(255, 140, 40, 0.45);
+  stroke-width: 14;
+  filter: blur(2.5px);
+}
+
+.journey-road-done-edge {
+  stroke: #ff9a2e;
+  stroke-width: 11;
+}
+
 .journey-road-done {
-  stroke: var(--orange);
+  stroke: #0a0a0c;
   stroke-width: 7;
-  opacity: 0.9;
+  opacity: 1;
 }
 
 .journey-road--progress {
   overflow: hidden;
   z-index: 3;
+}
+
+.journey-road--progress .journey-road-done-glow,
+.journey-road--progress .journey-road-done-edge,
+.journey-road--progress .journey-road-done {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
 
 .journey-node-wrap {

@@ -1051,6 +1051,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
           const locked = zone.week > unlockedWeek
           const firstDay = (zone.week - 1) * 7 + 1
           const trail = progressTrailPoints(path, cum, ts, zone.week, currentDay)
+          const trailD = trail.length > 1 ? progressRoadPath(trail) : ''
           // Muro nas costuras 1–3; ao abrir, some só o arco (vão fica livre).
           const showFence = zone.week < 4
           const gateOpen = isGateOpen(zone.week)
@@ -1070,14 +1071,16 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                 />
               ) : null}
               {/* Progresso fora do clip: cruza a costura sem ser cortado. */}
-              {trail.length > 1 ? (
+              {trailD ? (
                 <div className="journey-art journey-art--progress" aria-hidden>
                   <svg
                     className="journey-road journey-road--progress"
                     viewBox={`0 0 100 ${VB_H}`}
                     preserveAspectRatio="none"
                   >
-                    <path className="journey-road-done" d={progressRoadPath(trail)} />
+                    <path className="journey-road-done-glow" d={trailD} />
+                    <path className="journey-road-done-edge" d={trailD} />
+                    <path className="journey-road-done" d={trailD} />
                   </svg>
                 </div>
               ) : null}
