@@ -464,7 +464,8 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
     let raf = 0
     const sync = () => {
       raf = 0
-      const idx = Math.round(scroller.scrollTop / Math.max(1, zoneH))
+      // Compensa o padding-top do mapa (folga sob o HUD na semana 4).
+      const idx = Math.round(Math.max(0, scroller.scrollTop - HUD_H) / Math.max(1, zoneH))
       setViewWeek(Math.min(PHASE1_ZONES.length, Math.max(1, PHASE1_ZONES.length - idx)))
     }
     const onScroll = () => {
@@ -477,8 +478,10 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
     }
   }, [zoneH])
 
-  // Ao entrar no mapa (e ao mudar o dia), centraliza a semana atual na tela do celular.
+  // Ao entrar no mapa / mudar o dia: centraliza a semana atual uma vez (não re-briga com o arraste).
+  const centeredForDayRef = useRef<number | null>(null)
   useEffect(() => {
+    if (centeredForDayRef.current === ctx.day) return
     let cancelled = false
     const centerCurrentWeek = () => {
       if (cancelled) return
@@ -488,9 +491,13 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
       if (!scroller || !target) return
       const sRect = scroller.getBoundingClientRect()
       const tRect = target.getBoundingClientRect()
-      const delta = tRect.top - sRect.top - (sRect.height - tRect.height) / 2
+      // Semana 4: alinha o topo da zona logo abaixo do HUD para o dia 28 ficar visível.
+      const isArena = zone?.getAttribute('data-journey-zone') === 'arena'
+      const align = isArena ? HUD_H : (sRect.height - tRect.height) / 2
+      const delta = tRect.top - sRect.top - align
       scroller.scrollTo({ top: Math.max(0, scroller.scrollTop + delta), behavior: 'auto' })
       setViewWeek(weekOfDay(ctx.day))
+      centeredForDayRef.current = ctx.day
     }
     // Duplo rAF + timeout: espera layout/altura da zona estabilizar no mobile.
     const raf = window.requestAnimationFrame(() => {

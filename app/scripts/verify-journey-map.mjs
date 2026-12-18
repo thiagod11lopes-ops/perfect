@@ -57,15 +57,35 @@ if (Math.abs(lb.x + lb.width / 2 - viewport.width / 2) > 4) fail('rótulo da sem
 if (!navBox || lb.y < navBox.y - 1) fail('rótulo da semana não está dentro da barra de abas')
 if (!(await page.locator('.bottom-nav [data-journey-zone-dock]').count()))
   fail('rótulo da semana não está colado na barra de abas')
-const zoneH = await page.locator('.journey-zone').first().evaluate((e) => e.offsetHeight)
-const themes = ['Arena de Finalização', 'Força', 'Nutrição', 'Aquecimento']
-for (const [i, theme] of themes.entries()) {
-  await page.evaluate(
-    ([top]) => document.querySelector('.journey-hud').closest('.mobile-main, .main').scrollTo(0, top),
-    [i * zoneH],
-  )
-  await page.waitForTimeout(350)
-  if (!(await labelText()).includes(theme.toLowerCase())) fail(`rótulo sem o tema "${theme}": ${await labelText()}`)
+const themes = [
+  ['arena', 'Arena de Finalização'],
+  ['strength', 'Força'],
+  ['nutrition', 'Nutrição'],
+  ['warmup', 'Aquecimento'],
+]
+for (const [zoneId, theme] of themes) {
+  await page.evaluate((id) => {
+    const zone = document.querySelector(`[data-journey-zone="${id}"]`)
+    const scroller = document.querySelector('.journey-hud')?.closest('.mobile-main, .main')
+    if (!zone || !scroller) return
+    const hud = parseFloat(
+      getComputedStyle(document.querySelector('.journey') || document.documentElement).getPropertyValue('--hud-h'),
+    ) || 138
+    const top =
+      zone.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
+    // Arena: desce o mapa para o topo da zona ficar abaixo do HUD; demais: alinha o topo da zona.
+    scroller.scrollTo(0, Math.max(0, id === 'arena' ? top - hud : top))
+  }, zoneId)
+  await page
+    .waitForFunction(
+      (theme) => {
+        const t = (document.querySelector('.journey-hud-zone')?.innerText || '').toLowerCase()
+        return t.includes(theme.toLowerCase())
+      },
+      theme,
+      { timeout: 4000 },
+    )
+    .catch(async () => fail(`rótulo sem o tema "${theme}": ${await labelText()}`))
 }
 if ((await page.locator('.journey-node.is-virada').count()) !== 4) fail('deveria haver 4 nós de virada (dias 7, 14, 21, 28)')
 for (const d of [7, 14, 21, 28]) {

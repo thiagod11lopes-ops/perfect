@@ -17004,6 +17004,9 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   position: relative;
   width: 100%;
   background: #0e0e10;
+  /* Folga no topo: a semana 4 (Arena / dia 28) pode descer abaixo do HUD. */
+  padding-top: var(--hud-h, 138px);
+  box-sizing: content-box;
 }
 
 /* Cada semana ocupa uma tela (altura = área visível entre o topo e a barra de abas). */
