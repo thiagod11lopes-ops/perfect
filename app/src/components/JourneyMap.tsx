@@ -223,75 +223,77 @@ function AnilhaLock() {
   )
 }
 
-/** Portão opção B: arco túnel alto + cadeado fechado no vão; laterais hex mais baixas. */
+/** Portão B: muro baixo contínuo + arco túnel independente (não escala com o muro). */
 function JourneyFence({ week, gateX = 50 }: { week: number; gateX?: number }) {
   const W = 400
-  const H = 108
+  const WH = 36
+  const gateBox = 118
+  const gateInnerW = 78
+  const pierW = 14
+  const archThick = 12
+  const wallTop = 6
+  const wallH = 24
   const cx = (gateX / 100) * W
-  const gateW = 92
-  const gl = cx - gateW / 2
-  const gr = cx + gateW / 2
-  const postW = 9
-  const archBase = 92
-  const archRx = gateW / 2
-  const archRy = 72
-  const panelTop = 48
-  const panelH = 44
-  const beams = [48, 62, 76]
+  const gateHalf = (gateInnerW + pierW * 2) / 2
+  const gapL = Math.max(4, cx - gateHalf)
+  const gapR = Math.min(W - 4, cx + gateHalf)
+  const beams = [52, 68, 84]
   const sparks = [
-    [cx - 22, 40],
-    [cx + 18, 46],
-    [cx - 8, 58],
-    [cx + 24, 66],
-    [cx - 26, 74],
-    [cx + 10, 82],
+    [gateBox / 2 - 18, 42],
+    [gateBox / 2 + 16, 50],
+    [gateBox / 2 - 6, 62],
+    [gateBox / 2 + 20, 74],
+    [gateBox / 2 - 22, 86],
+    [gateBox / 2 + 8, 94],
   ] as const
   const id = `jf${week}`
 
   const meshPanel = (x0: number, x1: number, key: string) => {
     const mid = (x0 + x1) / 2
+    const w = x1 - x0
+    if (w < 10) return null
     return (
       <g key={key} className="journey-fence-panel">
         <rect
           x={x0}
-          y={panelTop}
-          width={x1 - x0}
-          height={panelH}
+          y={wallTop}
+          width={w}
+          height={wallH}
           rx={2}
           fill={`url(#${id}-panel)`}
           stroke="rgba(255,140,40,0.55)"
-          strokeWidth="1.2"
+          strokeWidth="1.1"
         />
         <rect
-          x={x0 + 3}
-          y={panelTop + 3}
-          width={Math.max(0, x1 - x0 - 6)}
-          height={panelH - 6}
+          x={x0 + 2.5}
+          y={wallTop + 2.5}
+          width={Math.max(0, w - 5)}
+          height={wallH - 5}
           fill={`url(#${id}-hex)`}
           opacity="0.9"
         />
         <path
-          d={`M${x0 + 4} ${panelTop + 14} H${x1 - 4} M${x0 + 4} ${panelTop + 28} H${x1 - 4}`}
+          d={`M${x0 + 3} ${wallTop + 9} H${x1 - 3} M${x0 + 3} ${wallTop + 16} H${x1 - 3}`}
           className="journey-fence-circuit"
           fill="none"
-          stroke="rgba(255,170,60,0.55)"
-          strokeWidth="0.9"
-        />
-        <rect
-          x={mid - 2.2}
-          y={panelTop - 2}
-          width={4.4}
-          height={panelH + 4}
-          rx={1}
-          fill="#1a1a1e"
-          stroke="rgba(255,150,50,0.7)"
+          stroke="rgba(255,170,60,0.5)"
           strokeWidth="0.8"
         />
         <rect
-          x={mid - 0.7}
-          y={panelTop + 4}
-          width={1.4}
-          height={panelH - 8}
+          x={mid - 1.8}
+          y={wallTop - 1.5}
+          width={3.6}
+          height={wallH + 3}
+          rx={1}
+          fill="#1a1a1e"
+          stroke="rgba(255,150,50,0.7)"
+          strokeWidth="0.7"
+        />
+        <rect
+          x={mid - 0.55}
+          y={wallTop + 3}
+          width={1.1}
+          height={wallH - 6}
           fill="rgba(255,160,50,0.85)"
           className="journey-fence-neon-bar"
         />
@@ -299,26 +301,40 @@ function JourneyFence({ week, gateX = 50 }: { week: number; gateX?: number }) {
     )
   }
 
-  const leftEnd = Math.max(6, gl - postW)
-  const rightStart = Math.min(W - 6, gr + postW)
-  const leftSegs = [
-    [6, leftEnd * 0.34],
-    [leftEnd * 0.34, leftEnd * 0.67],
-    [leftEnd * 0.67, leftEnd],
-  ] as const
-  const rightSegs = [
-    [rightStart, rightStart + (W - 6 - rightStart) * 0.33],
-    [rightStart + (W - 6 - rightStart) * 0.33, rightStart + (W - 6 - rightStart) * 0.66],
-    [rightStart + (W - 6 - rightStart) * 0.66, W - 6],
-  ] as const
+  const splitWall = (from: number, to: number, prefix: string) => {
+    const span = to - from
+    if (span < 12) return null
+    const a = from + span * 0.33
+    const b = from + span * 0.66
+    return (
+      <>
+        {meshPanel(from, a, `${prefix}0`)}
+        {meshPanel(a, b, `${prefix}1`)}
+        {meshPanel(b, to, `${prefix}2`)}
+      </>
+    )
+  }
+
+  const gCx = gateBox / 2
+  const gInnerL = gCx - gateInnerW / 2
+  const gInnerR = gCx + gateInnerW / 2
+  const gOuterL = gInnerL - pierW
+  const gOuterR = gInnerR + pierW
+  const gFloor = 108
+  const archTop = 14
+  const archOuterRx = (gOuterR - gOuterL) / 2
+  const archOuterRy = (gFloor - archTop) * 0.72
+  const archInnerRx = gateInnerW / 2
+  const archInnerRy = archOuterRy - archThick
 
   return (
     <div className="journey-fence is-energy is-arch-tunnel" data-journey-fence={week} aria-hidden>
-      <svg className="journey-fence-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+      {/* Muro: faixa baixa full-width — altura fixa, independente do arco */}
+      <svg className="journey-fence-wall" viewBox={`0 0 ${W} ${WH}`} preserveAspectRatio="none">
         <defs>
           <linearGradient id={`${id}-panel`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#2a2a30" />
-            <stop offset="50%" stopColor="#141418" />
+            <stop offset="55%" stopColor="#141418" />
             <stop offset="100%" stopColor="#1c1c22" />
           </linearGradient>
           <pattern id={`${id}-hex`} width="10" height="17.32" patternUnits="userSpaceOnUse">
@@ -329,23 +345,54 @@ function JourneyFence({ week, gateX = 50 }: { week: number; gateX?: number }) {
               strokeWidth="0.6"
             />
           </pattern>
+        </defs>
+        <rect x="4" y={wallTop - 2} width={Math.max(0, gapL - 4)} height="2.5" rx="1" fill="rgba(255,140,40,0.4)" />
+        <rect
+          x={gapR}
+          y={wallTop - 2}
+          width={Math.max(0, W - 4 - gapR)}
+          height="2.5"
+          rx="1"
+          fill="rgba(255,140,40,0.4)"
+        />
+        <rect x="4" y={WH - 5} width={Math.max(0, gapL - 4)} height="2.5" rx="1" fill="rgba(255,140,40,0.35)" />
+        <rect
+          x={gapR}
+          y={WH - 5}
+          width={Math.max(0, W - 4 - gapR)}
+          height="2.5"
+          rx="1"
+          fill="rgba(255,140,40,0.35)"
+        />
+        {splitWall(4, gapL, 'L')}
+        {splitWall(gapR, W - 4, 'R')}
+      </svg>
+
+      {/* Portão: arco túnel próprio, ancorado no centro do vão — não escala com o muro */}
+      <svg
+        className="journey-fence-gate"
+        viewBox={`0 0 ${gateBox} ${gateBox}`}
+        style={{ left: `${gateX}%` }}
+        preserveAspectRatio="xMidYMax meet"
+      >
+        <defs>
+          <linearGradient id={`${id}-arch`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#3a3a44" />
+            <stop offset="45%" stopColor="#18181e" />
+            <stop offset="100%" stopColor="#0a0a0e" />
+          </linearGradient>
           <linearGradient id={`${id}-beam`} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="rgba(255,120,20,0.15)" />
+            <stop offset="0%" stopColor="rgba(255,120,20,0.12)" />
             <stop offset="18%" stopColor="rgba(255,180,60,0.95)" />
             <stop offset="50%" stopColor="rgba(255,240,180,1)" />
             <stop offset="82%" stopColor="rgba(255,180,60,0.95)" />
-            <stop offset="100%" stopColor="rgba(255,120,20,0.15)" />
+            <stop offset="100%" stopColor="rgba(255,120,20,0.12)" />
           </linearGradient>
           <radialGradient id={`${id}-aura`} cx="50%" cy="55%" r="55%">
-            <stop offset="0%" stopColor="rgba(255,170,50,0.55)" />
-            <stop offset="70%" stopColor="rgba(255,120,20,0.12)" />
+            <stop offset="0%" stopColor="rgba(255,170,50,0.5)" />
+            <stop offset="70%" stopColor="rgba(255,120,20,0.1)" />
             <stop offset="100%" stopColor="rgba(255,100,0,0)" />
           </radialGradient>
-          <linearGradient id={`${id}-arch`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#32323a" />
-            <stop offset="55%" stopColor="#141418" />
-            <stop offset="100%" stopColor="#0c0c10" />
-          </linearGradient>
           <filter id={`${id}-glow`} x="-40%" y="-80%" width="180%" height="260%">
             <feGaussianBlur stdDeviation="2.2" result="b" />
             <feMerge>
@@ -355,107 +402,84 @@ function JourneyFence({ week, gateX = 50 }: { week: number; gateX?: number }) {
           </filter>
         </defs>
 
-        {/* trilho das laterais (mais baixo que o arco) */}
-        <rect x="4" y={panelTop - 2} width={Math.max(0, gl - postW - 4)} height="3" rx="1" fill="rgba(255,140,40,0.35)" />
-        <rect
-          x={gr + postW}
-          y={panelTop - 2}
-          width={Math.max(0, W - 4 - (gr + postW))}
-          height="3"
-          rx="1"
-          fill="rgba(255,140,40,0.35)"
-        />
-        <rect x="4" y={H - 10} width={W - 8} height="3" rx="1" fill="rgba(255,140,40,0.35)" />
-
-        {leftSegs.map(([a, b], i) => (b - a > 8 ? meshPanel(a, b, `L${i}`) : null))}
-        {rightSegs.map(([a, b], i) => (b - a > 8 ? meshPanel(a, b, `R${i}`) : null))}
-
-        {/* Arco túnel (semicírculo) */}
         <g className="journey-fence-arch">
+          {/* corpo do portal (ferradura): externo sólido − vão interno */}
           <path
-            d={`M ${gl} ${archBase} A ${archRx} ${archRy} 0 0 1 ${gr} ${archBase}`}
-            fill="none"
-            stroke={`url(#${id}-arch)`}
-            strokeWidth="14"
-            strokeLinecap="butt"
+            d={`
+              M ${gOuterL} ${gFloor}
+              L ${gOuterL} ${gFloor - 36}
+              A ${archOuterRx} ${archOuterRy} 0 0 0 ${gOuterR} ${gFloor - 36}
+              L ${gOuterR} ${gFloor}
+              L ${gInnerR} ${gFloor}
+              L ${gInnerR} ${gFloor - 30}
+              A ${archInnerRx} ${archInnerRy} 0 0 1 ${gInnerL} ${gFloor - 30}
+              L ${gInnerL} ${gFloor}
+              Z
+            `}
+            fill={`url(#${id}-arch)`}
+            stroke="rgba(255,150,50,0.75)"
+            strokeWidth="1.4"
           />
           <path
-            d={`M ${gl} ${archBase} A ${archRx} ${archRy} 0 0 1 ${gr} ${archBase}`}
+            d={`M ${gOuterL + 3} ${gFloor - 34} A ${archOuterRx - 3} ${archOuterRy - 4} 0 0 0 ${gOuterR - 3} ${gFloor - 34}`}
             fill="none"
-            stroke="rgba(255,160,50,0.95)"
-            strokeWidth="3.2"
+            stroke="rgba(255,170,60,0.95)"
+            strokeWidth="2.8"
             className="journey-fence-neon-bar"
           />
           <path
-            d={`M ${gl + 5} ${archBase} A ${archRx - 5} ${archRy - 5} 0 0 1 ${gr - 5} ${archBase}`}
+            d={`M ${gInnerL + 2} ${gFloor - 28} A ${archInnerRx - 2} ${archInnerRy - 3} 0 0 0 ${gInnerR - 2} ${gFloor - 28}`}
             fill="none"
-            stroke="rgba(255,150,50,0.28)"
-            strokeWidth="6"
+            stroke="rgba(255,150,50,0.35)"
+            strokeWidth="4"
           />
-        </g>
-
-        {/* postes nas bases do arco */}
-        <g className="journey-fence-post">
+          {/* neon nos pilares */}
           <rect
-            x={gl - postW}
-            y={panelTop - 4}
-            width={postW}
-            height={H - panelTop - 4}
-            rx={1.5}
-            fill="#121216"
-            stroke="rgba(255,160,50,0.9)"
-            strokeWidth="1.2"
-          />
-          <rect
-            x={gl - postW + 2.6}
-            y={panelTop + 2}
+            x={gOuterL + 4}
+            y={gFloor - 34}
             width={3}
-            height={H - panelTop - 16}
+            height={30}
             fill="rgba(255,170,60,0.95)"
             className="journey-fence-neon-bar"
           />
           <rect
-            x={gr}
-            y={panelTop - 4}
-            width={postW}
-            height={H - panelTop - 4}
-            rx={1.5}
-            fill="#121216"
-            stroke="rgba(255,160,50,0.9)"
-            strokeWidth="1.2"
-          />
-          <rect
-            x={gr + 2.6}
-            y={panelTop + 2}
+            x={gOuterR - 7}
+            y={gFloor - 34}
             width={3}
-            height={H - panelTop - 16}
+            height={30}
             fill="rgba(255,170,60,0.95)"
             className="journey-fence-neon-bar"
           />
         </g>
 
-        {/* aura + barras de energia no vão do túnel */}
-        <ellipse cx={cx} cy={58} rx={gateW * 0.55} ry={34} fill={`url(#${id}-aura)`} className="journey-fence-aura" />
+        <ellipse
+          cx={gCx}
+          cy={62}
+          rx={gateInnerW * 0.52}
+          ry={36}
+          fill={`url(#${id}-aura)`}
+          className="journey-fence-aura"
+        />
         <g className="journey-fence-beams" filter={`url(#${id}-glow)`}>
           {beams.map((y) => (
             <g key={y}>
               <line
-                x1={gl + 6}
+                x1={gInnerL + 5}
                 y1={y}
-                x2={gr - 6}
+                x2={gInnerR - 5}
                 y2={y}
                 stroke={`url(#${id}-beam)`}
-                strokeWidth="5.5"
+                strokeWidth="5"
                 strokeLinecap="round"
-                opacity="0.5"
+                opacity="0.45"
               />
               <line
-                x1={gl + 6}
+                x1={gInnerL + 5}
                 y1={y}
-                x2={gr - 6}
+                x2={gInnerR - 5}
                 y2={y}
                 stroke={`url(#${id}-beam)`}
-                strokeWidth="2.2"
+                strokeWidth="2"
                 strokeLinecap="round"
               />
             </g>
@@ -467,33 +491,32 @@ function JourneyFence({ week, gateX = 50 }: { week: number; gateX?: number }) {
             className="journey-fence-spark"
             cx={x}
             cy={y}
-            r={i % 2 ? 1.8 : 1.2}
+            r={i % 2 ? 1.7 : 1.15}
             fill="rgba(255,220,140,0.95)"
           />
         ))}
 
-        {/* Cadeado fechado — bem visível no centro do arco */}
-        <g className="journey-fence-lock" transform={`translate(${cx} 58)`} data-gate-lock={week}>
-          <circle r="22" fill="rgba(8,8,12,0.92)" stroke="rgba(255,170,60,0.98)" strokeWidth="1.8" />
+        <g className="journey-fence-lock" transform={`translate(${gCx} 64)`} data-gate-lock={week}>
+          <circle r="20" fill="rgba(8,8,12,0.92)" stroke="rgba(255,170,60,0.98)" strokeWidth="1.7" />
           <path
-            d="M -8 -5 v -7.5 c 0 -4.5 3.5 -8 8 -8 s 8 3.5 8 8 V -5"
+            d="M -7.5 -4.5 v -7 c 0 -4.2 3.2 -7.5 7.5 -7.5 s 7.5 3.3 7.5 7.5 V -4.5"
             fill="none"
             stroke="rgba(255,210,110,1)"
-            strokeWidth="3.2"
+            strokeWidth="3"
             strokeLinecap="round"
           />
           <rect
-            x="-11"
-            y="-5"
-            width="22"
-            height="18"
-            rx="3"
+            x="-10"
+            y="-4.5"
+            width="20"
+            height="16.5"
+            rx="2.8"
             fill="#1a1410"
             stroke="rgba(255,170,60,0.95)"
-            strokeWidth="1.5"
+            strokeWidth="1.4"
           />
-          <circle cx="0" cy="2.5" r="2.4" fill="rgba(255,220,140,0.98)" />
-          <rect x="-1" y="4.5" width="2" height="5" rx="0.7" fill="rgba(255,220,140,0.95)" />
+          <circle cx="0" cy="2" r="2.2" fill="rgba(255,220,140,0.98)" />
+          <rect x="-0.9" y="3.8" width="1.8" height="4.5" rx="0.6" fill="rgba(255,220,140,0.95)" />
         </g>
       </svg>
     </div>

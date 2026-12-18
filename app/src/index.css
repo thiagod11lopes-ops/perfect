@@ -17054,33 +17054,44 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   z-index: 2;
 }
 
-/* Portão opção B: arco túnel + cadeado; laterais hex mais baixas. */
+/* Portão B: muro baixo (faixa) + arco túnel independente no vão. */
 .journey-fence {
   position: absolute;
   left: 0;
   right: 0;
   top: 0;
   z-index: 4;
-  height: 108px;
-  display: grid;
-  place-items: center;
+  height: 36px;
   pointer-events: none;
-  /* Centraliza a cerca exatamente na linha que divide duas semanas. */
+  overflow: visible;
+  /* Centraliza o muro na linha que divide duas semanas. */
   transform: translateY(-50%);
   background: linear-gradient(
     180deg,
     transparent 0%,
-    rgba(6, 6, 10, 0.4) 22%,
-    rgba(6, 6, 10, 0.55) 78%,
+    rgba(6, 6, 10, 0.35) 30%,
+    rgba(6, 6, 10, 0.5) 70%,
     transparent 100%
   );
 }
 
-.journey-fence-svg {
+.journey-fence-wall {
+  display: block;
   width: 100%;
-  height: 108px;
+  height: 36px;
   overflow: visible;
-  filter: drop-shadow(0 0 8px rgba(255, 150, 40, 0.55)) drop-shadow(0 0 18px rgba(240, 100, 0, 0.35));
+  filter: drop-shadow(0 0 6px rgba(255, 150, 40, 0.45));
+}
+
+.journey-fence-gate {
+  position: absolute;
+  bottom: -4px;
+  width: 118px;
+  height: 118px;
+  transform: translateX(-50%);
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 0 10px rgba(255, 150, 40, 0.55)) drop-shadow(0 0 20px rgba(240, 100, 0, 0.35));
 }
 
 .journey-fence-lock {
