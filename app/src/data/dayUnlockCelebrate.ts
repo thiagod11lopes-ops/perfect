@@ -26,6 +26,14 @@ export function isDayNodeUnlocked(day: number): boolean {
   return unlocked.has(day)
 }
 
+/** Depois de recarregar, o próximo dia continua liberado, sem repetir a animação. */
+export function ensureDayUnlocked(day: number) {
+  if (day < 2 || day > 28 || unlocked.has(day)) return
+  unlocked.add(day)
+  animated.add(day)
+  emit()
+}
+
 /** Libera o dia seguinte e agenda a animação para quando o mapa abrir. */
 export function queueDayUnlock(nextDay: number) {
   if (nextDay < 2 || nextDay > 28) return

@@ -29,8 +29,10 @@ import {
   waterMissionGoalMl,
   waterMlFromQueue,
 } from '../data/waterMission'
+import { isStarExtraCard } from '../data/dayGames'
 import { isGateOpen, subscribeGateUnlock } from '../data/gateUnlockCelebrate'
 import {
+  ensureDayUnlocked,
   isDayNodeUnlocked,
   markDayUnlockDone,
   peekDayUnlock,
@@ -756,6 +758,18 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
   useEffect(() => subscribeGateUnlock(() => setGatePulse((n) => n + 1)), [])
   useEffect(() => subscribeDayUnlock(() => setDayUnlockPulse((n) => n + 1)), [])
 
+  // Dia fechado: o próximo fica liberado no mapa mesmo depois de recarregar.
+  useEffect(() => {
+    const queue = state.dayQueues[ctx.dateKey]
+    if (!queue || currentDay >= 28) return
+    const routines = queue.cards.filter((card) => !isStarExtraCard(card))
+    if (!routines.length) return
+    const settled = routines.every(
+      (card) => card.status === 'completed' || card.status === 'expired',
+    )
+    if (settled) ensureDayUnlocked(currentDay + 1)
+  }, [state.dayQueues, ctx.dateKey, currentDay])
+
   // Retas únicas dia7→dia1 entre semanas (coordenadas do .journey-map).
   useLayoutEffect(() => {
     const map = mapElRef.current
@@ -1047,7 +1061,7 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
   }
 
   const onNode = (day: number, st: NodeState) => {
-    if (isDeckEnabled(day, devMode)) {
+    if (isDeckEnabled(day, devMode, currentDay)) {
       if (st === 'current' && failedToday) {
         setSheet({ day, state: st })
         return
@@ -1081,13 +1095,13 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
         </>
       )
     }
-    if (!isDeckEnabled(info.day, devMode) && info.state !== 'locked') {
+    if (info.state === 'future') {
       return (
         <>
-          <strong>
-            Dia {info.day} · {zone.name}
-          </strong>
-          <span>As cartas deste dia chegam em breve.</span>
+          <strong>Dia {info.day}</strong>
+          <span>
+            Esse dia ainda não chegou. Ele só pode ser aberto quando for o seu dia no progresso.
+          </span>
         </>
       )
     }
@@ -1496,14 +1510,28 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
           }}
         />
       ) : null}
-      {sheet ? (
-        <div className="journey-sheet" role="status" data-journey-sheet>
-          <div className="journey-sheet-body">{sheetBody(sheet)}</div>
-          <button type="button" className="btn btn-ghost" onClick={() => setSheet(null)}>
-            Fechar
-          </button>
-        </div>
-      ) : null}
+      {sheet && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              className="journey-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Aviso do dia ${sheet.day}`}
+              data-journey-sheet
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setSheet(null)
+              }}
+            >
+              <div className="journey-sheet-card">
+                <div className="journey-sheet-body">{sheetBody(sheet)}</div>
+                <button type="button" className="btn btn-ghost" onClick={() => setSheet(null)}>
+                  Fechar
+                </button>
+              </div>
+            </div>,
+            document.querySelector('.phone-app') ?? document.body,
+          )
+        : null}
     </section>
   )
 }
