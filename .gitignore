@@ -29,6 +29,9 @@ lerna-debug.log*
 **/playwright-report/
 **/test-results/
 
+# Documentos comerciais locais
+O-seu-Melhor-proposta-comercial.pdf
+
 # OS & editors
 .DS_Store
 Thumbs.db
