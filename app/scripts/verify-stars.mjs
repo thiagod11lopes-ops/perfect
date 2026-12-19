@@ -34,6 +34,8 @@ if (total < 10) fail(`poucas cartas no dia 1 (${total})`)
 
 async function dayTwoWith(completed) {
   await page.clock.setFixedTime(at(1, 6, 1))
+  // Descarrega o app para ele não regravar o dia por cima do cenário.
+  await page.goto(`${base}/manifest.webmanifest`, { waitUntil: 'domcontentloaded' })
   await page.evaluate(
     ([k, done]) => {
       const s = JSON.parse(localStorage.getItem(k))
@@ -41,6 +43,8 @@ async function dayTwoWith(completed) {
       s.dayQueues[first].cards.forEach((c, i) => {
         c.status = i < done ? 'completed' : 'expired'
       })
+      delete s.dayQueues[first].failedAt
+      delete s.dayQueues[first].failAck
       for (const key of Object.keys(s.dayQueues)) if (key !== first) delete s.dayQueues[key]
       localStorage.setItem(k, JSON.stringify(s))
       Object.keys(localStorage)
@@ -51,7 +55,7 @@ async function dayTwoWith(completed) {
   )
   // Avança para o dia 2 (o dia 1 já está fechado).
   await page.clock.setFixedTime(at(2, 6, 1))
-  await page.reload({ waitUntil: 'networkidle' })
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' })
   await page.clock.runFor(3000)
 }
 
