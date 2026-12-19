@@ -925,29 +925,31 @@ export function Onboarding() {
                     Pode deixar em branco. Se preencher, informe início e fim. Sem o horário de
                     descanso, a água do descanso abre às 06:00.
                   </p>
-                  {agendaIntervals.map((f) =>
-                    isOptionalAgendaSlot(f.key) ? (
+                  {agendaIntervals.map((f) => {
+                    if (!isOptionalAgendaSlot(f.key)) return null
+                    const slot = f.key
+                    return (
                       <OptionalAgendaBlock
-                        key={f.key}
+                        key={slot}
                         idPrefix={`routine-${activeDay}`}
-                        slot={f.key}
+                        slot={slot}
                         label={f.label}
-                        value={dayRoutine[f.key]}
+                        value={dayRoutine[slot]}
                         routine={dayRoutine}
-                        onIntervalChange={(edge, next) => updateInterval(f.key, edge, next)}
+                        onIntervalChange={(edge, next) => updateInterval(slot, edge, next)}
                         onToggle={() =>
                           setWeekly((w) => ({
                             ...w,
                             [activeDay]: setOptionalNotApplicable(
                               w[activeDay],
-                              f.key,
-                              !w[activeDay].notApplicable?.[f.key],
+                              slot,
+                              !w[activeDay].notApplicable?.[slot],
                             ),
                           }))
                         }
                       />
-                    ) : null,
-                  )}
+                    )
+                  })}
                 </div>
               </div>
 

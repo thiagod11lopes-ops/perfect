@@ -120,29 +120,27 @@ export function CheckoutRoutineForm({
       <div className="form-section">
         <p className="form-section-title">Opcionais</p>
         <p className="form-hint">Pode deixar em branco. Se preencher, informe início e fim.</p>
-        {agendaIntervals.map((f) =>
-          isOptionalAgendaSlot(f.key) ? (
+        {agendaIntervals.map((f) => {
+          if (!isOptionalAgendaSlot(f.key)) return null
+          const slot = f.key
+          return (
             <OptionalAgendaBlock
-              key={f.key}
+              key={slot}
               idPrefix="checkout"
-              slot={f.key}
+              slot={slot}
               label={f.label}
-              value={value[f.key]}
+              value={value[slot]}
               routine={value}
               disabled={disabled}
-              onIntervalChange={(edge, next) => updateInterval(f.key, edge, next)}
+              onIntervalChange={(edge, next) => updateInterval(slot, edge, next)}
               onToggle={() =>
                 onChange(
-                  setOptionalNotApplicable(
-                    value,
-                    f.key,
-                    !value.notApplicable?.[f.key],
-                  ),
+                  setOptionalNotApplicable(value, slot, !value.notApplicable?.[slot]),
                 )
               }
             />
-          ) : null,
-        )}
+          )
+        })}
       </div>
     </div>
   )
