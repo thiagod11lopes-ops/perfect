@@ -1039,7 +1039,8 @@ function reduceCore(state: AppState, action: Action): AppState {
         devClockPaused: false,
       }
     case 'SET_ROUTINE':
-      return { ...state, routine: action.routine, dayQueues: {} }
+      // O check-out grava só a rotina de amanhã. O baralho de hoje permanece.
+      return { ...state, routine: action.routine }
     case 'SET_WATER': {
       const day = state.daily[action.date] ?? emptyDay()
       return {
