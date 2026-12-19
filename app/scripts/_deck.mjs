@@ -13,13 +13,13 @@ export async function enableAllDeckDays(page) {
 
 export async function openTodayDeck(page, timeout = 8000) {
   const current = page.locator('[data-journey-node="current"]')
-  const back = page.locator('[data-journey-back]')
-  const ready = page.locator('[data-journey-node="current"], [data-journey-back]:visible')
+  const deck = page.locator('.home-deck-view:not([hidden]) button.deck-card')
+  const ready = page.locator('[data-journey-node="current"], .home-deck-view:not([hidden]) button.deck-card')
   await ready.first().waitFor({ timeout }).catch(() => {})
-  if (await back.isVisible().catch(() => false)) return
+  if (await deck.first().isVisible().catch(() => false)) return
   if (await current.count()) {
     await current.scrollIntoViewIfNeeded()
     await current.click()
-    await back.waitFor({ state: 'visible', timeout: 4000 }).catch(() => {})
+    await deck.first().waitFor({ state: 'visible', timeout: 4000 }).catch(() => {})
   }
 }

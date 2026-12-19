@@ -120,23 +120,24 @@ if (SHOTS) {
 await sheet.getByRole('button', { name: 'Fechar' }).click()
 if (SHOTS) await page.locator('[data-journey-zone="warmup"]').screenshot({ path: '.tmp-journey-w1.png' })
 
-// Tocar no dia de hoje abre o baralho; "← Mapa" volta
+// Tocar no dia de hoje abre o baralho; a aba Mapa volta
 await page.locator('[data-journey-node="current"]').scrollIntoViewIfNeeded()
 await page.locator('[data-journey-node="current"]').click()
 await page.locator('button.deck-card').first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => fail('baralho não abriu ao tocar no dia'))
 if (await map.count()) fail('mapa deveria sair de cena com o baralho aberto')
-await page.locator('[data-journey-back]').click()
-await map.waitFor({ timeout: 4000 }).catch(() => fail('← Mapa não voltou ao mapa'))
+if (await page.locator('.home-back-map, [data-journey-back]').count()) fail('botão voltar ao mapa ainda aparece')
+await page.locator('nav.mobile-tabbar a', { hasText: 'Mapa' }).click()
+await map.waitFor({ timeout: 4000 }).catch(() => fail('aba Mapa não voltou ao mapa'))
 
 // Tocar na aba Mapa (com o baralho aberto, e vindo de outra aba) sempre mostra o mapa
 await page.locator('[data-journey-node="current"]').scrollIntoViewIfNeeded()
 await page.locator('[data-journey-node="current"]').click()
-await page.locator('[data-journey-back]').waitFor({ state: 'visible', timeout: 5000 })
+await page.locator('button.deck-card').first().waitFor({ state: 'visible', timeout: 5000 })
 await page.locator('nav.mobile-tabbar a', { hasText: 'Mapa' }).click()
 await map.waitFor({ timeout: 4000 }).catch(() => fail('aba Mapa com o baralho aberto não voltou ao mapa'))
 await page.locator('[data-journey-node="current"]').scrollIntoViewIfNeeded()
 await page.locator('[data-journey-node="current"]').click()
-await page.locator('[data-journey-back]').waitFor({ state: 'visible', timeout: 5000 })
+await page.locator('button.deck-card').first().waitFor({ state: 'visible', timeout: 5000 })
 await page.locator('nav.mobile-tabbar a', { hasText: 'Treino' }).click()
 await page.waitForURL(/\/treino\/?$/)
 await page.locator('nav.mobile-tabbar a', { hasText: 'Mapa' }).click()

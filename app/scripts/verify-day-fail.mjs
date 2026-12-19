@@ -59,7 +59,7 @@ const failed = await page.evaluate((k) => {
 if (failed.length !== 1) fail(`esperava 1 dia reprovado, veio ${failed.length}`)
 await page.locator('[data-journey-node="current"]').click()
 if ((await page.locator('[data-journey-sheet]').innerText()).search(/Volte amanhã/i) < 0) fail('dia reprovado não está bloqueado')
-if (await page.locator('[data-journey-back]:visible').count()) fail('baralho abriu em dia reprovado')
+if (await page.locator('.home-deck-view:not([hidden]) button.deck-card').count()) fail('baralho abriu em dia reprovado')
 
 // Dia seguinte: continua no dia 1/28 e o baralho volta.
 await page.clock.setFixedTime(at(2, 6, 1))
