@@ -272,15 +272,6 @@ export function Home() {
 
       {/* O baralho continua montado (fila do dia, expiração) e só aparece ao abrir o dia no mapa. */}
       <div className="home-deck-view stack" hidden={!deckOpen}>
-        <button
-          type="button"
-          className="btn btn-ghost home-back-map"
-          data-journey-back
-          onClick={() => setDeckOpen(false)}
-        >
-          ← Mapa
-        </button>
-
         {starCardsUnlockReady &&
         !starAlreadyRevealed &&
         !starRevealedSession &&

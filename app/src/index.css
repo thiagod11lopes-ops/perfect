@@ -16664,12 +16664,6 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   display: none !important;
 }
 
-.home-back-map {
-  align-self: flex-start;
-  padding: 0.4rem 0.8rem;
-  font-weight: 800;
-}
-
 /* O mapa ocupa a tela inteira: o contêiner de rolagem perde o padding. */
 .mobile-main.is-journey,
 .main.is-journey,
