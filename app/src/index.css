@@ -4091,6 +4091,61 @@ html.phone-ui #root {
   font-weight: 700;
 }
 
+.routine-interval-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.routine-na-btn {
+  appearance: none;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 0.28rem 0.55rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.routine-na-btn[aria-pressed='true'] {
+  background: #fff;
+  color: #111;
+  border-color: #fff;
+}
+
+.routine-na-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.routine-interval-times {
+  position: relative;
+}
+
+.routine-interval-na {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #fff;
+  color: #111;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.routine-interval.is-na .routine-interval-times .field input {
+  color: transparent;
+}
+
 .routine-week-progress {
   display: flex;
   align-items: baseline;
@@ -7596,12 +7651,20 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   -webkit-overflow-scrolling: touch;
 }
 
+/* Sem encolher: o bloco "O que fazer" e o timer não podem ser esmagados
+   quando a carta (ex.: check-out) tem mais conteúdo do que a tela. */
+.deck-modal-scroll > * {
+  flex-shrink: 0;
+}
+
 .deck-modal-main {
   flex: 1 1 auto;
   min-height: 8.5rem;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  /* safe: se o conteúdo for mais alto que a área, alinha no topo.
+     center puro empurrava o formulário do check-out para cima, por cima do texto. */
+  justify-content: safe center;
   gap: 0.7rem;
 }
 
@@ -7663,7 +7726,38 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   flex-direction: column;
   gap: 0.85rem;
   width: 100%;
+  min-width: 0;
   text-align: left;
+}
+
+.checkout-routine-form .form-section,
+.checkout-routine-form .form-row,
+.checkout-routine-form .routine-interval,
+.checkout-routine-form .field {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.checkout-routine-form .field {
+  align-content: start;
+}
+
+.checkout-routine-form .field input {
+  align-self: start;
+}
+
+.checkout-routine-form .form-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.checkout-routine-form .field input[type='time'] {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.checkout-routine-form .field label {
+  overflow-wrap: anywhere;
 }
 
 .checkout-routine-heading {
@@ -7675,6 +7769,10 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   margin: 0;
   font-size: 0.78rem;
   line-height: 1.35;
+}
+
+.checkout-sleep-hint {
+  margin: 0;
 }
 
 .deck-modal-actions {

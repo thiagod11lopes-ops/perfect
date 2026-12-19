@@ -15,8 +15,10 @@ import {
   exampleRoutine,
   exampleWeeklyRoutine,
   intervalFields,
+  isOptionalAgendaSlot,
   isRoutineComplete,
   isWeeklyRoutineComplete,
+  setOptionalNotApplicable,
   pointFields,
   WEEKDAY_META,
   WEEKDAY_ORDER,
@@ -26,6 +28,7 @@ import {
   type WeekdayIndex,
   type WeeklyRoutine,
 } from '../data/routine'
+import { OptionalAgendaBlock } from '../components/OptionalAgendaBlock'
 import { ageFromBirthDate, validateProfile, type ProfileField } from '../data/profileValidation'
 import type { ProgressPoseId } from '../data/progressCycle'
 import { defaultStartDateKey } from '../data/startDate'
@@ -922,33 +925,29 @@ export function Onboarding() {
                     Pode deixar em branco. Se preencher, informe início e fim. Sem o horário de
                     descanso, a água do descanso abre às 06:00.
                   </p>
-                  {agendaIntervals.map((f) => (
-                    <div className="routine-interval" key={f.key}>
-                      <p className="routine-interval-label">{f.label} (opcional)</p>
-                      <div className="form-row">
-                        <div className="field">
-                          <label htmlFor={`routine-${activeDay}-${f.key}-start`}>Início</label>
-                          <input
-                            id={`routine-${activeDay}-${f.key}-start`}
-                            type="time"
-                            value={dayRoutine[f.key].start}
-                            onChange={(e) => updateInterval(f.key, 'start', e.target.value)}
-                            required={Boolean(dayRoutine[f.key].end)}
-                          />
-                        </div>
-                        <div className="field">
-                          <label htmlFor={`routine-${activeDay}-${f.key}-end`}>Fim</label>
-                          <input
-                            id={`routine-${activeDay}-${f.key}-end`}
-                            type="time"
-                            value={dayRoutine[f.key].end}
-                            onChange={(e) => updateInterval(f.key, 'end', e.target.value)}
-                            required={Boolean(dayRoutine[f.key].start)}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
+                  {agendaIntervals.map((f) =>
+                    isOptionalAgendaSlot(f.key) ? (
+                      <OptionalAgendaBlock
+                        key={f.key}
+                        idPrefix={`routine-${activeDay}`}
+                        slot={f.key}
+                        label={f.label}
+                        value={dayRoutine[f.key]}
+                        routine={dayRoutine}
+                        onIntervalChange={(edge, next) => updateInterval(f.key, edge, next)}
+                        onToggle={() =>
+                          setWeekly((w) => ({
+                            ...w,
+                            [activeDay]: setOptionalNotApplicable(
+                              w[activeDay],
+                              f.key,
+                              !w[activeDay].notApplicable?.[f.key],
+                            ),
+                          }))
+                        }
+                      />
+                    ) : null,
+                  )}
                 </div>
               </div>
 

@@ -18,13 +18,19 @@ export type RoutineIntervalSlot =
 
 export type RoutineSlot = RoutinePointSlot | RoutineIntervalSlot
 
+/** Blocos opcionais da agenda: a tarja “Não se aplica” vale para início e fim juntos. */
+export type OptionalAgendaSlot = 'trabalho' | 'descanso' | 'lazer' | 'estudo'
+
 export interface TimeInterval {
   start: string
   end: string
 }
 
 export type DailyRoutine = Record<RoutinePointSlot, string> &
-  Record<RoutineIntervalSlot, TimeInterval>
+  Record<RoutineIntervalSlot, TimeInterval> & {
+    /** Marcação persistida: o bloco opcional não se aplica neste dia. Os horários ficam guardados. */
+    notApplicable?: Partial<Record<OptionalAgendaSlot, boolean>>
+  }
 
 /** Índice JS: 0=Dom … 6=Sáb (igual a Date.getDay()). */
 export type WeekdayIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6
@@ -120,7 +126,29 @@ export function cloneDailyRoutine(routine: DailyRoutine): DailyRoutine {
     descanso: { ...routine.descanso },
     lazer: { ...routine.lazer },
     estudo: { ...routine.estudo },
+    notApplicable: { ...(routine.notApplicable ?? {}) },
   }
+}
+
+export function isOptionalAgendaSlot(key: string): key is OptionalAgendaSlot {
+  return key === 'trabalho' || key === 'descanso' || key === 'lazer' || key === 'estudo'
+}
+
+export function isOptionalNotApplicable(routine: DailyRoutine, key: RoutineIntervalSlot) {
+  return isOptionalAgendaSlot(key) && Boolean(routine.notApplicable?.[key])
+}
+
+export function setOptionalNotApplicable(
+  routine: DailyRoutine,
+  key: OptionalAgendaSlot,
+  on: boolean,
+): DailyRoutine {
+  const next = cloneDailyRoutine(routine)
+  const flags = { ...(next.notApplicable ?? {}) }
+  if (on) flags[key] = true
+  else delete flags[key]
+  next.notApplicable = flags
+  return next
 }
 
 export function emptyWeeklyRoutine(): WeeklyRoutine {
@@ -251,6 +279,7 @@ export function isRoutineComplete(routine: DailyRoutine) {
   const pointsOk = pointFields.every((f) => Boolean(parseTimeToMinutes(routine[f.key])))
   const intervalsOk = intervalFields.every((f) => {
     const interval = routine[f.key]
+    if (f.optional && isOptionalNotApplicable(routine, f.key)) return true
     if (f.optional && isIntervalEmpty(interval)) return true
     return isIntervalComplete(interval)
   })
@@ -397,6 +426,16 @@ export function migrateRoutine(raw: unknown): DailyRoutine {
   if (!next.lazer.start && src.descansoLazer && !src.descanso) {
     if (!next.descanso.start) next.descanso = toInterval(src.descansoLazer, 60)
     else next.lazer = toInterval(src.descansoLazer, 90)
+  }
+
+  const rawFlags = src.notApplicable
+  if (rawFlags && typeof rawFlags === 'object') {
+    const flags = rawFlags as Record<string, unknown>
+    const notApplicable: Partial<Record<OptionalAgendaSlot, boolean>> = {}
+    for (const key of ['trabalho', 'descanso', 'lazer', 'estudo'] as const) {
+      if (flags[key] === true) notApplicable[key] = true
+    }
+    next.notApplicable = notApplicable
   }
 
   return syncSleepEndWithWake(next)

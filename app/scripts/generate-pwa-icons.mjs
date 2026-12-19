@@ -12,10 +12,10 @@ fs.mkdirSync(outDir, { recursive: true })
 
 /** size: lado do PNG; fill: fração do lado ocupada pela logo (maskable precisa de margem de segurança). */
 const targets = [
-  { file: 'icon-192.png', size: 192, fill: 0.92 },
-  { file: 'icon-512.png', size: 512, fill: 0.92 },
+  { file: 'icon-192.png', size: 192, fill: 0.78 },
+  { file: 'icon-512.png', size: 512, fill: 0.78 },
   { file: 'icon-maskable-512.png', size: 512, fill: 0.72 },
-  { file: 'apple-touch-icon.png', size: 180, fill: 0.9 },
+  { file: 'apple-touch-icon.png', size: 180, fill: 0.8 },
 ]
 
 const browser = await chromium.launch()

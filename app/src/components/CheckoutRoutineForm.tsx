@@ -3,12 +3,15 @@ import {
   intervalFields,
   pointFields,
   syncSleepEndWithWake,
+  isOptionalAgendaSlot,
+  setOptionalNotApplicable,
   type DailyRoutine,
   type RoutineIntervalSlot,
   type RoutinePointSlot,
   type WeekdayIndex,
   WEEKDAY_META,
 } from '../data/routine'
+import { OptionalAgendaBlock } from './OptionalAgendaBlock'
 
 const mealFields = pointFields.filter((f) => f.section === 'refeicoes')
 const activityIntervals = intervalFields.filter((f) => f.section === 'atividade')
@@ -80,6 +83,9 @@ export function CheckoutRoutineForm({
         {activityIntervals.map((f) => (
           <div className="routine-interval" key={f.key}>
             <p className="routine-interval-label">{f.label}</p>
+            {f.key === 'sleep' ? (
+              <p className="form-hint checkout-sleep-hint">O fim acompanha o horário de acordar.</p>
+            ) : null}
             <div className="form-row">
               <div className="field">
                 <label htmlFor={`checkout-${f.key}-start`}>Início</label>
@@ -93,9 +99,7 @@ export function CheckoutRoutineForm({
                 />
               </div>
               <div className="field">
-                <label htmlFor={`checkout-${f.key}-end`}>
-                  Fim{f.key === 'sleep' ? ' (acompanha o Acorda)' : ''}
-                </label>
+                <label htmlFor={`checkout-${f.key}-end`}>Fim</label>
                 <input
                   id={`checkout-${f.key}-end`}
                   type="time"
@@ -116,35 +120,29 @@ export function CheckoutRoutineForm({
       <div className="form-section">
         <p className="form-section-title">Opcionais</p>
         <p className="form-hint">Pode deixar em branco. Se preencher, informe início e fim.</p>
-        {agendaIntervals.map((f) => (
-          <div className="routine-interval" key={f.key}>
-            <p className="routine-interval-label">{f.label} (opcional)</p>
-            <div className="form-row">
-              <div className="field">
-                <label htmlFor={`checkout-${f.key}-start`}>Início</label>
-                <input
-                  id={`checkout-${f.key}-start`}
-                  type="time"
-                  value={value[f.key].start}
-                  disabled={disabled}
-                  onChange={(e) => updateInterval(f.key, 'start', e.target.value)}
-                  required={Boolean(value[f.key].end)}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor={`checkout-${f.key}-end`}>Fim</label>
-                <input
-                  id={`checkout-${f.key}-end`}
-                  type="time"
-                  value={value[f.key].end}
-                  disabled={disabled}
-                  onChange={(e) => updateInterval(f.key, 'end', e.target.value)}
-                  required={Boolean(value[f.key].start)}
-                />
-              </div>
-            </div>
-          </div>
-        ))}
+        {agendaIntervals.map((f) =>
+          isOptionalAgendaSlot(f.key) ? (
+            <OptionalAgendaBlock
+              key={f.key}
+              idPrefix="checkout"
+              slot={f.key}
+              label={f.label}
+              value={value[f.key]}
+              routine={value}
+              disabled={disabled}
+              onIntervalChange={(edge, next) => updateInterval(f.key, edge, next)}
+              onToggle={() =>
+                onChange(
+                  setOptionalNotApplicable(
+                    value,
+                    f.key,
+                    !value.notApplicable?.[f.key],
+                  ),
+                )
+              }
+            />
+          ) : null,
+        )}
       </div>
     </div>
   )

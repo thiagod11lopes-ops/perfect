@@ -13,7 +13,7 @@ type WorkoutVisionEmbedProps = {
   lift: string
   /** Nome do exercício em português, exibido na tela de filmagem. */
   exerciseLabel?: string
-  /** Seta de voltar da tela de filmagem: volta para a tela inicial da carta. */
+  /** Fechar da tela de filmagem: volta para a tela inicial da carta. */
   onBack?: () => void
   sessionKey?: string
   onReady?: () => void

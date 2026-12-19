@@ -29,6 +29,17 @@ const COMPACT_CSS = `
 /* Desafio do dia: sem "Versão de teste" nem aviso Experimental/Beta */
 .wv-experience .film-screen .pill,
 .wv-experience .film-screen .tier { display: none !important; }
+/* Contagem filmada: sem seta de voltar; o fechar fica à direita */
+.wv-experience .film-screen .topbar > .icon-btn:not(.perfect-wv-close) {
+  display: none !important;
+}
+.wv-experience .film-screen .perfect-wv-close {
+  margin-left: auto;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
 `
 
 type FitDoc = Document & { __perfectWvFitCleanup?: () => void }
@@ -36,8 +47,21 @@ type FitDoc = Document & { __perfectWvFitCleanup?: () => void }
 type FitOptions = {
   /** Nome do exercício já em português (vem do app). */
   exerciseLabel?: string
-  /** Chamado ao tocar na seta de voltar da tela de filmagem. */
+  /** Chamado ao tocar no botão de fechar da tela de filmagem. */
   onBack?: () => void
+}
+
+const CLOSE_CLASS = 'perfect-wv-close'
+
+function syncFilmClose(doc: Document): void {
+  const bar = doc.querySelector('.film-screen .topbar')
+  if (!bar || bar.querySelector(`:scope > .${CLOSE_CLASS}`)) return
+  const btn = doc.createElement('button')
+  btn.type = 'button'
+  btn.className = `icon-btn press ${CLOSE_CLASS}`
+  btn.setAttribute('aria-label', 'Fechar')
+  btn.textContent = '✕'
+  bar.appendChild(btn)
 }
 
 export function installWorkoutVisionFit(iframe: HTMLIFrameElement | null, options: FitOptions = {}): void {
@@ -53,12 +77,13 @@ export function installWorkoutVisionFit(iframe: HTMLIFrameElement | null, option
 
   doc.__perfectWvFitCleanup?.()
 
-  if (!doc.getElementById(STYLE_ID)) {
-    const style = doc.createElement('style')
+  let style = doc.getElementById(STYLE_ID)
+  if (!style) {
+    style = doc.createElement('style')
     style.id = STYLE_ID
-    style.textContent = WV_THEME_CSS + COMPACT_CSS
     doc.head.appendChild(style)
   }
+  style.textContent = WV_THEME_CSS + COMPACT_CSS
   if (!doc.getElementById(FONT_ID)) {
     const link = doc.createElement('link')
     link.id = FONT_ID
@@ -69,19 +94,19 @@ export function installWorkoutVisionFit(iframe: HTMLIFrameElement | null, option
 
   const stopPt = installWorkoutVisionPt(doc, win, { exerciseLabel: options.exerciseLabel })
 
-  // A seta de voltar do WorkoutVision, no modo embutido, leva à própria tela de filmagem (não faz nada).
-  // Aqui ela volta para a tela inicial da carta.
-  const onBackClick = (ev: Event) => {
+  // O fechar da filmagem volta para a tela inicial da carta.
+  const onCloseClick = (ev: Event) => {
     const target = ev.target as Element | null
-    const btn = target?.closest?.('.film-screen .topbar > .icon-btn')
+    const btn = target?.closest?.(`.film-screen .${CLOSE_CLASS}`)
     if (!btn) return
     ev.preventDefault()
     ev.stopPropagation()
     options.onBack?.()
   }
-  doc.addEventListener('click', onBackClick, true)
+  doc.addEventListener('click', onCloseClick, true)
 
   const fit = () => {
+    if (doc) syncFilmClose(doc)
     const root = doc?.querySelector<HTMLElement>('.wv-experience')
     const wrap = doc?.querySelector<HTMLElement>('.wv-experience .film-screen .wrap')
     if (!root || !wrap) return
@@ -109,7 +134,8 @@ export function installWorkoutVisionFit(iframe: HTMLIFrameElement | null, option
   doc.__perfectWvFitCleanup = () => {
     observer.disconnect()
     stopPt()
-    doc?.removeEventListener('click', onBackClick, true)
+    doc?.removeEventListener('click', onCloseClick, true)
+    doc?.querySelector(`.film-screen .${CLOSE_CLASS}`)?.remove()
     win?.removeEventListener('resize', schedule)
     timers.forEach((t) => win?.clearTimeout(t))
     if (raf) win?.cancelAnimationFrame(raf)

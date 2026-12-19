@@ -4,10 +4,17 @@
  * - Nunca intercepta POST (verificação Gemini), outros domínios nem requisições com Range (vídeos).
  * Para forçar atualização do cache em todos os aparelhos, aumente CACHE_VERSION.
  */
-const CACHE_VERSION = 'v3'
+const CACHE_VERSION = 'v4'
 const CACHE_NAME = `zero-ao-topo-${CACHE_VERSION}`
 const SCOPE = self.registration.scope
-const PRECACHE = [SCOPE, `${SCOPE}manifest.webmanifest`, `${SCOPE}icons/icon-192.png`, `${SCOPE}icons/icon-512.png`]
+const PRECACHE = [
+  SCOPE,
+  `${SCOPE}manifest.webmanifest`,
+  `${SCOPE}icons/icon-192.png`,
+  `${SCOPE}icons/icon-512.png`,
+  `${SCOPE}icons/icon-maskable-512.png`,
+  `${SCOPE}icons/apple-touch-icon.png`,
+]
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

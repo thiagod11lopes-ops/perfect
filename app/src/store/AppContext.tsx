@@ -41,6 +41,7 @@ import {
   isGameCard,
   isFreePlayStarCard,
   isStarExtraCard,
+  isStoryStarCard,
 } from '../data/dayGames'
 import {
   currentCycleProgress,
@@ -324,7 +325,9 @@ function applyWindowState(
   // Prazo visual: 1h antes do sono. Pré-treino (foto) segue a própria janela.
   if (isFreePlayStarCard(card)) {
     if (card.status === 'completed') {
-      if (opts?.devMode) {
+      // Só jogos voltam a ficar jogáveis quando o relógio de teste muda.
+      // A carta do Story concluída permanece virada, como as demais.
+      if (opts?.devMode && isGameCard(card)) {
         const epoch = opts.devGameCardReplayEpoch ?? 0
         const playEpoch = card.gamePlayEpoch ?? 0
         if (playEpoch < epoch) {
@@ -334,6 +337,8 @@ function applyWindowState(
       return card
     }
     if (card.status === 'expired') {
+      // No teste, a carta do Story perdida permanece virada, como as demais.
+      if (opts?.devMode && isStoryStarCard(card)) return card
       return { ...activateCard(lockCard(card), dateKey), deadlineAt: null }
     }
     if (card.status === 'analyzing') return card
