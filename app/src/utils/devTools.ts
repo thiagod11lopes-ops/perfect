@@ -11,6 +11,7 @@ export const ADMIN_EMAILS: readonly string[] = [
   'thiagod11lopes@gmail.com',
   'cris.ednut@icloud.com',
   'paulovitorcamillo@gmail.com',
+  'cristianosantos.cansultoria@gmail.com',
 ]
 
 /** Administrador = e-mail da lista, já confirmado (Google confirma sozinho; senha exige o link). */

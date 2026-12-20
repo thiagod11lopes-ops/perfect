@@ -127,6 +127,7 @@ await session('Recusa real depois da janela → carta perdida (sem perdão indev
 await session('Foto tirada dentro da janela, envio logo depois do prazo (tolerância de 3 min)', async ({ page, at, api, card, openAndPhoto }) => {
   await page.clock.setFixedTime(at(2, 6, 29, 50))
   await page.reload({ waitUntil: 'networkidle' })
+  await openTodayDeck(page)
   await page.waitForTimeout(700)
   await openAndPhoto()
   // Foto já foi conferida na captura; o prazo pode passar antes do toque em Concluir (graça de 3 min).
