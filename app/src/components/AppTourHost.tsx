@@ -137,10 +137,13 @@ export function AppTourHost() {
   const [rootBox, setRootBox] = useState({ width: 360, height: 640 })
 
   const consentsOk = state.consents?.version === LEGAL_CONFIG.version
+  // O Playwright abre o app com navigator.webdriver; o tour cobriria a tela e quebraria os testes.
+  const automated = typeof navigator !== 'undefined' && navigator.webdriver
   const active =
     state.onboardingComplete &&
     !state.appTourSeen &&
     !state.devMode &&
+    !automated &&
     consentsOk &&
     !/\/(termos|privacidade|onboarding)$/.test(location.pathname)
 
