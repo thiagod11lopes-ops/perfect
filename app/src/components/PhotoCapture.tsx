@@ -73,6 +73,8 @@ export function PhotoCapture({
   const [camError, setCamError] = useState('')
   const [frozenShot, setFrozenShot] = useState<string | null>(null)
   const [okPressed, setOkPressed] = useState(false)
+  const [facing, setFacing] = useState<'environment' | 'user'>('environment')
+  const facingRef = useRef<'environment' | 'user'>('environment')
   const copy = sceneCopy[scene]
   const scanning = verifyStatus === 'scanning'
   const approved = verifyStatus === 'approved'
@@ -123,26 +125,37 @@ export function PhotoCapture({
     void video.play().catch(() => undefined)
   }, [state])
 
-  const openCamera = async () => {
-    if (blocked || state !== 'off') return
-    setCamError('')
+  const startStream = async (nextFacing: 'environment' | 'user', allowFallback: boolean) => {
     const media = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined
     if (!media?.getUserMedia) {
       setCamError(
         'Este navegador não permite usar a câmera ao vivo (precisa de conexão segura). Abra o app no Chrome ou Safari atualizado, ou use o aplicativo instalado.',
       )
-      return
+      setState('off')
+      return false
     }
     const gen = ++openGenRef.current
+    stopStream()
+    setReady(false)
     setState('starting')
+    const video = {
+      facingMode: allowFallback ? { ideal: nextFacing } : { exact: nextFacing },
+      width: { ideal: 1280 },
+      height: { ideal: 960 },
+    }
     try {
-      const stream = await media.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } },
-        audio: false,
-      })
+      const stream = await media.getUserMedia({ video, audio: false })
       if (!mountedRef.current || gen !== openGenRef.current) {
         stream.getTracks().forEach((t) => t.stop())
-        return
+        return false
+      }
+      const reported = stream.getVideoTracks()[0]?.getSettings().facingMode
+      if (reported && reported !== nextFacing) {
+        stream.getTracks().forEach((t) => t.stop())
+        if (!allowFallback) return startStream(nextFacing, true)
+        setState('off')
+        setCamError('Não encontrei essa câmera neste aparelho.')
+        return false
       }
       stream.getVideoTracks().forEach((track) =>
         track.addEventListener('ended', () => {
@@ -154,12 +167,36 @@ export function PhotoCapture({
         }),
       )
       streamRef.current = stream
-      setReady(false)
+      facingRef.current = nextFacing
+      setFacing(nextFacing)
       setState('live')
+      return true
     } catch (err) {
-      if (!mountedRef.current) return
+      if (!mountedRef.current || gen !== openGenRef.current) return false
+      if (!allowFallback) return startStream(nextFacing, true)
       setState('off')
       setCamError(cameraErrorMessage(err))
+      return false
+    }
+  }
+
+  const openCamera = async () => {
+    if (blocked || state !== 'off') return
+    setCamError('')
+    facingRef.current = 'environment'
+    setFacing('environment')
+    await startStream('environment', true)
+  }
+
+  const flipCamera = async () => {
+    if (blocked || shot || (state !== 'live' && state !== 'starting')) return
+    const previous = facingRef.current
+    const next = previous === 'environment' ? 'user' : 'environment'
+    setCamError('')
+    const ok = await startStream(next, false)
+    if (!ok && mountedRef.current) {
+      setCamError('Não consegui virar a câmera. A câmera anterior continua aberta.')
+      await startStream(previous, true)
     }
   }
 
@@ -172,6 +209,8 @@ export function PhotoCapture({
     stopStream()
     setReady(false)
     setState('off')
+    facingRef.current = 'environment'
+    setFacing('environment')
     if (verifying) {
       setFrozenShot(null)
       onDismiss?.()
@@ -182,7 +221,7 @@ export function PhotoCapture({
     const video = videoRef.current
     if (!video || !ready || blocked) return
     try {
-      const dataUrl = videoFrameToResizedDataUrl(video)
+      const dataUrl = videoFrameToResizedDataUrl(video, undefined, undefined, facingRef.current === 'user')
       stopStream()
       setReady(false)
       setState('off')
@@ -227,7 +266,7 @@ export function PhotoCapture({
             ) : state === 'live' ? (
               <video
                 ref={videoRef}
-                className="photo-capture-video photo-camera-video"
+                className={`photo-capture-video photo-camera-video${facing === 'user' ? ' is-front' : ''}`}
                 autoPlay
                 playsInline
                 muted
@@ -299,6 +338,17 @@ export function PhotoCapture({
                 ✕
               </button>
             )}
+            {!shot && !decided ? (
+              <button
+                type="button"
+                className="photo-camera-flip"
+                aria-label={facing === 'user' ? 'Usar câmera de trás' : 'Usar câmera da frente'}
+                disabled={blocked || state !== 'live'}
+                onClick={() => void flipCamera()}
+              >
+                Virar
+              </button>
+            ) : null}
             {!shot ? (
               <button
                 type="button"

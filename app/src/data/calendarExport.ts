@@ -1,7 +1,7 @@
 import { buildDayChallenges } from './dailyChallenges'
 import { getRoutineForWeekday, toleranceForKind, type WeeklyRoutine } from './routine'
 import { getWorkoutLetterForDate } from './workouts'
-import { addDays, parseISODate, toISODate } from '../utils/dates'
+import { addDays, isChallengeRestDay, parseISODate, toISODate } from '../utils/dates'
 
 const CHALLENGE_DAYS = 28
 const PRODID = '-//O seu Melhor//Lembretes do desafio//PT-BR'
@@ -63,6 +63,7 @@ function collectOccurrences(
   routine: WeeklyRoutine,
   profileWeight: string | undefined,
   fromDateKey: string | undefined,
+  restDateKeys?: Record<string, boolean> | null,
 ): Occurrence[] {
   const start = parseISODate(startDate)
   const result: Occurrence[] = []
@@ -71,11 +72,12 @@ function collectOccurrences(
     if (fromDateKey && toISODate(date) < fromDateKey) continue
     const week = Math.min(4, Math.floor(i / 7) + 1) as 1 | 2 | 3 | 4
     const weekday = date.getDay()
-    const letter = getWorkoutLetterForDate(date)
+    const rest = isChallengeRestDay(date, restDateKeys)
+    const letter = rest ? null : getWorkoutLetterForDate(date)
     const deck = buildDayChallenges(
       week,
       weekday,
-      letter === null,
+      rest,
       letter,
       getRoutineForWeekday(routine, weekday),
       profileWeight,
@@ -143,9 +145,16 @@ export function buildChallengeIcs(opts: {
   routine: WeeklyRoutine
   profileWeight?: string
   fromDateKey?: string
+  restDateKeys?: Record<string, boolean> | null
   now?: Date
 }): { content: string; eventCount: number; occurrenceCount: number } {
-  const occurrences = collectOccurrences(opts.startDate, opts.routine, opts.profileWeight, opts.fromDateKey)
+  const occurrences = collectOccurrences(
+    opts.startDate,
+    opts.routine,
+    opts.profileWeight,
+    opts.fromDateKey,
+    opts.restDateKeys,
+  )
   const series = groupSeries(occurrences)
   const stamp = icsUtcStamp(opts.now ?? new Date())
 
@@ -215,11 +224,18 @@ export function buildReminderPlan(opts: {
   profileWeight?: string
   from: Date
   hours: number
+  restDateKeys?: Record<string, boolean> | null
 }): ReminderItem[] {
   const fromKey = toISODate(opts.from)
   const until = opts.from.getTime() + opts.hours * 3_600_000
   const items: ReminderItem[] = []
-  for (const occ of collectOccurrences(opts.startDate, opts.routine, opts.profileWeight, fromKey)) {
+  for (const occ of collectOccurrences(
+    opts.startDate,
+    opts.routine,
+    opts.profileWeight,
+    fromKey,
+    opts.restDateKeys,
+  )) {
     const at = new Date(occ.date)
     at.setHours(0, occ.startMin, 0, 0)
     const ms = at.getTime()

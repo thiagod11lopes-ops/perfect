@@ -79,6 +79,7 @@ export function videoFrameToResizedDataUrl(
   video: HTMLVideoElement,
   maxSide: number = PROOF_MAX_SIDE,
   quality: number = PROOF_JPEG_QUALITY,
+  mirror = false,
 ): string {
   const w = video.videoWidth
   const h = video.videoHeight
@@ -89,6 +90,10 @@ export function videoFrameToResizedDataUrl(
   canvas.height = Math.max(1, Math.round(h * scale))
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Não consegui processar a foto neste aparelho.')
+  if (mirror) {
+    ctx.translate(canvas.width, 0)
+    ctx.scale(-1, 1)
+  }
   ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
   return canvas.toDataURL('image/jpeg', quality)
 }

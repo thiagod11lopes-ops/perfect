@@ -27,7 +27,8 @@ export function CloudSyncHost() {
   }, [])
 
   const loggedIn = cloud.auth != null
-  const blocked = cloud.sync.conflict || state.devMode || !state.onboardingComplete
+  const blocked =
+    cloud.sync.conflict || state.devMode || state.onboardingTest || !state.onboardingComplete
 
   const timerRef = useRef<number | null>(null)
 

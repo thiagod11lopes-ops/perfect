@@ -118,8 +118,11 @@ export function finaleResult(opts: {
   dayQueues: Record<string, DayQueue>
   startDate: string
   devMode: boolean
+  restDateKeys?: Record<string, boolean> | null
 }): ChallengeFinalePending {
-  const essentials = opts.devMode ? null : weekEssentials(opts.dayQueues, opts.startDate, 4)
+  const essentials = opts.devMode
+    ? null
+    : weekEssentials(opts.dayQueues, opts.startDate, 4, opts.restDateKeys)
   const fail = evaluateWeekGate(CHALLENGE_FINALE_FAIL_GATE, opts.totalCoins, essentials)
   return fail ? { outcome: 'fail', message: fail.message } : { outcome: 'success' }
 }

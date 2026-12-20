@@ -32,7 +32,7 @@ export function ChallengeNotStarted() {
         <PageCoinsChip className="home-hero-coins" />
       </header>
 
-      <section className="card accent stack-sm" aria-label="Início do desafio">
+      <section className="card accent stack-sm" aria-label="Início do desafio" data-tour="prep">
         <p className="eyebrow">Seu desafio começa em</p>
         <h2 className="display h2" style={{ margin: 0 }}>
           {dateLabel}

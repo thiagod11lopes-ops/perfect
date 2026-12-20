@@ -740,6 +740,9 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
   const currentDay = ctx.day
   const unlockedWeek = ctx.unlockedWeek
   const up = ctx.unlockProgress
+  /** Dia que recebeu a linha do dia atual. Só ele pisca enquanto estiver liberado. */
+  const lineReceiverDay =
+    currentDay < 28 && isDayNodeUnlocked(currentDay + 1) ? currentDay + 1 : null
 
   const rootRef = useRef<HTMLElement | null>(null)
   const [zoneH, setZoneH] = useState(() =>
@@ -1146,7 +1149,11 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
   return (
     <section
       ref={rootRef}
-      className="journey"
+      className={`journey${
+        lineReceiverDay != null || pathRevealDay != null || dayUnlockAnim != null
+          ? ' has-line-receiver'
+          : ''
+      }`}
       aria-label="Mapa da jornada"
       data-journey-map
       style={{ ['--journey-zone-h' as string]: `${zoneH}px` }}
@@ -1446,9 +1453,11 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                         type="button"
                         ref={st === 'current' ? currentRef : undefined}
                         className={`journey-node is-anilha is-${st}${virada ? ' is-virada' : ''}${
-                          dayUnlocked && st === 'future' ? ' is-ready' : ''
+                          day === lineReceiverDay && st === 'future' ? ' is-ready' : ''
                         }`}
-                        data-journey-node={st === 'future' && dayUnlocked ? 'ready' : st}
+                        data-journey-node={
+                          st === 'future' && day === lineReceiverDay ? 'ready' : st
+                        }
                         data-journey-day={day}
                         aria-label={`Dia ${day}${virada ? ', a virada' : ''}${
                           st === 'locked'

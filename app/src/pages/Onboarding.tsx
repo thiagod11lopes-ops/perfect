@@ -139,7 +139,8 @@ function clearOnboardDraft() {
 }
 
 export function Onboarding() {
-  const { dispatch } = useApp()
+  const { state, dispatch } = useApp()
+  const onboardingTest = state.onboardingTest
   const navigate = useNavigate()
   const { path, isMobileSim } = useAppBase()
   const canFillExample = useDevToolsAllowed()
@@ -291,7 +292,9 @@ export function Onboarding() {
   }
 
   // Conta que já reservou apelido: trava o campo e segue o cadastro com esse valor.
+  // No teste de onboarding o apelido fica livre e não é gravado na conta.
   useEffect(() => {
+    if (onboardingTest) return
     let alive = true
     void fetchMyNicknameRemote().then((r) => {
       if (!alive || !r.nickname) return
@@ -300,7 +303,7 @@ export function Onboarding() {
     return () => {
       alive = false
     }
-  }, [])
+  }, [onboardingTest])
 
   useEffect(() => {
     if (nickLocked) {
@@ -312,6 +315,11 @@ export function Onboarding() {
     const format = nicknameFormatError(raw)
     if (format) {
       setNickStatus('idle')
+      setNickRemoteError('')
+      return
+    }
+    if (onboardingTest) {
+      setNickStatus('ok')
       setNickRemoteError('')
       return
     }
@@ -336,7 +344,7 @@ export function Onboarding() {
       })
     }, 450)
     return () => window.clearTimeout(t)
-  }, [profile.nickname, nickLocked])
+  }, [profile.nickname, nickLocked, onboardingTest])
 
   const start = async () => {
     if (!profileValid) {
@@ -350,6 +358,29 @@ export function Onboarding() {
       return
     }
     if (!isWeeklyRoutineComplete(weekly)) return
+
+    if (onboardingTest) {
+      const format = nicknameFormatError(profile.nickname.trim())
+      if (format) {
+        setShowProfileErrors(true)
+        setNickStatus('error')
+        setNickRemoteError(format)
+        setStep(1)
+        return
+      }
+      finishingRef.current = true
+      clearOnboardDraft()
+      dispatch({
+        type: 'COMPLETE_ONBOARDING',
+        profile: { ...profile, nickname: profile.nickname.trim() },
+        routine: weekly,
+        startDate,
+        consents: { version: LEGAL_CONFIG.version, acceptedAt: new Date().toISOString(), aiPhotos: acceptedAi },
+        initialProgressPhotos: initialPhotos,
+      })
+      navigate(path('/'))
+      return
+    }
 
     setClaimBusy(true)
     let nickToClaim = profile.nickname.trim()

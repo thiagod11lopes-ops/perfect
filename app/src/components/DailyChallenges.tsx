@@ -77,6 +77,7 @@ import {
   type SpecialRouletteStake,
 } from '../data/specialCardRoulette'
 import {
+  findRoutineTimeConflicts,
   getRoutineForWeekday,
   isRoutineComplete,
   nextWeekdayIndex,
@@ -85,6 +86,7 @@ import {
   toleranceForKind,
   windowDurationMin,
   type DailyRoutine,
+  type RoutineTimeConflict,
 } from '../data/routine'
 import type { WordSearchLevel } from '../data/wordSearchLevels'
 import {
@@ -95,6 +97,8 @@ import {
   recordPhotoHash,
 } from '../utils/photoHash'
 import type { DayCard } from '../data/types'
+import { getWorkoutLetterForDate } from '../data/workouts'
+import { addDays, parseISODate, toISODate } from '../utils/dates'
 import { useAppBase } from '../hooks/useAppBase'
 import { useAppClock } from '../hooks/useAppClock'
 import { useApp } from '../store/AppContext'
@@ -238,6 +242,9 @@ export function DailyChallenges({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [checkoutDraft, setCheckoutDraft] = useState<DailyRoutine | null>(null)
+  const [checkoutRest, setCheckoutRest] = useState(false)
+  const [checkoutConflicts, setCheckoutConflicts] = useState<RoutineTimeConflict[] | null>(null)
+  const checkoutKeepConflictRef = useRef(false)
   /** idle → scanning (na câmera) → resultado na câmera → OK volta ao verso. */
   const [photoVerifyStatus, setPhotoVerifyStatus] = useState<PhotoVerifyStatus>('idle')
   const [photoVerifyMessage, setPhotoVerifyMessage] = useState('')
@@ -338,6 +345,7 @@ export function DailyChallenges({
     setError('')
     setBusy(false)
     setCheckoutDraft(null)
+    setCheckoutRest(false)
     const finaleChainActive =
       Boolean(state.challengeFinaleAwaitingCoins) ||
       Boolean(state.challengeFinalePending)
@@ -367,14 +375,23 @@ export function DailyChallenges({
   const activeGameId = activeCard ? gameIdFromChallengeId(activeCard.challengeId) : null
   const isCheckoutCard = Boolean(activeCard?.challengeId.endsWith('-check-noite'))
   const checkoutWeekday = useMemo(() => nextWeekdayIndex(weekday), [weekday])
+  const checkoutDateKey = useMemo(
+    () => toISODate(addDays(parseISODate(ctx.dateKey), 1)),
+    [ctx.dateKey],
+  )
+  const checkoutOfficialRest = getWorkoutLetterForDate(parseISODate(checkoutDateKey)) === null
 
   useEffect(() => {
     if (!modalOpen || !isCheckoutCard) {
-      if (!modalOpen) setCheckoutDraft(null)
+      if (!modalOpen) {
+        setCheckoutDraft(null)
+        setCheckoutRest(false)
+      }
       return
     }
     setCheckoutDraft(getRoutineForWeekday(state.routine, checkoutWeekday))
-  }, [modalOpen, isCheckoutCard, state.routine, checkoutWeekday])
+    setCheckoutRest(Boolean(state.restDateKeys?.[checkoutDateKey]))
+  }, [modalOpen, isCheckoutCard, state.routine, state.restDateKeys, checkoutWeekday, checkoutDateKey])
 
   const workoutVisionMission = useMemo(() => {
     if (activeGameId !== 'workout-vision') return null
@@ -531,6 +548,9 @@ export function DailyChallenges({
     setError('')
     setBusy(false)
     setCheckoutDraft(null)
+    setCheckoutRest(false)
+    setCheckoutConflicts(null)
+    checkoutKeepConflictRef.current = false
     setPhotoVerifyStatus('idle')
     setPhotoVerifyMessage('')
     pendingCompleteRef.current = null
@@ -1109,17 +1129,29 @@ export function DailyChallenges({
       return
     }
     if (activeCard.challengeId.endsWith('-check-noite')) {
-      if (!checkoutDraft || !isRoutineComplete(checkoutDraft)) {
+      if (!checkoutDraft || !isRoutineComplete(checkoutDraft, { skipTreino: checkoutRest })) {
         setError('Preencha os horários obrigatórios de amanhã para confirmar a rotina.')
         return
       }
       const synced = syncSleepEndWithWake(checkoutDraft)
+      const conflicts = findRoutineTimeConflicts(synced, { skipTreino: checkoutRest })
+      if (conflicts.length > 0 && !checkoutKeepConflictRef.current) {
+        setCheckoutConflicts(conflicts)
+        return
+      }
+      setCheckoutConflicts(null)
+      checkoutKeepConflictRef.current = false
       dispatch({
         type: 'SET_ROUTINE',
         routine: {
           ...state.routine,
           [checkoutWeekday]: synced,
         },
+      })
+      dispatch({
+        type: 'SET_REST_DATE',
+        dateKey: checkoutDateKey,
+        rest: checkoutRest && !checkoutOfficialRest,
       })
     }
     const label = activeCard.confirmLabel || 'Confirmar'
@@ -1584,13 +1616,69 @@ export function DailyChallenges({
               }
               checkoutWeekday={isCheckoutCard ? checkoutWeekday : null}
               checkoutDraft={isCheckoutCard ? checkoutDraft : null}
-              onCheckoutDraftChange={setCheckoutDraft}
+              onCheckoutDraftChange={(next) => {
+                checkoutKeepConflictRef.current = false
+                setCheckoutConflicts(null)
+                setCheckoutDraft(next)
+              }}
+              checkoutRest={isCheckoutCard ? checkoutRest : false}
+              checkoutCanMarkRest={isCheckoutCard && !checkoutOfficialRest}
+              onCheckoutRestChange={(rest) => {
+                checkoutKeepConflictRef.current = false
+                setCheckoutConflicts(null)
+                setCheckoutRest(rest)
+              }}
               onExited={finishCloseModal}
               onCapture={onCapturePhoto}
               onRetake={resetPhotoFlow}
               onResultAck={ackPhotoResult}
               onConfirm={submitConfirm}
             />,
+            document.querySelector('.phone-app') ?? document.body,
+          )
+        : null}
+
+      {checkoutConflicts
+        ? createPortal(
+            <div
+              className="checkout-conflict-overlay"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="checkout-conflict-title"
+            >
+              <div className="checkout-conflict-card">
+                <p className="checkout-conflict-eyebrow">Check-out</p>
+                <h2 id="checkout-conflict-title">Horários em conflito</h2>
+                <p>Alguns horários de amanhã se cruzam. Você pode manter assim ou ajustar.</p>
+                <ul className="checkout-conflict-list">
+                  {checkoutConflicts.map((conflict) => (
+                    <li key={`${conflict.a}|${conflict.b}`}>
+                      {conflict.a} e {conflict.b}
+                    </li>
+                  ))}
+                </ul>
+                <div className="checkout-conflict-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-block"
+                    onClick={() => setCheckoutConflicts(null)}
+                  >
+                    Ajustar
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-block"
+                    onClick={() => {
+                      checkoutKeepConflictRef.current = true
+                      setCheckoutConflicts(null)
+                      submitConfirm()
+                    }}
+                  >
+                    Manter o conflito
+                  </button>
+                </div>
+              </div>
+            </div>,
             document.querySelector('.phone-app') ?? document.body,
           )
         : null}
@@ -1876,6 +1964,9 @@ function CardModal({
   checkoutWeekday = null,
   checkoutDraft = null,
   onCheckoutDraftChange,
+  checkoutRest = false,
+  checkoutCanMarkRest = false,
+  onCheckoutRestChange,
   onExited,
   onCapture,
   onRetake,
@@ -1904,6 +1995,9 @@ function CardModal({
   checkoutWeekday?: ReturnType<typeof nextWeekdayIndex> | null
   checkoutDraft?: DailyRoutine | null
   onCheckoutDraftChange?: (next: DailyRoutine) => void
+  checkoutRest?: boolean
+  checkoutCanMarkRest?: boolean
+  onCheckoutRestChange?: (next: boolean) => void
   onExited: () => void
   onCapture: (dataUrl: string, capturedAt: number) => void
   onRetake: () => void
@@ -2041,7 +2135,10 @@ function CardModal({
                   weekday={checkoutWeekday}
                   value={checkoutDraft}
                   disabled={locked || busy}
+                  restDay={checkoutRest}
+                  canMarkRest={checkoutCanMarkRest}
                   onChange={(next) => onCheckoutDraftChange?.(next)}
+                  onRestDayChange={onCheckoutRestChange}
                 />
               ) : locked ? (
                 <div className="deck-locked-confirm">

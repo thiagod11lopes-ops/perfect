@@ -56,6 +56,7 @@ export function ReminderHost() {
         profileWeight: s.profile.weight,
         from: new Date(),
         hours,
+        restDateKeys: s.restDateKeys,
       })
       await applyReminders(plan)
     }
@@ -63,7 +64,7 @@ export function ReminderHost() {
     return () => {
       cancelled = true
     }
-  }, [tick, state.startDate, state.routine, state.profile.weight, state.onboardingComplete, state.devMode])
+  }, [tick, state.startDate, state.routine, state.restDateKeys, state.profile.weight, state.onboardingComplete, state.devMode])
 
   return null
 }

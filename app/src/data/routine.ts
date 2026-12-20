@@ -275,9 +275,13 @@ export function isIntervalEmpty(interval: TimeInterval) {
   return !interval.start.trim() && !interval.end.trim()
 }
 
-export function isRoutineComplete(routine: DailyRoutine) {
+export function isRoutineComplete(
+  routine: DailyRoutine,
+  opts?: { skipTreino?: boolean },
+) {
   const pointsOk = pointFields.every((f) => Boolean(parseTimeToMinutes(routine[f.key])))
   const intervalsOk = intervalFields.every((f) => {
+    if (opts?.skipTreino && f.key === 'treino') return true
     const interval = routine[f.key]
     if (f.optional && isOptionalNotApplicable(routine, f.key)) return true
     if (f.optional && isIntervalEmpty(interval)) return true
@@ -445,6 +449,98 @@ export function migrateRoutine(raw: unknown): DailyRoutine {
 export function syncSleepEndWithWake(routine: DailyRoutine): DailyRoutine {
   if (routine.sleep.end === routine.wake) return routine
   return { ...routine, sleep: { ...routine.sleep, end: routine.wake } }
+}
+
+export type RoutineTimeConflict = {
+  a: string
+  b: string
+}
+
+function intervalSlices(start: number, end: number): Array<[number, number]> {
+  if (end > start) return [[start, end]]
+  if (end < start) return [[start, 1440], [0, end]]
+  return []
+}
+
+function slicesOverlap(a: Array<[number, number]>, b: Array<[number, number]>) {
+  return a.some(([as, ae]) => b.some(([bs, be]) => as < be && bs < ae))
+}
+
+function minuteInsideInterval(minute: number, start: number, end: number) {
+  if (end > start) return minute >= start && minute < end
+  if (end < start) return minute >= start || minute < end
+  return false
+}
+
+/**
+ * Horários de amanhã que se cruzam.
+ * Intervalos que só se encostam no mesmo minuto não entram.
+ * Acordar no fim do sono também não entra.
+ */
+export function findRoutineTimeConflicts(
+  routine: DailyRoutine,
+  opts?: { skipTreino?: boolean },
+): RoutineTimeConflict[] {
+  const intervals: { label: string; start: number; end: number }[] = []
+  for (const field of intervalFields) {
+    if (opts?.skipTreino && field.key === 'treino') continue
+    if (field.optional && isOptionalNotApplicable(routine, field.key)) continue
+    if (field.optional && isIntervalEmpty(routine[field.key])) continue
+    const start = parseTimeToMinutes(routine[field.key].start)
+    const end = parseTimeToMinutes(routine[field.key].end)
+    if (start == null || end == null || start === end) continue
+    intervals.push({ label: field.label, start, end })
+  }
+
+  const points: { key: RoutinePointSlot; label: string; at: number }[] = []
+  for (const field of pointFields) {
+    const at = parseTimeToMinutes(routine[field.key])
+    if (at == null) continue
+    points.push({ key: field.key, label: field.label, at })
+  }
+
+  const conflicts: RoutineTimeConflict[] = []
+  for (let i = 0; i < intervals.length; i++) {
+    for (let j = i + 1; j < intervals.length; j++) {
+      const left = intervals[i]
+      const right = intervals[j]
+      if (
+        slicesOverlap(
+          intervalSlices(left.start, left.end),
+          intervalSlices(right.start, right.end),
+        )
+      ) {
+        conflicts.push({
+          a: `${left.label} ${formatMinutes(left.start)}–${formatMinutes(left.end)}`,
+          b: `${right.label} ${formatMinutes(right.start)}–${formatMinutes(right.end)}`,
+        })
+      }
+    }
+  }
+
+  for (let i = 0; i < points.length; i++) {
+    for (let j = i + 1; j < points.length; j++) {
+      if (points[i].at !== points[j].at) continue
+      conflicts.push({
+        a: `${points[i].label} ${formatMinutes(points[i].at)}`,
+        b: `${points[j].label} ${formatMinutes(points[j].at)}`,
+      })
+    }
+  }
+
+  const sleep = intervals.find((item) => item.label === 'Sono')
+  if (sleep) {
+    for (const point of points) {
+      if (point.key === 'wake') continue
+      if (!minuteInsideInterval(point.at, sleep.start, sleep.end)) continue
+      conflicts.push({
+        a: `${point.label} ${formatMinutes(point.at)}`,
+        b: `Sono ${formatMinutes(sleep.start)}–${formatMinutes(sleep.end)}`,
+      })
+    }
+  }
+
+  return conflicts
 }
 
 /** Migra rotina única antiga → 7 dias, ou já semanal. */

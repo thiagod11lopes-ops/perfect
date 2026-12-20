@@ -29,6 +29,7 @@ import { resetWeekUnlockCelebrationState } from '../data/weekUnlockCelebrate'
 export function Home() {
   const { state, dispatch } = useApp()
   /** Mapa da jornada é a tela inicial; o baralho abre ao tocar no dia no mapa. */
+  const [tourDeck, setTourDeck] = useState(false)
   const [deckOpen, setDeckOpenState] = useState(() => {
     try {
       return sessionStorage.getItem('perfect-deck-open') === '1'
@@ -61,6 +62,22 @@ export function Home() {
     },
     [],
   )
+  useEffect(() => {
+    const onTour = (event: Event) => {
+      const detail = (event as CustomEvent<{ deck?: boolean }>).detail
+      if (detail?.deck === true) {
+        setTourDeck(true)
+        setDeckOpen(true)
+      }
+      if (detail?.deck === false) {
+        setTourDeck(false)
+        setDeckOpen(false)
+      }
+    }
+    window.addEventListener('perfect-app-tour', onTour)
+    return () => window.removeEventListener('perfect-app-tour', onTour)
+  }, [])
+
   const setDeckOpen = (open: boolean) => {
     setDeckOpenState(open)
     try {
@@ -153,7 +170,7 @@ export function Home() {
     totalCoins: state.coins,
     exactDayOnly: state.devMode,
     essentialsForWeek: (week) =>
-      state.devMode ? null : weekEssentials(state.dayQueues, state.startDate, week),
+      state.devMode ? null : weekEssentials(state.dayQueues, state.startDate, week, state.restDateKeys),
   })
   const showWeek1FailModal = weekGateFail != null && !state.pendingWeek1RestartAfterDateKey
 
@@ -163,8 +180,9 @@ export function Home() {
 
   useEffect(() => {
     // Dia reprovado e já confirmado: o baralho fica fechado até o dia seguinte.
+    if (tourDeck) return
     if (dayFailed && !dayFailPending && deckOpen) setDeckOpen(false)
-  }, [dayFailed, dayFailPending, deckOpen])
+  }, [dayFailed, dayFailPending, deckOpen, tourDeck])
 
   if (!ctx.started) return <ChallengeNotStarted />
 

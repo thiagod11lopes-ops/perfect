@@ -4091,6 +4091,14 @@ html.phone-ui #root {
   font-weight: 700;
 }
 
+.checkout-rest-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  margin: 0 0 0.55rem;
+}
+
 .routine-interval-head {
   display: flex;
   align-items: center;
@@ -8895,6 +8903,10 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   object-fit: cover;
 }
 
+.photo-camera-video.is-front {
+  transform: scaleX(-1);
+}
+
 .photo-camera-waiting {
   position: absolute;
   inset: 0;
@@ -8914,6 +8926,29 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
     linear-gradient(90deg, rgba(255, 255, 255, 0.22) 1px, transparent 1px);
   background-size: 12.5% 12.5%;
   mix-blend-mode: screen;
+}
+
+.photo-camera-flip {
+  position: absolute;
+  top: max(0.7rem, env(safe-area-inset-top, 0px));
+  left: max(0.7rem, env(safe-area-inset-left, 0px));
+  z-index: 4;
+  min-width: 2.4rem;
+  height: 2.4rem;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(10, 8, 6, 0.72);
+  color: #fff8f1;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.photo-camera-flip:disabled {
+  opacity: 0.45;
+  cursor: wait;
 }
 
 .photo-camera-close {
@@ -18515,6 +18550,11 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   animation: journey-pulse 1.6s ease-in-out infinite;
 }
 
+/* Com a linha já ligada, o dia anterior (hoje) fica parado. */
+.journey.has-line-receiver .journey-node.is-current .journey-anilha-rim {
+  animation: none;
+}
+
 .journey-node.is-current .journey-anilha-hub {
   background: radial-gradient(circle at 35% 30%, #fff8ea, #ffb347 55%, #c45700 100%);
 }
@@ -19056,4 +19096,151 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 
 .phone-app .bottom-nav.mobile-tabbar a:not(.active) .nav-ico-svg {
   color: rgba(255, 196, 150, 0.8);
+}
+
+.checkout-conflict-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(4, 4, 8, 0.72);
+}
+
+.phone-app .checkout-conflict-overlay {
+  position: absolute;
+}
+
+.checkout-conflict-card {
+  width: min(100%, 22rem);
+  display: grid;
+  gap: 0.65rem;
+  padding: 1rem 0.95rem 0.9rem;
+  border-radius: 18px;
+  background: #1c1c20;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: var(--shadow);
+}
+
+.checkout-conflict-eyebrow {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffb347;
+}
+
+.checkout-conflict-card h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.checkout-conflict-card p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.checkout-conflict-list {
+  margin: 0;
+  padding: 0 0 0 1.1rem;
+  display: grid;
+  gap: 0.28rem;
+  font-size: 0.82rem;
+  max-height: 9.5rem;
+  overflow: auto;
+}
+
+.checkout-conflict-actions {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.app-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+}
+
+.phone-app .app-tour {
+  position: absolute;
+}
+
+.app-tour-blocker {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 4, 8, 0.62);
+}
+
+.app-tour-hole {
+  position: absolute;
+  z-index: 1;
+  border-radius: 16px;
+  border: 2px solid #ffb347;
+  box-shadow: 0 0 0 9999px rgba(4, 4, 8, 0.72);
+  pointer-events: none;
+}
+
+.app-tour-hole + .app-tour-card,
+.app-tour:has(.app-tour-hole) .app-tour-blocker {
+  background: transparent;
+}
+
+.app-tour-card {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.9rem 0.9rem 0.8rem;
+  border-radius: 16px;
+  background: #1c1c20;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: var(--shadow);
+}
+
+.app-tour-step {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffb347;
+}
+
+.app-tour-card h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.app-tour-card p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.app-tour-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  margin-top: 0.2rem;
+}
+
+.onboarding-test-exit {
+  position: fixed;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 2100;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  padding: 0.55rem 0.85rem;
+  background: #1c1c20;
+  color: #fff;
+  font-weight: 800;
+  box-shadow: var(--shadow);
+}
+
+.phone-app .onboarding-test-exit {
+  position: absolute;
 }

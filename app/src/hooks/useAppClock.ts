@@ -81,7 +81,7 @@ export function useAppClock() {
   )
 
   const ctx = useMemo(() => {
-    const base = todayContext(state.startDate, queueDate, failedDates)
+    const base = todayContext(state.startDate, queueDate, failedDates, state.restDateKeys)
     const week = effectiveChallengeWeek(base.week, unlockedWeek)
     const phase = phaseForWeek(week)
     return {
@@ -100,6 +100,7 @@ export function useAppClock() {
   }, [
     state.startDate,
     state.devMode,
+    state.restDateKeys,
     failedDates,
     queueDate,
     queueDateKey,

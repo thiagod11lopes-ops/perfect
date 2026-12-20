@@ -21,12 +21,18 @@ export function CheckoutRoutineForm({
   weekday,
   value,
   disabled = false,
+  restDay = false,
+  canMarkRest = false,
   onChange,
+  onRestDayChange,
 }: {
   weekday: WeekdayIndex
   value: DailyRoutine
   disabled?: boolean
+  restDay?: boolean
+  canMarkRest?: boolean
   onChange: (next: DailyRoutine) => void
+  onRestDayChange?: (next: boolean) => void
 }) {
   const meta = WEEKDAY_META[weekday]
 
@@ -80,12 +86,29 @@ export function CheckoutRoutineForm({
 
       <div className="form-section">
         <p className="form-section-title">Treino e sono</p>
-        {activityIntervals.map((f) => (
-          <div className="routine-interval" key={f.key}>
+        {canMarkRest ? (
+          <div className="checkout-rest-row">
+            <p className="routine-interval-label">Amanhã sem treino</p>
+            <button
+              type="button"
+              className="routine-na-btn"
+              aria-pressed={restDay}
+              disabled={disabled}
+              onClick={() => onRestDayChange?.(!restDay)}
+            >
+              {restDay ? 'Desmarcar' : 'Marcar'}
+            </button>
+          </div>
+        ) : null}
+        {activityIntervals.map((f) => {
+          const skipTreino = restDay && f.key === 'treino'
+          return (
+          <div className={`routine-interval${skipTreino ? ' is-na' : ''}`} key={f.key}>
             <p className="routine-interval-label">{f.label}</p>
             {f.key === 'sleep' ? (
               <p className="form-hint checkout-sleep-hint">O fim acompanha o horário de acordar.</p>
             ) : null}
+            <div className="routine-interval-times">
             <div className="form-row">
               <div className="field">
                 <label htmlFor={`checkout-${f.key}-start`}>Início</label>
@@ -93,9 +116,9 @@ export function CheckoutRoutineForm({
                   id={`checkout-${f.key}-start`}
                   type="time"
                   value={value[f.key].start}
-                  disabled={disabled}
+                  disabled={disabled || skipTreino}
                   onChange={(e) => updateInterval(f.key, 'start', e.target.value)}
-                  required
+                  required={!skipTreino}
                 />
               </div>
               <div className="field">
@@ -104,17 +127,24 @@ export function CheckoutRoutineForm({
                   id={`checkout-${f.key}-end`}
                   type="time"
                   value={value[f.key].end}
-                  disabled={disabled || f.key === 'sleep'}
+                  disabled={disabled || skipTreino || f.key === 'sleep'}
                   readOnly={f.key === 'sleep'}
                   onChange={(e) => {
                     if (f.key !== 'sleep') updateInterval(f.key, 'end', e.target.value)
                   }}
-                  required
+                  required={!skipTreino}
                 />
               </div>
             </div>
+            {skipTreino ? (
+              <div className="routine-interval-na" aria-hidden>
+                Sem treino
+              </div>
+            ) : null}
+            </div>
           </div>
-        ))}
+          )
+        })}
       </div>
 
       <div className="form-section">

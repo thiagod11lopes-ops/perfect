@@ -70,7 +70,7 @@ export function ShoppingListPanel({ week, onWeekChange, onBack }: ShoppingListPa
         </button>
         <h1 className="display h1 shop-list-title">Lista de compras</h1>
 
-        <section className="shop-list-card">
+        <section className="shop-list-card" data-tour="shop-list">
           <div className="shop-list-card__top">
             <div className="shop-list-card__meta">
               <p className="eyebrow" style={{ margin: 0 }}>

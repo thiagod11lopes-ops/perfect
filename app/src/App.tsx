@@ -1,5 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useSyncExternalStore } from 'react'
+import { AppTourHost } from './components/AppTourHost'
+import { OnboardingTestHost } from './components/OnboardingTestHost'
 import { ChallengeFinaleHost } from './components/ChallengeFinaleHost'
 import { ConsentGate } from './components/ConsentGate'
 import { CoinsDisplayProvider } from './components/CoinsDisplay'
@@ -170,6 +172,8 @@ export default function App() {
         <CoinsDisplayProvider>
           <LoginGate>
             <AppRoutes />
+            <AppTourHost />
+            <OnboardingTestHost />
             <ChallengeFinaleHost />
             <LeaderboardSyncHost />
             <ConsentGate />

@@ -195,11 +195,17 @@ export interface DayQueue {
 
 export interface AppState {
   onboardingComplete: boolean
+  /** Tour do mapa, cartas, abas e lista de compras já foi visto ou pulado. */
+  appTourSeen: boolean
+  /** Administrador está percorrendo o onboarding de teste; os dados reais ficam no snapshot. */
+  onboardingTest: boolean
   acceptedRules: boolean
   startDate: string
   profile: Profile
   /** Rotina por dia da semana (seg–dom) usada para liberar as cartas. */
   routine: WeeklyRoutine
+  /** Datas (YYYY-MM-DD) marcadas no check-out como dia sem treino. */
+  restDateKeys: Record<string, boolean>
   /**
    * @deprecated Preferir progressCycles[].weightFinal do ciclo atual.
    * Mantido para migração de saves antigos.

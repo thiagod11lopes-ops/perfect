@@ -46,7 +46,7 @@ export function MobileLayout() {
       <WeekUnlockHost />
       <GateUnlockHost />
 
-      <nav className="bottom-nav mobile-tabbar" aria-label="Navegação celular">
+      <nav className="bottom-nav mobile-tabbar" aria-label="Navegação celular" data-tour="bottom-nav">
         <div className="bottom-nav-zone-slot" data-bottom-nav-zone />
         <div className="bottom-nav-tabs">
           {links.map((l) => (

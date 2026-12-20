@@ -94,16 +94,26 @@ export function formatShortDate(date: Date) {
   return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
 }
 
+/** Descanso oficial (domingo) ou dia marcado no check-out como sem treino. */
+export function isChallengeRestDay(
+  date: Date,
+  restDateKeys?: Record<string, boolean> | null,
+) {
+  if (restDateKeys?.[toISODate(date)]) return true
+  return getWorkoutLetterForDate(date) === null
+}
+
 export function todayContext(
   startDate: string,
   date = new Date(),
   failedDates: readonly string[] = [],
+  restDateKeys?: Record<string, boolean> | null,
 ) {
   const week = challengeWeek(startDate, date, failedDates)
   const day = challengeDayNumber(startDate, date, failedDates)
-  const letter = getWorkoutLetterForDate(date)
+  const isRest = isChallengeRestDay(date, restDateKeys)
+  const letter = isRest ? null : getWorkoutLetterForDate(date)
   const phase = phaseForWeek(week)
-  const isRest = letter === null
   const ended = diffDays(parseISODate(startDate), date) - failedDaysBefore(failedDates, date) >= 28
   return { week, day, letter, phase, isRest, ended, dateKey: toISODate(date) }
 }

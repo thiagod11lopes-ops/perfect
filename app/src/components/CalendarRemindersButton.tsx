@@ -19,6 +19,7 @@ export function CalendarRemindersButton({ className = 'btn btn-primary btn-block
       routine: state.routine,
       profileWeight: state.profile.weight,
       fromDateKey: toISODate(new Date()),
+      restDateKeys: state.restDateKeys,
     })
     if (occurrenceCount === 0) {
       setMessage('Não há mais cartas futuras para agendar.')

@@ -1,8 +1,7 @@
 import { getTodayChallenges } from './dailyChallenges'
 import type { DayQueue } from './types'
-import { getWorkoutLetterForDate } from './workouts'
 import { failedDateKeys } from './dayLives'
-import { dateForChallengeDay, toISODate } from '../utils/dates'
+import { dateForChallengeDay, isChallengeRestDay, toISODate } from '../utils/dates'
 
 /**
  * Piso semanal do essencial: treino, dieta e sono pesam mais nas moedas e também
@@ -51,6 +50,7 @@ export function weekEssentials(
   dayQueues: Record<string, DayQueue>,
   startDate: string,
   week: 1 | 2 | 3 | 4,
+  restDateKeys?: Record<string, boolean> | null,
 ): WeekEssentials {
   const tally: WeekEssentials = {
     treino: { done: 0, expected: 0, required: 0 },
@@ -61,7 +61,7 @@ export function weekEssentials(
   for (let i = 0; i < 7; i++) {
     // Dias reprovados são refeitos: o dia N do desafio usa a data da tentativa válida.
     const date = dateForChallengeDay(startDate, (week - 1) * 7 + i + 1, failed)
-    const isRest = getWorkoutLetterForDate(date) === null
+    const isRest = isChallengeRestDay(date, restDateKeys)
     for (const c of getTodayChallenges(week, date.getDay(), isRest)) {
       const key = essentialKeyOf(c)
       if (key) tally[key].expected += 1

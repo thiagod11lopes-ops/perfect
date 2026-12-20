@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PageCoinsChip } from '../components/CoinsDisplay'
 import {
@@ -50,6 +50,20 @@ export function Diet() {
     setShowShop(true)
   }
 
+  useEffect(() => {
+    const onTour = (event: Event) => {
+      const detail = (event as CustomEvent<{ shop?: boolean }>).detail
+      if (detail?.shop === true) {
+        setShowSubs(false)
+        setShopIntroOpen(false)
+        setShowShop(true)
+      }
+      if (detail?.shop === false) setShowShop(false)
+    }
+    window.addEventListener('perfect-app-tour', onTour)
+    return () => window.removeEventListener('perfect-app-tour', onTour)
+  }, [])
+
   const requestShoppingList = () => {
     setShowSubs(false)
     if (shouldSkipShopIntro()) {
@@ -100,7 +114,7 @@ export function Diet() {
             </p>
           </div>
           <div className="diet-plan-card__actions">
-            <button type="button" className="diet-shop-btn" onClick={requestShoppingList}>
+            <button type="button" className="diet-shop-btn" data-tour="shop-btn" onClick={requestShoppingList}>
               <span className="diet-shop-btn__glow" aria-hidden />
               <span className="diet-shop-btn__icon" aria-hidden>
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none">

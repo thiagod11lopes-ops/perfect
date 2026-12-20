@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router-dom'
 import { resetDayUnlockState } from '../data/dayUnlockCelebrate'
 import { resetGateUnlockState } from '../data/gateUnlockCelebrate'
 import { resetWeekUnlockCelebrationState } from '../data/weekUnlockCelebrate'
+import { useAppBase } from '../hooks/useAppBase'
 import { useAppClock } from '../hooks/useAppClock'
 import { useIsAdmin } from '../hooks/useIsAdmin'
 import { useApp } from '../store/AppContext'
@@ -42,6 +44,8 @@ export function AdminControlCard() {
 
 function AdminControlPanel({ onClose }: { onClose: () => void }) {
   const { state, dispatch } = useApp()
+  const { path } = useAppBase()
+  const navigate = useNavigate()
   const { devMode, devDay, devTimeLive, clockPaused, setDevDay, setDevTime, toggleDevClock } = useAppClock()
   const { pinDisplayCoinsUntilSynced, alignDisplayWithAppWallet } = useCoinsDisplay()
   const [day, setDay] = useState(1)
@@ -66,7 +70,7 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
 
   const turnOn = () => {
     // Guarda os dados reais para devolver ao sair; sem isso não liga (evita perder o progresso).
-    if (!state.devMode && !saveRealSnapshot(state)) {
+    if (!state.devMode && !loadRealSnapshot() && !saveRealSnapshot(state)) {
       setMessage('Não consegui guardar seus dados reais neste aparelho (sem espaço). O modo teste não foi ligado.')
       return
     }
@@ -89,6 +93,25 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
     else dispatch({ type: 'EXIT_DEV_MODE' })
     clearRealSnapshot()
     setMessage('')
+  }
+
+  const startOnboardingTest = () => {
+    if (!loadRealSnapshot() && !saveRealSnapshot(state)) {
+      setMessage('Não consegui guardar seus dados reais neste aparelho (sem espaço). O teste não começou.')
+      return
+    }
+    try {
+      sessionStorage.removeItem('perfect-onboard-draft')
+      sessionStorage.removeItem('perfect-onboard-step')
+    } catch {
+      /* sessionStorage indisponível */
+    }
+    resetWeekUnlockCelebrationState(0)
+    resetGateUnlockState()
+    resetDayUnlockState()
+    dispatch({ type: 'START_ONBOARDING_TEST' })
+    onClose()
+    navigate(path('/onboarding'))
   }
 
   const changeCoins = (sign: 1 | -1) => {
@@ -149,6 +172,19 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
             <button type="button" className="btn btn-primary btn-block" data-admin-on onClick={turnOn}>
               Ligar modo teste
             </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-block"
+              data-admin-onboarding-test
+              onClick={startOnboardingTest}
+            >
+              Tester Onboarding
+            </button>
+            {state.onboardingTest ? (
+              <button type="button" className="btn btn-ghost btn-block" onClick={turnOff}>
+                Sair do teste de onboarding e voltar aos meus dados
+              </button>
+            ) : null}
           </div>
         ) : (
           <div className="stack-sm" data-admin="on">
@@ -272,6 +308,14 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
               <summary>Mais ferramentas de teste</summary>
               <DevTimeControlCard />
             </details>
+            <button
+              type="button"
+              className="btn btn-ghost btn-block"
+              data-admin-onboarding-test
+              onClick={startOnboardingTest}
+            >
+              Tester Onboarding
+            </button>
             <button type="button" className="btn btn-ghost btn-block" data-admin-off onClick={turnOff}>
               Desligar modo teste e voltar aos meus dados
             </button>

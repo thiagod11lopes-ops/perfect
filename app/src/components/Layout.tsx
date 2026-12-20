@@ -101,7 +101,7 @@ export function Layout() {
       <WeekUnlockHost />
       <GateUnlockHost />
 
-      <nav className="bottom-nav" aria-label="Navegação principal">
+      <nav className="bottom-nav" aria-label="Navegação principal" data-tour="bottom-nav">
         <div className="bottom-nav-zone-slot" data-bottom-nav-zone />
         <div className="bottom-nav-tabs">
           {links.map((l) => (

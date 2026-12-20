@@ -4,10 +4,13 @@ import { AdminControlCard } from '../components/AdminControl'
 import { PageCoinsChip } from '../components/CoinsDisplay'
 import { NumberDraftInput } from '../components/NumberDraftInput'
 import { goldenRules } from '../data/content'
+import { resetDayUnlockState } from '../data/dayUnlockCelebrate'
+import { resetGateUnlockState } from '../data/gateUnlockCelebrate'
 import { resetWeekUnlockCelebrationState } from '../data/weekUnlockCelebrate'
 import { useAppBase } from '../hooks/useAppBase'
 import { useAppClock } from '../hooks/useAppClock'
 import { useApp } from '../store/AppContext'
+import { loadRealSnapshot, saveRealSnapshot } from '../utils/adminSnapshot'
 import { DEV_TOOLS_ENABLED } from '../utils/devTools'
 import { formatCoins } from '../utils/format'
 import { publicUrl } from '../utils/publicUrl'
@@ -268,6 +271,30 @@ export function More() {
             >
               Iniciar no dia {simDay}/28 · {simTime} · {formatCoins(simCoins)} moedas
             </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-block"
+              data-dev-onboarding-test
+              onClick={() => {
+                if (!loadRealSnapshot() && !saveRealSnapshot(state)) {
+                  window.alert('Não consegui guardar seus dados reais neste aparelho. O teste não começou.')
+                  return
+                }
+                try {
+                  sessionStorage.removeItem('perfect-onboard-draft')
+                  sessionStorage.removeItem('perfect-onboard-step')
+                } catch {
+                  /* sessionStorage indisponível */
+                }
+                resetWeekUnlockCelebrationState(0)
+                resetGateUnlockState()
+                resetDayUnlockState()
+                dispatch({ type: 'START_ONBOARDING_TEST' })
+                navigate(path('/onboarding'))
+              }}
+            >
+              Tester Onboarding
+            </button>
             <p className="muted" style={{ margin: 0, fontSize: '0.78rem' }}>
               Atalhos
             </p>
@@ -364,6 +391,22 @@ export function More() {
           </span>
           <span className="muted">abrir</span>
         </Link>
+        <button
+          type="button"
+          className="check-row"
+          onClick={() => {
+            dispatch({ type: 'SET_APP_TOUR_SEEN', seen: false })
+            navigate(path('/'))
+          }}
+        >
+          <span className="check-box">◎</span>
+          <span>
+            <strong>Ver o tour do app</strong>
+            <br />
+            <span className="muted">Mapa, cartas, abas e lista de compras</span>
+          </span>
+          <span className="muted">abrir</span>
+        </button>
         <button type="button" className="check-row" onClick={() => setTab('rules')}>
           <span className="check-box">✦</span>
           <span><strong>10 regras de ouro</strong><br /><span className="muted">Orientações dos 28 dias</span></span>

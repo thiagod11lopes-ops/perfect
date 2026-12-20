@@ -45,6 +45,7 @@ export function ChallengeFinaleHost() {
           totalCoins: state.coins,
           dayQueues: state.dayQueues,
           startDate: state.startDate,
+          restDateKeys: state.restDateKeys,
           devMode: state.devMode,
         })
       : null)

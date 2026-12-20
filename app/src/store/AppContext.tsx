@@ -58,7 +58,7 @@ import {
 } from '../data/routine'
 import { persistState } from '../data/persistState'
 import { loadRealSnapshot } from '../utils/adminSnapshot'
-import { devToolsAllowed } from '../utils/devTools'
+import { devToolsAllowed, isAdminSession } from '../utils/devTools'
 import type {
   AppState,
   Consents,
@@ -175,10 +175,13 @@ const devProfile: Profile = {
 
 const initialState: AppState = {
   onboardingComplete: false,
+  appTourSeen: false,
+  onboardingTest: false,
   acceptedRules: false,
   startDate: toISODate(new Date()),
   profile: emptyProfile,
   routine: emptyWeeklyRoutine(),
+  restDateKeys: {},
   weightFinal: '',
   progressCycles: [],
   coins: 0,
@@ -204,6 +207,15 @@ const initialState: AppState = {
   challengeFinaleAwaitingCoins: false,
   prizes: [],
   consents: null,
+}
+
+function sanitizeRestDateKeys(raw: unknown): Record<string, boolean> {
+  if (!raw || typeof raw !== 'object') return {}
+  const next: Record<string, boolean> = {}
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (value && /^\d{4}-\d{2}-\d{2}$/.test(key)) next[key] = true
+  }
+  return next
 }
 
 function emptyDay(): DayLog {
@@ -708,10 +720,13 @@ type Action =
       initialProgressPhotos?: import('../data/progressCycle').CycleProgress['photos']
     }
   | { type: 'ACCEPT_CONSENTS'; version: string; aiPhotos: boolean }
+  | { type: 'SET_APP_TOUR_SEEN'; seen: boolean }
+  | { type: 'START_ONBOARDING_TEST' }
   | { type: 'SET_AI_CONSENT'; aiPhotos: boolean }
   | { type: 'PATCH_PROFILE'; patch: Partial<Profile> }
   | { type: 'SET_START_DATE'; startDate: string }
   | { type: 'SET_ROUTINE'; routine: WeeklyRoutine }
+  | { type: 'SET_REST_DATE'; dateKey: string; rest: boolean }
   | { type: 'SET_WATER'; date: string; ml: number }
   | { type: 'ADD_WATER'; date: string; ml: number }
   | { type: 'TOGGLE_SHOP'; week: number; id: string }
@@ -834,6 +849,7 @@ function withFinaleOnSonoExpiry(prev: AppState, next: AppState, dateKey: string)
       totalCoins: next.coins,
       dayQueues: next.dayQueues,
       startDate: next.startDate,
+      restDateKeys: next.restDateKeys,
       devMode: next.devMode,
     }),
     challengeFinaleAwaitingCoins: false,
@@ -941,7 +957,9 @@ function reduceCore(state: AppState, action: Action): AppState {
       }
     }
     case 'RESTORE_STATE': {
-      const restored = migrateState({ ...action.state, devMode: false })
+      const restored = migrateState({ ...action.state, devMode: false, onboardingTest: false })
+      // O teste de onboarding grava fotos novas por cima; ao sair, voltam só as do snapshot.
+      if (state.onboardingTest) return restored
       return {
         ...restored,
         progressCycles: mergeLocalProgressPhotos(state.progressCycles, restored.progressCycles ?? []),
@@ -1005,6 +1023,17 @@ function reduceCore(state: AppState, action: Action): AppState {
       // O dia atual é de preparação: o desafio só começa do dia seguinte em diante.
       if (action.startDate <= toISODate(new Date())) return state
       return { ...state, startDate: action.startDate }
+    case 'SET_APP_TOUR_SEEN':
+      return { ...state, appTourSeen: action.seen }
+    case 'START_ONBOARDING_TEST':
+      return {
+        ...state,
+        onboardingComplete: false,
+        appTourSeen: false,
+        onboardingTest: true,
+        devMode: false,
+        devForceAnyCard: false,
+      }
     case 'ACCEPT_CONSENTS':
       return {
         ...state,
@@ -1016,6 +1045,7 @@ function reduceCore(state: AppState, action: Action): AppState {
       return {
         ...state,
         onboardingComplete: true,
+        appTourSeen: false,
         acceptedRules: true,
         consents: action.consents,
         profile: action.profile,
@@ -1041,6 +1071,13 @@ function reduceCore(state: AppState, action: Action): AppState {
     case 'SET_ROUTINE':
       // O check-out grava só a rotina de amanhã. O baralho de hoje permanece.
       return { ...state, routine: action.routine }
+    case 'SET_REST_DATE': {
+      // Vale só para a data marcada. O baralho de hoje permanece.
+      const restDateKeys = { ...state.restDateKeys }
+      if (action.rest) restDateKeys[action.dateKey] = true
+      else delete restDateKeys[action.dateKey]
+      return { ...state, restDateKeys }
+    }
     case 'SET_WATER': {
       const day = state.daily[action.date] ?? emptyDay()
       return {
@@ -1325,6 +1362,7 @@ function reduceCore(state: AppState, action: Action): AppState {
               totalCoins: nextCoins,
               dayQueues: { ...state.dayQueues, [action.dateKey]: nextQueue },
               startDate: state.startDate,
+              restDateKeys: state.restDateKeys,
               devMode: state.devMode,
             })
           : state.challengeFinalePending,
@@ -1442,8 +1480,11 @@ function reduceCore(state: AppState, action: Action): AppState {
         prizes: state.prizes,
         consents: state.consents,
         onboardingComplete: true,
+        appTourSeen: true,
+        onboardingTest: false,
         acceptedRules: true,
         startDate: toISODate(start),
+        restDateKeys: {},
         profile: {
           name: 'Participante Demo',
           nickname: 'DemoTopo',
@@ -1516,10 +1557,13 @@ function reduceCore(state: AppState, action: Action): AppState {
         prizes: state.prizes,
         consents: state.consents,
         onboardingComplete: true,
+        appTourSeen: true,
+        onboardingTest: false,
         acceptedRules: true,
         startDate: toISODate(start),
         profile: devProfile,
         routine: exampleWeeklyRoutine(),
+        restDateKeys: {},
         weightFinal: '',
         coins,
         coinEconomyVersion: COIN_ECONOMY_VERSION,
@@ -2304,9 +2348,13 @@ function migrateState(raw: Partial<AppState> & { challengeProofs?: unknown }): A
   return {
     ...initialState,
     ...raw,
+    appTourSeen:
+      typeof raw.appTourSeen === 'boolean' ? raw.appTourSeen : Boolean(raw.onboardingComplete),
+    onboardingTest: Boolean(raw.onboardingTest),
     coins,
     coinEconomyVersion,
     routine: migrateWeeklyRoutine(raw.routine),
+    restDateKeys: sanitizeRestDateKeys(raw.restDateKeys),
     dayQueues: migratedQueues,
     starCardsRevealed:
       raw.starCardsRevealed && typeof raw.starCardsRevealed === 'object'
@@ -2363,6 +2411,10 @@ function loadState(): AppState {
     if (parsed.devMode && !devToolsAllowed()) {
       const real = loadRealSnapshot()
       return real ? migrateState({ ...real, devMode: false }) : initialState
+    }
+    if (parsed.onboardingTest && !devToolsAllowed() && !isAdminSession()) {
+      const real = loadRealSnapshot()
+      if (real) return migrateState({ ...real, devMode: false, onboardingTest: false })
     }
     return migrateState(parsed)
   } catch {
