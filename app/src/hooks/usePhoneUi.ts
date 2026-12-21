@@ -9,7 +9,9 @@ export function matchPhoneUi(): boolean {
   if (typeof window === 'undefined') return false
   const mq = window.matchMedia.bind(window)
   if (mq('(display-mode: standalone)').matches) return true
-  if (mq('(display-mode: fullscreen)').matches) return true
+  // F11 no desktop também vira display-mode fullscreen: só conta em aparelho de toque,
+  // para o /celular manter a moldura do smartphone no computador.
+  if (mq('(display-mode: fullscreen)').matches && mq('(pointer: coarse)').matches) return true
   // iOS Safari "Adicionar à Tela de Início"
   if ('standalone' in navigator && (navigator as Navigator & { standalone?: boolean }).standalone) {
     return true
@@ -44,6 +46,7 @@ function ensureMediaHooks() {
     window.matchMedia('(hover: none) and (pointer: coarse)'),
     window.matchMedia('(display-mode: standalone)'),
     window.matchMedia('(display-mode: fullscreen)'),
+    window.matchMedia('(pointer: coarse)'),
   ]
   queries.forEach((q) => q.addEventListener('change', sync))
   window.addEventListener('orientationchange', sync)

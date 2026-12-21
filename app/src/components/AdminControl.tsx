@@ -9,7 +9,6 @@ import { useAppClock } from '../hooks/useAppClock'
 import { useIsAdmin } from '../hooks/useIsAdmin'
 import { useApp } from '../store/AppContext'
 import { clearRealSnapshot, loadRealSnapshot, saveRealSnapshot } from '../utils/adminSnapshot'
-import { normalizeClockTimeWithSeconds } from '../utils/dates'
 import { formatCoins } from '../utils/format'
 import { useCoinsDisplay } from './CoinsDisplay'
 import { DevTimeControlCard } from './DevTimeControlCard'
@@ -42,20 +41,20 @@ export function AdminControlCard() {
   )
 }
 
-function AdminControlPanel({ onClose }: { onClose: () => void }) {
+/** Painel do Controle. `docked`: fixo ao lado do celular (/celular em localhost), sem modal. */
+export function AdminControlPanel({ onClose, docked = false }: { onClose: () => void; docked?: boolean }) {
   const { state, dispatch } = useApp()
   const { path } = useAppBase()
   const navigate = useNavigate()
-  const { devMode, devDay, devTimeLive, clockPaused, setDevDay, setDevTime, toggleDevClock } = useAppClock()
-  const { pinDisplayCoinsUntilSynced, alignDisplayWithAppWallet } = useCoinsDisplay()
+  const { devMode } = useAppClock()
+  const { alignDisplayWithAppWallet } = useCoinsDisplay()
   const [day, setDay] = useState(1)
   const [time, setTime] = useState('08:00')
   const [startCoins, setStartCoins] = useState(0)
-  const [amount, setAmount] = useState('100')
   const [message, setMessage] = useState('')
-  const [resetWeek, setResetWeek] = useState<1 | 2 | 3 | 4>(1)
 
   useEffect(() => {
+    if (docked) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
     }
@@ -66,7 +65,7 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = prev
     }
-  }, [onClose])
+  }, [onClose, docked])
 
   const turnOn = () => {
     // Guarda os dados reais para devolver ao sair; sem isso não liga (evita perder o progresso).
@@ -114,21 +113,11 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
     navigate(path('/onboarding'))
   }
 
-  const changeCoins = (sign: 1 | -1) => {
-    const delta = Math.max(0, Math.floor(Number(amount) || 0))
-    if (!delta) return
-    const next = Math.max(0, state.coins + sign * delta)
-    dispatch({ type: 'SET_DEV_COINS', coins: next })
-    pinDisplayCoinsUntilSynced(next)
-    alignDisplayWithAppWallet(next)
-  }
-
-  return createPortal(
-    <div className="admin-overlay" data-admin="overlay" onClick={onClose}>
+  const panel = (
       <div
-        className="admin-modal"
-        role="dialog"
-        aria-modal="true"
+        className={`admin-modal${docked ? ' admin-dock' : ''}`}
+        role={docked ? 'complementary' : 'dialog'}
+        aria-modal={docked ? undefined : true}
         aria-label="Controle do administrador"
         data-admin="panel"
         onClick={(e) => e.stopPropagation()}
@@ -138,9 +127,11 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
             <p className="eyebrow" style={{ margin: 0 }}>Administrador</p>
             <h2 className="display h2" style={{ margin: 0 }}>Controle</h2>
           </div>
-          <button type="button" className="btn btn-ghost btn-sm" data-admin-close onClick={onClose} aria-label="Fechar controle">
-            Fechar
-          </button>
+          {docked ? null : (
+            <button type="button" className="btn btn-ghost btn-sm" data-admin-close onClick={onClose} aria-label="Fechar controle">
+              Fechar
+            </button>
+          )}
         </div>
 
         {!devMode ? (
@@ -188,134 +179,7 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
           </div>
         ) : (
           <div className="stack-sm" data-admin="on">
-            <div className="card soft stack-sm">
-              <p className="eyebrow" style={{ margin: 0 }}>Moedas · {formatCoins(state.coins)} agora</p>
-              <div className="field">
-                <label htmlFor="admin-amount">Quantidade</label>
-                <input id="admin-amount" type="number" min={0} step={1} value={amount} onChange={(e) => setAmount(e.target.value)} />
-              </div>
-              <div className="row" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
-                <button type="button" className="btn btn-primary" data-admin-coins-add onClick={() => changeCoins(1)}>
-                  + Adicionar
-                </button>
-                <button type="button" className="btn btn-ghost" data-admin-coins-remove onClick={() => changeCoins(-1)}>
-                  − Retirar
-                </button>
-              </div>
-            </div>
-            <div className="card soft stack-sm" data-admin="clock">
-              <p className="eyebrow" style={{ margin: 0 }}>
-                Dia e hora · {devDay}/28 · {devTimeLive}{clockPaused ? ' · pausado' : ''}
-              </p>
-              <div className="form-row">
-                <div className="field">
-                  <label htmlFor="admin-live-day">Dia do desafio</label>
-                  <NumberDraftInput
-                    id="admin-live-day"
-                    min={1}
-                    max={28}
-                    value={devDay}
-                    onCommit={setDevDay}
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor="admin-live-time">Hora</label>
-                  <input
-                    id="admin-live-time"
-                    type="time"
-                    step={1}
-                    value={normalizeClockTimeWithSeconds(state.devTime)}
-                    onChange={(e) => setDevTime(e.target.value || '08:00:00')}
-                  />
-                </div>
-              </div>
-              <button type="button" className="btn btn-ghost" data-admin-clock-toggle onClick={toggleDevClock}>
-                {clockPaused ? 'Continuar relógio' : 'Pausar relógio'}
-              </button>
-            </div>
-            <div className="card soft stack-sm" data-admin="force-card">
-              <label className="admin-check" htmlFor="admin-force-any-card">
-                <input
-                  id="admin-force-any-card"
-                  type="checkbox"
-                  checked={state.devForceAnyCard}
-                  onChange={(e) =>
-                    dispatch({ type: 'SET_DEV_FORCE_ANY_CARD', enabled: e.target.checked })
-                  }
-                />
-                <span>
-                  Permitir virar qualquer carta
-                  <small className="muted">
-                    {' '}
-                    — no topo da carta: concluir ou perder na hora (qualquer dia/horário)
-                  </small>
-                </span>
-              </label>
-            </div>
-            <div className="card soft stack-sm" data-admin="reset">
-              <p className="eyebrow" style={{ margin: 0 }}>Reset de progresso</p>
-              <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
-                Zera cartas/dias como se não tivesse jogado. Moedas do saldo permanecem.
-              </p>
-              <div className="form-row" style={{ alignItems: 'end' }}>
-                <div className="field">
-                  <label htmlFor="admin-reset-week">Semana</label>
-                  <select
-                    id="admin-reset-week"
-                    value={resetWeek}
-                    onChange={(e) => setResetWeek(Number(e.target.value) as 1 | 2 | 3 | 4)}
-                  >
-                    <option value={1}>1 · Aquecimento</option>
-                    <option value={2}>2 · Nutrição</option>
-                    <option value={3}>3 · Força</option>
-                    <option value={4}>4 · Arena</option>
-                  </select>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  data-admin-reset-week
-                  onClick={() => {
-                    resetWeekUnlockCelebrationState(0)
-                    resetGateUnlockState()
-                    resetDayUnlockState()
-                    dispatch({ type: 'DEV_RESET_PROGRESS', week: resetWeek })
-                    setMessage(`Semana ${resetWeek} resetada (moedas mantidas).`)
-                  }}
-                >
-                  Resetar semana
-                </button>
-              </div>
-              <button
-                type="button"
-                className="btn btn-ghost btn-block"
-                data-admin-reset-all
-                onClick={() => {
-                  if (!window.confirm('Resetar todo o progresso do modo teste? As moedas do saldo ficam.')) {
-                    return
-                  }
-                  resetWeekUnlockCelebrationState(0)
-                  resetGateUnlockState()
-                  resetDayUnlockState()
-                  dispatch({ type: 'DEV_RESET_PROGRESS' })
-                  setMessage('Progresso geral resetado (moedas mantidas).')
-                }}
-              >
-                Reset geral
-              </button>
-            </div>
-            <details className="card soft stack-sm">
-              <summary>Mais ferramentas de teste</summary>
-              <DevTimeControlCard />
-            </details>
-            <button
-              type="button"
-              className="btn btn-ghost btn-block"
-              data-admin-onboarding-test
-              onClick={startOnboardingTest}
-            >
-              Tester Onboarding
-            </button>
+            <DevTimeControlCard onStartOnboardingTest={startOnboardingTest} />
             <button type="button" className="btn btn-ghost btn-block" data-admin-off onClick={turnOff}>
               Desligar modo teste e voltar aos meus dados
             </button>
@@ -323,6 +187,11 @@ function AdminControlPanel({ onClose }: { onClose: () => void }) {
         )}
         {message ? <p className="form-error" role="status">{message}</p> : null}
       </div>
+  )
+  if (docked) return panel
+  return createPortal(
+    <div className="admin-overlay" data-admin="overlay" onClick={onClose}>
+      {panel}
     </div>,
     document.body,
   )

@@ -30,11 +30,11 @@ export function MobileLayout() {
   }, [state.profile.weight, state.daily, state.dayQueues, ctx.dateKey])
 
   const links = [
-    { to: path('/hidratacao'), label: 'Hidratação', kind: 'water' as const },
-    { to: path('/treino'), label: 'Treino', icon: 'treino' as const },
-    { to: path('/'), label: 'Mapa', end: true as const, kind: 'hoje' as const },
-    { to: path('/dieta'), label: 'Dieta', icon: 'dieta' as const },
-    { to: path('/mais'), label: 'Mais', kind: 'mais' as const },
+    { to: path('/hidratacao'), label: 'Hidratação', tab: 'hidratacao', kind: 'water' as const },
+    { to: path('/treino'), label: 'Treino', tab: 'treino', icon: 'treino' as const },
+    { to: path('/'), label: 'Mapa', tab: 'mapa', end: true as const, kind: 'hoje' as const },
+    { to: path('/dieta'), label: 'Dieta', tab: 'dieta', icon: 'dieta' as const },
+    { to: path('/mais'), label: 'Mais', tab: 'mais', kind: 'mais' as const },
   ]
 
   return (
@@ -56,6 +56,7 @@ export function MobileLayout() {
               end={'end' in l ? l.end : undefined}
               className={l.kind === 'mais' ? 'nav-tab-mais' : undefined}
               aria-label={l.label}
+              data-tour-tab={l.tab}
             >
               {l.kind === 'water' ? (
                 <WaterNavCup percent={waterPct} />

@@ -2,7 +2,7 @@ import { Outlet } from 'react-router-dom'
 import { brand } from '../data/content'
 import { usePhoneUi } from '../hooks/usePhoneUi'
 import { DEV_TOOLS_ENABLED } from '../utils/devTools'
-import { DevTimeControlCard } from './DevTimeControlCard'
+import { AdminControlPanel } from './AdminControl'
 import { PhoneAppRoot } from './PhoneAppRoot'
 
 /**
@@ -47,7 +47,7 @@ export function PhoneShell() {
           <div className="phone-home" />
         </div>
 
-        {DEV_TOOLS_ENABLED ? <DevTimeControlCard /> : null}
+        {DEV_TOOLS_ENABLED ? <AdminControlPanel docked onClose={() => {}} /> : null}
       </div>
     </div>
   )

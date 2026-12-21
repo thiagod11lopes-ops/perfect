@@ -32,11 +32,11 @@ export function Layout() {
   }, [state.profile.weight, state.daily, state.dayQueues, ctx.dateKey])
 
   const links = [
-    { to: '/hidratacao', label: 'Hidratação', kind: 'water' as const },
-    { to: '/treino', label: 'Treino', icon: 'treino' as const },
-    { to: '/', label: 'Mapa', icon: 'mapa' as const, end: true as const },
-    { to: '/dieta', label: 'Dieta', icon: 'dieta' as const },
-    { to: '/mais', label: 'Mais', kind: 'mais' as const },
+    { to: '/hidratacao', label: 'Hidratação', tab: 'hidratacao', kind: 'water' as const },
+    { to: '/treino', label: 'Treino', tab: 'treino', icon: 'treino' as const },
+    { to: '/', label: 'Mapa', tab: 'mapa', icon: 'mapa' as const, end: true as const },
+    { to: '/dieta', label: 'Dieta', tab: 'dieta', icon: 'dieta' as const },
+    { to: '/mais', label: 'Mais', tab: 'mais', kind: 'mais' as const },
   ]
 
   const handleExit = () => {
@@ -60,6 +60,7 @@ export function Layout() {
               end={'end' in l ? l.end : l.to === '/'}
               className={l.kind === 'mais' ? 'nav-tab-mais' : undefined}
               aria-label={l.label}
+              data-tour-tab={l.tab}
             >
               {l.kind === 'water' ? (
                 <WaterNavCup percent={waterPct} />
@@ -111,6 +112,7 @@ export function Layout() {
               end={'end' in l ? l.end : l.to === '/'}
               className={l.kind === 'mais' ? 'nav-tab-mais' : undefined}
               aria-label={l.label}
+              data-tour-tab={l.tab}
             >
               {l.kind === 'water' ? (
                 <WaterNavCup percent={waterPct} />

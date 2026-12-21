@@ -4,7 +4,6 @@ import {
   normalizeWordSearchText,
 } from '../data/wordSearchPuzzle'
 import type { WordSearchLevelDef } from '../data/wordSearchLevels'
-import { WORD_SEARCH_DEV_REVEAL } from '../lib/wordSearchDev'
 
 type Props = {
   levelDef: WordSearchLevelDef
@@ -64,12 +63,10 @@ export function WordSearchBoard({ levelDef, sessionKey, onWin }: Props) {
   const [activePath, setActivePath] = useState<{ r: number; c: number }[]>([])
   const [snapOn, setSnapOn] = useState(true)
   const [badFlash, setBadFlash] = useState<Set<CellKey>>(() => new Set())
-  const [revealGlow, setRevealGlow] = useState<Set<CellKey>>(() => new Set())
   const dragging = useRef(false)
   const pathRef = useRef<{ r: number; c: number }[]>([])
   const dragCleanupRef = useRef<(() => void) | null>(null)
   const gridRef = useRef<HTMLDivElement>(null)
-  const revealTimerRef = useRef<number | null>(null)
   const [listFontPx, setListFontPx] = useState<number | null>(null)
   const onWinRef = useRef(onWin)
   const wonRef = useRef(false)
@@ -232,33 +229,6 @@ export function WordSearchBoard({ levelDef, sessionKey, onWin }: Props) {
     }
   }, [])
 
-  useEffect(() => {
-    const onReveal = () => {
-      const s = new Set<CellKey>()
-      for (const w of puzzle.words) {
-        for (const cell of w.cells) {
-          s.add(keyOf(cell.r, cell.c))
-        }
-      }
-      setRevealGlow(s)
-      if (revealTimerRef.current != null) {
-        window.clearTimeout(revealTimerRef.current)
-      }
-      revealTimerRef.current = window.setTimeout(() => {
-        setRevealGlow(new Set())
-        revealTimerRef.current = null
-      }, 2000)
-    }
-    window.addEventListener(WORD_SEARCH_DEV_REVEAL, onReveal)
-    return () => {
-      window.removeEventListener(WORD_SEARCH_DEV_REVEAL, onReveal)
-      if (revealTimerRef.current != null) {
-        window.clearTimeout(revealTimerRef.current)
-        revealTimerRef.current = null
-      }
-    }
-  }, [puzzle.words])
-
   const syncListFontToGrid = useCallback(() => {
     const grid = gridRef.current
     if (!grid) return
@@ -334,13 +304,12 @@ export function WordSearchBoard({ levelDef, sessionKey, onWin }: Props) {
               const isActive = activeKeys.has(k)
               const isFound = foundCells.has(k)
               const isBad = badFlash.has(k)
-              const isReveal = revealGlow.has(k)
               const chaos = snapOn ? (r * 31 + c * 17 + letter.charCodeAt(0)) % 4 : 0
               return (
                 <button
                   key={k}
                   type="button"
-                  className={`wordsearch-cell${isActive ? ' is-active' : ''}${isFound ? ' is-found' : ''}${isBad ? ' is-bad' : ''}${isReveal ? ' is-reveal' : ''}${snapOn ? ` is-chaos-${chaos}` : ' is-settled'}`}
+                  className={`wordsearch-cell${isActive ? ' is-active' : ''}${isFound ? ' is-found' : ''}${isBad ? ' is-bad' : ''}${snapOn ? ` is-chaos-${chaos}` : ' is-settled'}`}
                   style={{ ['--ws-delay' as string]: `${(r * puzzle.cols + c) * 18}ms` }}
                   data-ws-r={r}
                   data-ws-c={c}

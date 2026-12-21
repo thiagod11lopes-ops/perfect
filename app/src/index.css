@@ -2604,127 +2604,6 @@ img {
 }
 
 
-.dev-time-card {
-  width: min(100%, 340px);
-  display: grid;
-  gap: 0.85rem;
-  padding: 1.15rem 1.2rem 1.25rem;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background:
-    linear-gradient(165deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)),
-    rgba(18, 18, 22, 0.92);
-  box-shadow:
-    0 18px 48px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(10px);
-}
-
-.dev-time-card-eyebrow {
-  margin: 0;
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--orange-hot);
-}
-
-.dev-time-card-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.55rem;
-  line-height: 1.1;
-  letter-spacing: 0.01em;
-}
-
-.dev-time-card-copy {
-  margin: 0;
-  font-size: 0.84rem;
-  line-height: 1.4;
-  color: var(--muted);
-}
-
-.dev-time-fold {
-  border-radius: 14px;
-  border: 1px solid rgba(240, 112, 0, 0.32);
-  background:
-    linear-gradient(165deg, rgba(240, 112, 0, 0.12), rgba(18, 10, 6, 0.55)),
-    rgba(12, 10, 12, 0.65);
-  box-shadow:
-    0 0 0 1px rgba(255, 138, 26, 0.06) inset,
-    0 8px 24px rgba(0, 0, 0, 0.22);
-  overflow: hidden;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.dev-time-fold.is-open {
-  border-color: rgba(255, 138, 26, 0.45);
-  box-shadow:
-    0 0 0 1px rgba(255, 138, 26, 0.14) inset,
-    0 10px 28px rgba(240, 112, 0, 0.12);
-}
-
-.dev-time-fold-trigger {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.65rem;
-  padding: 0.72rem 0.8rem;
-  border: 0;
-  background: transparent;
-  color: #fff4e8;
-  cursor: pointer;
-  text-align: left;
-  font: inherit;
-}
-
-.dev-time-fold-trigger:hover {
-  background: rgba(240, 112, 0, 0.08);
-}
-
-.dev-time-fold-title {
-  font-family: var(--font-display);
-  font-size: 0.98rem;
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: 0.02em;
-  color: #ff8a1a;
-}
-
-.dev-time-fold-chevron {
-  flex-shrink: 0;
-  width: 0.55rem;
-  height: 0.55rem;
-  border-right: 2.5px solid #f07000;
-  border-bottom: 2.5px solid #f07000;
-  transform: rotate(45deg);
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-  margin-top: -0.15rem;
-}
-
-.dev-time-fold.is-open .dev-time-fold-chevron {
-  transform: rotate(-135deg);
-  margin-top: 0.2rem;
-}
-
-.dev-time-fold-panel {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0 0.75rem 0.8rem;
-  border-top: 1px solid rgba(240, 112, 0, 0.14);
-}
-
-.dev-time-fold-panel[hidden] {
-  display: none;
-}
-
-.dev-time-card-live--fold {
-  margin: 0;
-}
-
 .dev-time-card-neonophis {
   display: grid;
   gap: 0.45rem;
@@ -2761,15 +2640,6 @@ img {
   display: grid;
   gap: 0.28rem;
   margin: 0;
-}
-
-.dev-time-card-snake-win {
-  width: 100%;
-  margin-top: 0.15rem;
-  padding: 0.55rem 0.75rem;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
 }
 
 .dev-clock-field-neonophis input[type='number'] {
@@ -2810,6 +2680,10 @@ img {
 
 .dev-time-card-apply:hover {
   background: rgba(255, 255, 255, 0.14);
+}
+
+.dev-time-card-fields > .btn-block {
+  grid-column: 1 / -1;
 }
 
 .dev-time-card-restart {
@@ -2959,64 +2833,6 @@ img {
   font-size: 0.78rem;
   font-weight: 800;
   color: var(--muted);
-}
-
-.dev-time-card-live {
-  display: grid;
-  gap: 0.2rem;
-  padding: 0.75rem 0.85rem;
-  border-radius: 12px;
-  border: 1px solid rgba(240, 112, 0, 0.28);
-  background: rgba(240, 112, 0, 0.1);
-}
-
-.dev-time-card-live-label {
-  font-size: 0.64rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 210, 168, 0.8);
-}
-
-.dev-time-card-live strong {
-  font-size: 0.92rem;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-}
-
-.dev-time-card-live.is-wallet-pulse {
-  border-color: rgba(255, 200, 100, 0.55);
-  background: rgba(255, 170, 60, 0.18);
-  box-shadow: 0 0 28px rgba(255, 170, 40, 0.25);
-  animation: dev-wallet-pulse 0.75s ease;
-}
-
-.dev-time-card-live.is-wallet-pulse strong {
-  color: #ffe8c0;
-  text-shadow: 0 0 16px rgba(255, 190, 80, 0.45);
-}
-
-@keyframes dev-wallet-pulse {
-  0% {
-    transform: scale(1);
-  }
-  35% {
-    transform: scale(1.02);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-@media (max-width: 979px) {
-  .phone-stage-reveal:has(.dev-time-card) {
-    grid-template-columns: 1fr;
-  }
-
-  .dev-time-card {
-    width: min(100%, 375px);
-    order: 3;
-  }
 }
 
 .phone-device {
@@ -12890,28 +12706,6 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   color: #fff;
 }
 
-.wordsearch-cell.is-reveal {
-  z-index: 2;
-  border-color: rgba(255, 210, 120, 0.95);
-  color: #fff8e8;
-  background: rgba(255, 170, 40, 0.35);
-  box-shadow:
-    0 0 14px 3px rgba(255, 168, 32, 0.85),
-    inset 0 0 10px rgba(255, 220, 140, 0.45);
-  animation: wordsearch-reveal-glow 0.35s ease-out;
-}
-
-@keyframes wordsearch-reveal-glow {
-  from {
-    box-shadow: 0 0 4px 0 rgba(255, 168, 32, 0.3);
-  }
-  to {
-    box-shadow:
-      0 0 14px 3px rgba(255, 168, 32, 0.85),
-      inset 0 0 10px rgba(255, 220, 140, 0.45);
-  }
-}
-
 .wordsearch-cell.is-found {
   background: linear-gradient(145deg, rgba(255, 138, 26, 0.38), rgba(196, 87, 0, 0.28));
   color: #ffeccc;
@@ -15127,6 +14921,19 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   backdrop-filter: blur(4px);
 }
 
+/* Controle fixo à direita do celular (/celular em localhost). */
+.admin-modal.admin-dock {
+  width: min(100%, 320px);
+  max-height: calc(100dvh - 2.5rem);
+}
+
+@media (max-width: 979px) {
+  .admin-modal.admin-dock {
+    width: min(100%, 375px);
+    order: 3;
+  }
+}
+
 .admin-modal {
   width: min(100%, 440px);
   max-height: calc(100dvh - 1.5rem);
@@ -15140,10 +14947,6 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
     linear-gradient(165deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)),
     rgba(18, 18, 22, 0.98);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
-}
-
-.admin-modal .dev-time-card {
-  width: 100%;
 }
 
 /* ===== Raspadinha (carta-estrela descanso) ===== */
@@ -17010,7 +16813,7 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 
 .journey-hud-bars {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 0;
   align-items: stretch;
   padding-top: 0.1rem;
@@ -17030,14 +16833,81 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   border-left: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.journey-hud-meter.is-lives {
-  grid-column: 1 / -1;
-  justify-items: center;
-  gap: 0.14rem;
-  margin-top: 0.12rem;
-  padding: 0.22rem 0.2rem 0.02rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  border-left: none;
+/* Vidas (esquerda) e hidratação (direita): colunas verticais abaixo do HUD, mesmo formato e altura. */
+.journey-rails {
+  position: absolute;
+  left: 0.4rem;
+  right: 0.4rem;
+  /* top vem inline (metade da área visível); translateY centraliza na tela. */
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  pointer-events: none;
+}
+
+.journey-lives-rail,
+.journey-water-rail {
+  pointer-events: auto;
+  display: flex;
+  align-items: stretch;
+  gap: 0.28rem;
+  padding: 0.5rem 0.32rem 0.5rem 0.28rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 92, 92, 0.38);
+  background: linear-gradient(180deg, rgba(28, 16, 16, 0.9), rgba(12, 12, 16, 0.9));
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.journey-water-rail {
+  border-color: rgba(108, 196, 255, 0.4);
+  background: linear-gradient(180deg, rgba(14, 22, 30, 0.9), rgba(12, 12, 16, 0.9));
+}
+
+.journey-water-label {
+  color: rgba(140, 200, 255, 0.92) !important;
+}
+
+.journey-water-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  gap: 0.25rem;
+  min-height: 7.5rem;
+  font-size: 0.6rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.journey-water-col .ico {
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.journey-water-track {
+  position: relative;
+  flex: 1;
+  width: 9px;
+  min-height: 4rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.journey-water-track > i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: block;
+  border-radius: 999px;
+  background: linear-gradient(0deg, #2b86d6, #6cc4ff);
 }
 
 .journey-hud-meter.is-week .journey-hud-meter-label {
@@ -17070,6 +16940,18 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   text-transform: uppercase;
   color: rgba(255, 140, 140, 0.9);
   white-space: nowrap;
+  /* Letras em pé, uma sobre a outra, à esquerda dos corações. */
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-align: center;
+  align-self: center;
+}
+
+/* Corações centralizados na vertical, como a frase ao lado. */
+.journey-lives-rail .journey-hud-slot.is-lives {
+  align-self: center;
 }
 
 .journey-hud-day .journey-hud-clock {
@@ -17114,21 +16996,19 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
 }
 
 .journey-hud-slot.is-lives {
+  flex-direction: column;
   flex-wrap: nowrap;
   justify-content: center;
-  gap: 0.12rem;
+  gap: 0.2rem;
   width: auto;
-  max-width: 100%;
-  padding: 0.1rem 0.4rem;
-  border-radius: 999px;
-  background: rgba(255, 92, 92, 0.14);
-  border: 1px solid rgba(255, 92, 92, 0.35);
-  overflow: hidden;
+  padding: 0;
+  background: none;
+  border: none;
 }
 
 .journey-hud-slot.is-lives .journey-heart {
   flex: none;
-  font-size: 0.72rem !important;
+  font-size: 0.82rem !important;
 }
 
 .journey-map {
@@ -19168,24 +19048,94 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   position: absolute;
 }
 
+/* Fundo: escuro e desfocado para o texto de trás não se misturar com o campo explicado. */
+/* Prévia do mapa no dia de preparação. */
+.app-tour-preview {
+  position: absolute;
+  left: 0.25rem;
+  right: 0.25rem;
+  top: 8.4rem;
+  bottom: 5.6rem;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0b0b0c;
+}
+
+.app-tour-preview-map {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center top;
+}
+
+.app-tour-preview-lives {
+  position: absolute;
+  left: 0.4rem;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
 .app-tour-blocker {
   position: absolute;
   inset: 0;
-  background: rgba(4, 4, 8, 0.62);
+  background: rgba(4, 4, 8, 0.82);
+  -webkit-backdrop-filter: blur(7px) saturate(0.7);
+  backdrop-filter: blur(7px) saturate(0.7);
 }
 
+.app-tour-blocker.is-part {
+  inset: auto;
+}
+
+@property --tour-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* Anel dourado com um brilho que gira em volta do campo (só a borda é pintada, o miolo fica livre). */
 .app-tour-hole {
   position: absolute;
   z-index: 1;
   border-radius: 16px;
-  border: 2px solid #ffb347;
-  box-shadow: 0 0 0 9999px rgba(4, 4, 8, 0.72);
+  box-shadow: 0 0 16px rgba(255, 193, 7, 0.45);
   pointer-events: none;
 }
 
-.app-tour-hole + .app-tour-card,
-.app-tour:has(.app-tour-hole) .app-tour-blocker {
-  background: transparent;
+.app-tour-hole::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 3px;
+  background: conic-gradient(
+    from var(--tour-angle),
+    rgba(184, 134, 11, 0.55) 0deg,
+    rgba(255, 193, 7, 0.75) 150deg,
+    rgba(255, 211, 77, 0.95) 250deg,
+    #fff3b0 330deg,
+    rgba(184, 134, 11, 0.55) 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  animation: app-tour-spin 2.4s linear infinite;
+}
+
+@keyframes app-tour-spin {
+  to {
+    --tour-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-tour-hole::before {
+    animation-duration: 8s;
+  }
 }
 
 .app-tour-card {
@@ -19218,6 +19168,149 @@ button.deck-card.is-done:focus-visible .deck-card-shell {
   margin: 0;
   font-size: 0.86rem;
   color: rgba(255, 255, 255, 0.82);
+}
+
+/* Carta de exemplo: começa virada (verso) e depois desvira, em loop. */
+.app-tour-flip-wrap {
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  margin: 0.2rem 0;
+}
+
+.app-tour-flip {
+  position: relative;
+  width: 216px;
+  height: 302px;
+  perspective: 1100px;
+  pointer-events: none;
+}
+
+.app-tour-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: app-tour-flip 6s ease-in-out infinite;
+}
+
+.app-tour-flip-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.app-tour-flip-face.is-front {
+  transform: rotateY(180deg);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* Verso: a carta do baralho (124px) ampliada para o quadro. */
+.app-tour-tile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 124px;
+  transform: scale(1.742);
+  transform-origin: top left;
+}
+
+/* Frente: o modal do app (375px) reduzido para caber no quadro. */
+.app-tour-modal {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 375px;
+  height: 525px;
+  transform: scale(0.576);
+  transform-origin: top left;
+}
+
+.app-tour-modal > * {
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  transform: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+@keyframes app-tour-flip {
+  0%,
+  22% {
+    transform: rotateY(0deg);
+  }
+  36%,
+  78% {
+    transform: rotateY(180deg);
+  }
+  92%,
+  100% {
+    transform: rotateY(360deg);
+  }
+}
+
+.app-tour-flip-caps {
+  position: relative;
+  height: 1rem;
+  width: 100%;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-align: center;
+  color: #ffb347;
+}
+
+.app-tour-flip-caps span {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: app-tour-cap-front 6s ease-in-out infinite;
+}
+
+.app-tour-flip-caps .is-cap-back {
+  animation-name: app-tour-cap-back;
+}
+
+@keyframes app-tour-cap-back {
+  0%,
+  26% {
+    opacity: 1;
+  }
+  32%,
+  88% {
+    opacity: 0;
+  }
+  94%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes app-tour-cap-front {
+  0%,
+  32% {
+    opacity: 0;
+  }
+  40%,
+  76% {
+    opacity: 1;
+  }
+  84%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-tour-flip-inner {
+    animation-duration: 12s;
+  }
 }
 
 .app-tour-actions {

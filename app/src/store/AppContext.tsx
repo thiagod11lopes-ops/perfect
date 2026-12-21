@@ -23,15 +23,10 @@ import {
   COIN_ECONOMY_VERSION,
   roundCoinsNearest10,
 } from '../data/coinEconomy'
-import {
-  applyDevRoutineOutcomes,
-  devWalletRoutineGreensFromQueues,
-} from '../data/devRoutineOutcomes'
 import { failedDateKeys, shouldFailDay } from '../data/dayLives'
 import {
   challengeDayIndexForDateKey,
   finaleResult,
-  finaleRoutineChallengeId,
   isSonoRoutineChallengeId,
   shouldTriggerChallengeFinale,
 } from '../data/challengeFinale'
@@ -81,7 +76,6 @@ import {
   addDays,
   dateForChallengeDay,
   devSimulatedChallengeDateKey,
-  minutesToDevClockTime,
   normalizeClockTimeWithSeconds,
   resolveAppDate,
   resolveAppMinutes,
@@ -607,14 +601,6 @@ function appNowMs(state: AppState) {
   return resolveAppDate(state).getTime()
 }
 
-function sealDevDayQueue(
-  sealed: Record<string, boolean>,
-  dateKey: string,
-): Record<string, boolean> {
-  if (sealed[dateKey]) return sealed
-  return { ...sealed, [dateKey]: true }
-}
-
 /** DEV: ao avançar o dia, solta baralho não “selado” para abrir cartas novas às 05:00. */
 function openFreshDevDayQueues(
   state: AppState,
@@ -803,13 +789,6 @@ type Action =
   /** Zera progresso DEV (cartas/dias). Moedas do saldo permanecem. week 1–4 ou omitido = geral. */
   | { type: 'DEV_RESET_PROGRESS'; week?: 1 | 2 | 3 | 4 }
   | { type: 'DEV_RESTART_CHALLENGE' }
-  | {
-      type: 'DEV_SIMULATE_ROUTINE_OUTCOMES'
-      dateKey: string
-      completedCount: number
-      challenges: DailyChallenge[]
-      minutes: number
-    }
   | { type: 'SET_DEV_NEONOPHIS_GRID'; gridW?: number; gridH?: number; cellPx?: number }
   | { type: 'DEV_PREPARE_GAME_CARD_REPLAY'; dateKey: string; challengeId: string }
   | { type: 'REVEAL_STAR_CARDS'; dateKey: string }
@@ -1992,121 +1971,6 @@ function reduceCore(state: AppState, action: Action): AppState {
         pendingWeek1RestartAfterDateKey: null,
         challengeFinalePending: null,
         challengeFinaleAwaitingCoins: false,
-      }
-    }
-    case 'DEV_SIMULATE_ROUTINE_OUTCOMES': {
-      if (!state.devMode) return state
-      const clearedFinale = {
-        challengeFinalePending: null as null,
-        challengeFinaleAwaitingCoins: false,
-      }
-      const isFinaleDevDay = state.devDay === 28
-      const routineChallenges = action.challenges.filter((c) => c.kind !== 'jogo')
-      const finaleRoutineId = finaleRoutineChallengeId(routineChallenges)
-      const finaleRoutineChallenge = finaleRoutineId
-        ? routineChallenges.find((c) => c.id === finaleRoutineId)
-        : undefined
-      const reserveLastRoutine = new Set<string>()
-      let effectiveCompletedCount = action.completedCount
-      let simMinutes = action.minutes
-      let nextDevTime = state.devTime
-      let nextDevClockPaused = state.devClockPaused
-      let nextDevClockAnchoredAt = state.devClockAnchoredAt
-
-      if (isFinaleDevDay && finaleRoutineChallenge) {
-        const start =
-          finaleRoutineChallenge.windowStartMinutes ??
-          finaleRoutineChallenge.unlockHour * 60
-        simMinutes = start
-        nextDevTime = minutesToDevClockTime(start)
-        nextDevClockAnchoredAt = Date.now()
-        nextDevClockPaused = true
-        reserveLastRoutine.add(finaleRoutineChallenge.id)
-        if (effectiveCompletedCount >= routineChallenges.length) {
-          effectiveCompletedCount = Math.max(0, routineChallenges.length - 1)
-        }
-      }
-
-      const clockState: AppState = {
-        ...state,
-        devTime: nextDevTime,
-        devClockAnchoredAt: nextDevClockAnchoredAt,
-        devClockPaused: nextDevClockPaused,
-      }
-      const existing = state.dayQueues[action.dateKey]
-      const nowMs = resolveAppDate(clockState).getTime()
-      const wOpts = windowStateOpts(state)
-      const nextIds = action.challenges
-        .map(
-          (c) =>
-            `${c.id}:${c.windowStartMinutes}-${c.windowEndMinutes}:${c.windowKind}:${c.title}:${c.coins}:${c.description.slice(0, 48)}`,
-        )
-        .join('|')
-      const prevIds =
-        existing?.cards
-          .map(
-            (c) =>
-              `${c.challengeId}:${c.windowStartMinutes}-${c.windowEndMinutes}:${c.windowKind}:${c.title}:${c.coins}:${c.description.slice(0, 48)}`,
-          )
-          .join('|') ?? ''
-
-      let queue = existing
-      if (!queue || prevIds !== nextIds) {
-        if (!action.challenges.length) return state
-        queue = expireOverdue(
-          buildQueue(
-            action.dateKey,
-            action.challenges,
-            simMinutes,
-            existing?.cards,
-            nowMs,
-            wOpts,
-          ),
-          simMinutes,
-          nowMs,
-          wOpts,
-        )
-      } else {
-        queue = expireOverdue(
-          syncUnlocks(queue, simMinutes, nowMs, wOpts),
-          simMinutes,
-          nowMs,
-          wOpts,
-        )
-      }
-
-      const outcome = applyDevRoutineOutcomes(
-        queue,
-        effectiveCompletedCount,
-        Math.random,
-        reserveLastRoutine.size ? reserveLastRoutine : undefined,
-      )
-      // Sorteio pinta o dia; sync sem scrub mantém tarjas (completed/expired fixos no DEV).
-      const cardsQueue = expireOverdue(
-        syncUnlocks({ ...queue, cards: outcome.cards }, simMinutes, nowMs, wOpts),
-        simMinutes,
-        nowMs,
-        wOpts,
-      )
-      const nextCoins = devWalletRoutineGreensFromQueues(
-        state.dayQueues,
-        state.devDayQueueSealed,
-        action.dateKey,
-        outcome.completedSum,
-      )
-
-      return {
-        ...state,
-        ...clearedFinale,
-        coins: nextCoins,
-        devTime: nextDevTime,
-        devClockAnchoredAt: nextDevClockAnchoredAt,
-        devClockPaused: nextDevClockPaused,
-        dayQueues: {
-          ...state.dayQueues,
-          [action.dateKey]: cardsQueue,
-        },
-        devDayQueueSealed: sealDevDayQueue(state.devDayQueueSealed, action.dateKey),
       }
     }
     case 'SET_DEV_NEONOPHIS_GRID': {

@@ -1204,44 +1204,54 @@ export function JourneyMap({ onOpenDeck }: { onOpenDeck: () => void }) {
                   : 'Semanas liberadas'}
               </span>
             </div>
-            <div className="journey-hud-meter">
-              <span className="journey-hud-slot is-water" title="Hidratação de hoje">
-                <span className="ico" aria-hidden>
-                  💧
-                </span>
-                <span className="journey-hud-bar">
-                  <i style={{ width: `${waterPct}%` }} />
-                </span>
-                {waterPct}%
-              </span>
-              <span className="journey-hud-meter-label">Hidratação</span>
-            </div>
-            <div className="journey-hud-meter is-lives">
-              <span className="journey-hud-lives-label">Vidas diárias</span>
-              <span
-                className={`journey-hud-slot is-lives${lives.left === 0 && lives.total > 0 ? ' is-empty' : ''}`}
-                title={`Corações: ${lives.left} de ${lives.total}`}
-                aria-label={`${lives.left} de ${lives.total} vidas`}
-                data-lives-left={lives.left}
-                data-lives-lost={lives.lost}
-                data-lives-total={lives.total}
-              >
-                {Array.from({ length: lives.total }, (_, i) => {
-                  // Perde da direita para a esquerda.
-                  const lost = i >= lives.total - lives.lost
-                  return (
-                    <span
-                      key={i}
-                      className={`ico journey-heart${lost ? ' is-lost' : ''}`}
-                      aria-hidden
-                    >
-                      {lost ? '💔' : '❤️'}
-                    </span>
-                  )
-                })}
-              </span>
-            </div>
           </div>
+        </div>
+        <div className="journey-rails" style={{ top: Math.round(zoneH / 2) }}>
+        <div className="journey-lives-rail" data-journey-lives-rail>
+          <span className="journey-hud-lives-label">Vidas diárias</span>
+          <span
+            className={`journey-hud-slot is-lives${lives.left === 0 && lives.total > 0 ? ' is-empty' : ''}`}
+            title={`Corações: ${lives.left} de ${lives.total}`}
+            aria-label={`${lives.left} de ${lives.total} vidas`}
+            data-lives-left={lives.left}
+            data-lives-lost={lives.lost}
+            data-lives-total={lives.total}
+          >
+            {Array.from({ length: lives.total }, (_, i) => {
+              // Perde de baixo para cima (o último coração some primeiro).
+              const lost = i >= lives.total - lives.lost
+              return (
+                <span
+                  key={i}
+                  className={`ico journey-heart${lost ? ' is-lost' : ''}`}
+                  aria-hidden
+                >
+                  {lost ? '💔' : '❤️'}
+                </span>
+              )
+            })}
+          </span>
+        </div>
+        <div className="journey-water-rail" data-journey-water-rail>
+          <span
+            className="journey-water-col"
+            role="progressbar"
+            title="Hidratação de hoje"
+            aria-label={`Hidratação de hoje: ${waterPct}%`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={waterPct}
+          >
+            <span className="ico" aria-hidden>
+              💧
+            </span>
+            <span className="journey-water-track">
+              <i style={{ height: `${waterPct}%` }} />
+            </span>
+            <b>{waterPct}%</b>
+          </span>
+          <span className="journey-hud-lives-label journey-water-label">Hidratação</span>
+        </div>
         </div>
       </div>
       {typeof document !== 'undefined' &&
